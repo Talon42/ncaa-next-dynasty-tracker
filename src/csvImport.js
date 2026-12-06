@@ -7,6 +7,7 @@ import { rebuildLatestSnapshotsForDynasty } from "./latestSnapshots";
 import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "./prlu";
 import { getDynastyImportYear } from "./dynastyProgress";
 import { countCompletedGamesByTeam, hasCompletedMatchup } from "./gameResults";
+import { PLAYER_IDS_PER_TEAM } from "./playerRosterIds";
 
 const OSPA_AWARDS = new Map([
   [0, "Heisman Memorial Trophy"],
@@ -91,7 +92,7 @@ function completedGameKey(game) {
 function calcTeamIdFromPgid(pgid) {
   const raw = Number(pgid);
   if (!Number.isFinite(raw)) return null;
-  const tgid = Math.floor(raw / 70);
+  const tgid = Math.floor(raw / PLAYER_IDS_PER_TEAM);
   return tgid > 0 ? String(tgid) : null;
 }
 

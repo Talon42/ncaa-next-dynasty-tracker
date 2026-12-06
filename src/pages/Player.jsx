@@ -6,6 +6,7 @@ import { archetypeLabelFromPposAndPten } from "../archetype";
 import { getConferenceName } from "../conferences";
 import { loadAwardLogoMap, loadConferenceLogoMap, normalizeConfKey } from "../logoService";
 import { pickTeamAccentColor } from "../teamColorService";
+import { PLAYER_IDS_PER_TEAM } from "../playerRosterIds";
 import HeaderLogo from "../components/HeaderLogo";
 import {
   ONE_DECIMAL_KEYS,
@@ -901,7 +902,7 @@ export default function Player() {
       if (!teamRow) continue;
       const tgidNum = Number(tgid);
       if (!Number.isFinite(tgidNum)) continue;
-      const offset = pgid - tgidNum * 70;
+      const offset = pgid - tgidNum * PLAYER_IDS_PER_TEAM;
       if (!Number.isFinite(offset)) continue;
 
       const isOcap =
