@@ -1,12 +1,20 @@
 import { RECRUIT_PITCH_FIELDS } from "./recruitTendency.js";
 
-const interestSlots = Array.from({ length: 8 }, (_, index) => String(index + 1).padStart(2, "0"));
+const interestSlots = Array.from({ length: 10 }, (_, index) => String(index + 1).padStart(2, "0"));
+const inSeasonSlots = interestSlots.slice(0, 8);
 
 export const RECRUIT_FIELDS = [
   "PRID", "FSPN", "LSPN", "PPOS", "SPSL", "RCHD", "STID", "POVR", "MSTG", "RCCM",
   ...RECRUIT_PITCH_FIELDS,
-  ...interestSlots.flatMap((slot) => [`PT${slot}`, `PS${slot}`]),
+  ...inSeasonSlots.flatMap((slot) => [`PT${slot}`, `PS${slot}`]),
 ];
+
+export const OFFSEASON_RECRUIT_TABLES = {
+  RCPT: ["PRID", "PFNA", "PLNA", "PPOS", "RATH", "PHGT", "PWGT", "PTEN", "RCHD", "STID", "RCCB"],
+  RCPR: ["PRID", "PTCM", ...interestSlots.flatMap((slot) => [`PT${slot}`, `PS${slot}`])],
+  RCYR: ["SEYR", "SEWN"],
+};
+export const TRANSFER_FIELDS = ["PGID", "PTID"];
 
 let lookupsPromise;
 
@@ -24,11 +32,15 @@ export function loadRecruitLookups() {
   return lookupsPromise;
 }
 
-export function readRecruitInterest(readNumber) {
-  return interestSlots.flatMap((slot) => {
-    const tgid = readNumber(`PT${slot}`);
-    if (!Number.isInteger(tgid) || tgid < 0 || tgid >= 511) return [];
-    return [{ tgid: String(tgid), score: readNumber(`PS${slot}`) }];
+export function recruitingTeamId(value) {
+  return Number.isInteger(value) && value >= 0 && value < 511 ? String(value) : null;
+}
+
+export function readRecruitInterest(readNumber, { offseason = false } = {}) {
+  return (offseason ? interestSlots : inSeasonSlots).flatMap((slot) => {
+    const tgid = recruitingTeamId(readNumber(`PT${slot}`));
+    if (tgid == null) return [];
+    return [{ tgid, score: readNumber(`PS${slot}`) }];
   });
 }
 

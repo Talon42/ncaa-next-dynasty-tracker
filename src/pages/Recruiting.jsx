@@ -56,6 +56,7 @@ function RecruitProfile({ recruit, onClose }) {
           <p className="kicker">{[recruit.heightLabel, recruit.weightLabel].filter(Boolean).join(" · ")}</p>
         )}
         <Stars count={recruit.stars} />
+        {recruit.transfer && <p className="kicker">{recruit.transferFromName ? `Transfer from ${recruit.transferFromName}` : "Transfer"}</p>}
         <p>{recruit.committed ? recruit.commitment : `${recruit.stageName} · ${recruit.commitment}`}</p>
       </header>
       <h3>Interested Teams</h3>
@@ -77,20 +78,24 @@ function RecruitProfile({ recruit, onClose }) {
   );
 }
 
-export default function Recruiting({ dynastyId, currentYear }) {
+export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting }) {
   const [years, setYears] = useState([]);
   const [season, setSeason] = useState(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [prospectType, setProspectType] = useState("all");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState(null);
+  const offseason = offseasonRecruiting?.[season];
 
   useEffect(() => {
     if (!dynastyId) return;
     let active = true;
-    getImportedSeasonYears(dynastyId).then((availableSeasons) => {
+    getImportedSeasonYears(dynastyId).then((seasonYears) => {
       if (!active) return;
+      const availableSeasons = [...new Set([...seasonYears, ...Object.keys(offseasonRecruiting ?? {}).map(Number)])]
+        .sort((a, b) => b - a);
       setYears(availableSeasons);
       setSeason(pickSeasonFromList({ availableSeasons, fallbackSeason: currentYear }));
       if (!availableSeasons.length) setData({ rows: [] });
@@ -98,7 +103,7 @@ export default function Recruiting({ dynastyId, currentYear }) {
       if (active) setError("Could not load recruiting seasons.");
     });
     return () => { active = false; };
-  }, [dynastyId, currentYear]);
+  }, [dynastyId, currentYear, offseasonRecruiting]);
 
   useEffect(() => {
     if (!dynastyId || !season) return;
@@ -111,27 +116,35 @@ export default function Recruiting({ dynastyId, currentYear }) {
       loadTeamAbbreviationIndex(),
     ]).then(([recruits, teams, hometowns, abbreviations]) => {
       if (!active) return;
-      const teamById = new Map(teams.map((team) => [team.tgid, {
+      const recruitingTeams = offseason?.teams ?? teams;
+      const teamById = new Map(recruitingTeams.map((team) => [team.tgid, {
         name: team.tdna || team.tmna,
         abbreviation: matchTeamAbbreviation(team.tdna, abbreviations) || team.tmab || team.tdna,
       }]));
-      const rows = recruits.map((recruit) => {
+      const board = !offseason && recruits.some((recruit) => recruit.interestedTeams.length || recruit.committed)
+        ? recruits.filter((recruit) => recruit.interestedTeams.length || recruit.committed)
+        : recruits;
+      const rows = board.map((recruit) => {
         const schools = recruit.interestedTeams.map(({ tgid, score }) => {
           const team = teamById.get(tgid);
           return { tgid, score, name: team?.name || `Team ${tgid}`, abbreviation: team?.abbreviation || tgid };
         });
+        const committedTeamName = recruit.committedTeamId
+          ? teamById.get(recruit.committedTeamId)?.name || `Team ${recruit.committedTeamId}`
+          : schools[0]?.name;
         return {
           ...recruit,
           name: [recruit.firstName, recruit.lastName].filter(Boolean).join(" ") || `Recruit #${recruit.prid}`,
-          positionName: recruit.position == null ? "" : positionLabel(recruit.position),
+          positionName: recruit.athlete ? "ATH" : recruit.position == null ? "" : positionLabel(recruit.position),
           tendency: recruit.pten == null ? null : archetypeLabelFromPposAndPten(recruit.position, recruit.pten),
           heightLabel: formatHeight(recruit.height),
           weightLabel: formatWeight(recruit.weight),
           city: hometowns.cityByIndex.get(recruit.hometownId),
           state: hometowns.stateById.get(recruit.stateId),
-          stars: recruitStars(recruit.overall),
-          stageName: recruitStageLabel(recruit),
-          commitment: recruit.committed ? `Committed${schools[0] ? ` to ${schools[0].name}` : ""}` : "Uncommitted",
+          stars: recruit.stars ?? recruitStars(recruit.overall),
+          stageName: offseason ? "Offseason" : recruitStageLabel(recruit),
+          commitment: recruit.committed ? `Committed${committedTeamName ? ` to ${committedTeamName}` : ""}` : "Uncommitted",
+          transferFromName: teamById.get(recruit.transferFrom)?.name,
           schools,
         };
       });
@@ -141,19 +154,22 @@ export default function Recruiting({ dynastyId, currentYear }) {
       if (active) setError("Could not load recruits for this season.");
     });
     return () => { active = false; };
-  }, [dynastyId, season]);
+  }, [dynastyId, season, offseason]);
 
   const term = search.trim().toLowerCase();
   const rows = data?.rows ?? [];
-  const filtered = term ? rows.filter((row) => (
-    [row.name, row.positionName, row.city, row.state].some((value) => value?.toLowerCase().includes(term))
-  )) : rows;
+  const filtered = rows.filter((row) => {
+    const matchesType = !offseason || prospectType === "all" || Boolean(row.transfer) === (prospectType === "transfers");
+    return matchesType && (!term || [row.name, row.positionName, row.city, row.state, row.transferFromName]
+      .some((value) => value?.toLowerCase().includes(term)));
+  });
   const start = page * PAGE_SIZE;
   const displayed = filtered.slice(start, start + PAGE_SIZE);
 
   return (
     <div className="recruitingPage">
-      <h2>In-Season Recruiting</h2>
+      <h2>Recruiting</h2>
+      {offseason && <p className="kicker">Offseason · Week {offseason.week}</p>}
       {years.length > 0 && (
         <div className="playerStatsFilters flexRowWrap">
           <select aria-label="Season" value={season ?? ""} onChange={(event) => {
@@ -162,16 +178,27 @@ export default function Recruiting({ dynastyId, currentYear }) {
             setData(null);
             setError("");
             setSeason(year);
+            setProspectType("all");
             setPage(0);
           }}>
             {years.map((year) => <option key={year} value={year}>{year}</option>)}
           </select>
+          {offseason && (
+            <select aria-label="Prospect type" value={prospectType} onChange={(event) => {
+              setProspectType(event.target.value);
+              setPage(0);
+            }}>
+              <option value="all">All Prospects</option>
+              <option value="recruits">Recruits</option>
+              <option value="transfers">Transfers</option>
+            </select>
+          )}
           <input type="search" aria-label="Find recruits" placeholder="Find recruits" value={search}
             onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
         </div>
       )}
       {error ? <p role="alert">{error}</p> : !dynastyId || (data && !rows.length) ? (
-        <p className="muted">No recruits imported for this season. Use Refresh Dynasty to load an in-season save.</p>
+        <p className="muted">No recruits imported for this season. Use Refresh Dynasty to load your save.</p>
       ) : !data ? <p className="muted" role="status">Loading recruits…</p> : !filtered.length ? (
         <p className="muted">No recruits match your search.</p>
       ) : (

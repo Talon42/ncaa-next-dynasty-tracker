@@ -683,7 +683,7 @@ export default function App() {
         { key: "team-stats", label: "Team Stats", title: "Team Stats", path: "/team-stats" },
         { key: "player-stats", label: "Player Stats", title: "Player Stats", path: "/player-stats" },
         { key: "team-rosters", label: "Team Rosters", title: "Team Rosters", path: "/team-rosters" },
-        { key: "recruiting", label: "In-Season Recruiting", title: "In-Season Recruiting", path: "/recruiting" },
+        { key: "recruiting", label: "Recruiting", title: "Recruiting", path: "/recruiting" },
         { key: "teams", label: "Teams", title: "Teams", path: "/teams" },
       ],
     []
@@ -1042,7 +1042,8 @@ export default function App() {
                 <Route path="/team-stats" element={<TeamStats />} />
                 <Route path="/player-stats" element={<PlayerStats />} />
                 <Route path="/team-rosters" element={<TeamRosters />} />
-                <Route path="/recruiting" element={<Recruiting key={activeId} dynastyId={activeId} currentYear={activeDynasty?.currentYear} />} />
+                <Route path="/recruiting" element={<Recruiting key={activeId} dynastyId={activeId}
+                  currentYear={activeDynasty?.currentYear} offseasonRecruiting={activeDynasty?.offseasonRecruiting} />} />
                 <Route path="/player/:playerUid" element={<Player />} />
                 <Route path="/coaches" element={<Coaches />} />
                 <Route path="/coaches-poll" element={<CoachesPollRankings />} />

@@ -8,16 +8,23 @@ export function formatDynastyWeek(week) {
   return week === 0 ? "Preseason" : `Week ${week}`;
 }
 
-// Reads archive state to plan a refresh. The importer checks the archive revision before writing.
-export async function getDynastyImportPlan(dynasty, progress) {
+export function getDynastySaveYear(dynasty, seasonIndex) {
   if (!dynasty) throw new Error("This dynasty is no longer available.");
   const startYear = Number(dynasty.startYear);
-  const year = startYear + progress.seasonIndex;
+  const year = startYear + seasonIndex;
   if (!Number.isSafeInteger(startYear) || startYear <= 0) {
     throw new Error("This dynasty needs a valid tracker start year before it can import a save.");
   }
-  if (!Number.isSafeInteger(year) || !Number.isSafeInteger(progress.seasonIndex) || progress.seasonIndex < 0 ||
-      !Number.isSafeInteger(progress.week) || progress.week < 0) {
+  if (!Number.isSafeInteger(year) || !Number.isSafeInteger(seasonIndex) || seasonIndex < 0) {
+    throw new Error("The save has an invalid season or week.");
+  }
+  return year;
+}
+
+// Reads archive state to plan a refresh. The importer checks the archive revision before writing.
+export async function getDynastyImportPlan(dynasty, progress) {
+  const year = getDynastySaveYear(dynasty, progress.seasonIndex);
+  if (!Number.isSafeInteger(progress.week) || progress.week < 0) {
     throw new Error("The save has an invalid season or week.");
   }
 
