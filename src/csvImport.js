@@ -9,7 +9,9 @@ import { getDynastyImportPlan } from "./dynastyProgress";
 import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonGameResult, isSeniorBowlPlayerId, isSeniorBowlTeam, withBowlMetadata } from "./gameResults";
 import { buildSeasonBowlNameMap } from "./postseasonMeta";
 import { calcTeamIdFromPgid } from "./playerRosterIds";
-import { loadRecruitNames, readRecruitInterest, RECRUIT_FIELDS } from "./recruiting";
+import { loadRecruitLookups, readRecruitInterest, RECRUIT_FIELDS } from "./recruiting";
+import { decodeWeight } from "./playerMeasurements";
+import { calculateRecruitTendency } from "./recruitTendency";
 
 const OSPA_AWARDS = new Map([
   [0, "Heisman Memorial Trophy"],
@@ -354,10 +356,7 @@ function createPlayerStatsAccumulator({
         lastName: String(getRowValue(row, "LastName") ?? "").trim(),
         hometown: String(getRowValue(row, "RCHD") ?? "").trim(),
         height: toNumberOrNull(getRowValue(row, "PHGT")),
-        weight: (() => {
-          const raw = toNumberOrNull(getRowValue(row, "PWGT"));
-          return raw == null ? null : raw + 160;
-        })(),
+        weight: decodeWeight(toNumberOrNull(getRowValue(row, "PWGT"))),
         jersey: toNumberOrNull(getRowValue(row, "PJEN")),
         position: toNumberOrNull(getRowValue(row, "PPOS")),
         classYear: toNumberOrNull(getRowValue(row, "PYER")),
@@ -1094,39 +1093,6 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   const bowlRows = [];
   const cochRowsRaw = [];
   const prluRowsRaw = [];
-  const recruits = [];
-
-  if (byType.MRCT) {
-    const names = await loadRecruitNames();
-    const prospectIds = new Set();
-    await parseCsvFileStream(byType.MRCT, {
-      label: "MRCT",
-      requiredColumns: RECRUIT_FIELDS,
-      allowEmpty: true,
-      onRow: (row) => {
-        const number = (field) => toNumberOrNull(getRowValue(row, field));
-        const prid = number("PRID");
-        if (!Number.isInteger(prid) || prid < 0 || prospectIds.has(prid)) {
-          throw new Error("MRCT contains an invalid or duplicate recruit ID.");
-        }
-        prospectIds.add(prid);
-        recruits.push({
-          dynastyId,
-          seasonYear: year,
-          prid,
-          firstName: names[number("FSPN")]?.[0] || "",
-          lastName: names[number("LSPN")]?.[1] || "",
-          position: number("PPOS"),
-          hometownId: number("RCHD"),
-          stateId: number("STID"),
-          overall: number("POVR"),
-          stage: number("MSTG"),
-          committed: number("RCCM") === 1,
-          interestedTeams: readRecruitInterest(number),
-        });
-      },
-    });
-  }
 
   await parseCsvFileStream(byType.TEAM, {
     label: "TEAM",
@@ -1182,6 +1148,45 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     onRow: (row) => prluRowsRaw.push(row),
   });
   const prluLurtByLuvl = buildPrluLurtByLuvl(prluRowsRaw);
+
+  const recruits = [];
+
+  if (byType.MRCT) {
+    const { names, measurements, tendencyRatings } = await loadRecruitLookups();
+    const prospectIds = new Set();
+    await parseCsvFileStream(byType.MRCT, {
+      label: "MRCT",
+      requiredColumns: RECRUIT_FIELDS,
+      allowEmpty: true,
+      onRow: (row) => {
+        const number = (field) => toNumberOrNull(getRowValue(row, field));
+        const prid = number("PRID");
+        if (!Number.isInteger(prid) || prid < 0 || prospectIds.has(prid)) {
+          throw new Error("MRCT contains an invalid or duplicate recruit ID.");
+        }
+        prospectIds.add(prid);
+        const templateId = number("SPSL");
+        const [height, encodedWeight] = measurements[templateId] ?? [];
+        recruits.push({
+          dynastyId,
+          seasonYear: year,
+          prid,
+          firstName: names[number("FSPN")]?.[0] || "",
+          lastName: names[number("LSPN")]?.[1] || "",
+          position: number("PPOS"),
+          pten: calculateRecruitTendency(tendencyRatings[templateId], number, prluLurtByLuvl),
+          height: height ?? null,
+          weight: decodeWeight(encodedWeight),
+          hometownId: number("RCHD"),
+          stateId: number("STID"),
+          overall: number("POVR"),
+          stage: number("MSTG"),
+          committed: number("RCCM") === 1,
+          interestedTeams: readRecruitInterest(number),
+        });
+      },
+    });
+  }
 
   const teamSeasons = teamRows.map((r) => ({
     dynastyId,

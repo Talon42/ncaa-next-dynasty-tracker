@@ -9,6 +9,7 @@ import { getConferenceName } from "../conferences";
 import { loadAwardLogoMap, loadConferenceLogoMap, normalizeConfKey, loadTeamLogo, loadTeamLogos } from "../logoService";
 import { pickTeamAccentColor } from "../teamColorService";
 import { PLAYER_IDS_PER_TEAM } from "../playerRosterIds";
+import { formatHeight, formatWeight } from "../playerMeasurements";
 import HeaderLogo from "../components/HeaderLogo";
 import {
   ONE_DECIMAL_KEYS,
@@ -145,22 +146,6 @@ function seasonGpFromRow(row) {
     .map(Number)
     .filter(Number.isFinite);
   return values.length ? Math.max(0, ...values) : Math.max(0, sumOrZero(row.gp));
-}
-
-function formatHeight(value) {
-  const inches = Number(value);
-  if (!Number.isFinite(inches) || inches <= 0) return "";
-  const total = Math.round(inches);
-  const feet = Math.floor(total / 12);
-  const rem = total % 12;
-  if (feet <= 0) return "";
-  return `${feet}'${rem}"`;
-}
-
-function formatWeight(value) {
-  const pounds = Number(value);
-  if (!Number.isFinite(pounds) || pounds <= 0) return "";
-  return `${Math.round(pounds)} lbs`;
 }
 
 function clampRating99(value) {

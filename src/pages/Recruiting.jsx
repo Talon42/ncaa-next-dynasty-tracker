@@ -1,18 +1,34 @@
 import { useEffect, useRef, useState } from "react";
+import { archetypeLabelFromPposAndPten } from "../archetype";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviationService";
 import { db, getImportedSeasonYears } from "../db";
 import { loadHometownLookup } from "../hometownService";
+import { formatHeight, formatWeight } from "../playerMeasurements";
 import { positionLabel } from "../playerStatsUtils";
 import { recruitStageLabel, recruitStars } from "../recruiting";
 import { pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 
 const PAGE_SIZE = 50;
+const FULL_INTEREST_SCORE = 2100; // Committed recruits use this score in the sampled saves.
 
 function Stars({ count }) {
   return count == null ? "—" : (
     <span className="recruitStars" aria-label={`${count} out of 5 stars`} role="img">
       {"★".repeat(count)}
     </span>
+  );
+}
+
+function InterestBar({ score, team }) {
+  if (!Number.isFinite(score)) return <span className="muted">Unavailable</span>;
+
+  const value = Math.max(0, Math.min(score, FULL_INTEREST_SCORE));
+  return (
+    <div className="recruitInterestBar" role="meter" aria-label={`${team} interest`}
+      aria-valuemin={0} aria-valuemax={FULL_INTEREST_SCORE} aria-valuenow={value}
+      style={{ "--interest": value / FULL_INTEREST_SCORE }}>
+      <div className="recruitInterestFill" aria-hidden="true" />
+    </div>
   );
 }
 
@@ -35,17 +51,23 @@ function RecruitProfile({ recruit, onClose }) {
       onCancel={(event) => { event.preventDefault(); dismiss(); }}>
       <header>
         <h2 id="recruit-profile-name">{recruit.name}</h2>
-        <p className="kicker">{[recruit.positionName, recruit.city, recruit.state].filter(Boolean).join(" · ")}</p>
+        <p className="kicker">{[recruit.positionName, recruit.tendency, recruit.city, recruit.state].filter(Boolean).join(" · ")}</p>
+        {(recruit.heightLabel || recruit.weightLabel) && (
+          <p className="kicker">{[recruit.heightLabel, recruit.weightLabel].filter(Boolean).join(" · ")}</p>
+        )}
         <Stars count={recruit.stars} />
         <p>{recruit.committed ? recruit.commitment : `${recruit.stageName} · ${recruit.commitment}`}</p>
       </header>
       <h3>Interested Teams</h3>
       {recruit.schools.length === 0 ? <p className="muted">No teams listed.</p> : (
         <table className="table">
-          <thead><tr><th scope="col">Team</th><th scope="col">Interest Score</th></tr></thead>
+          <thead><tr><th scope="col">Team</th><th scope="col">Interest</th></tr></thead>
           <tbody>
             {recruit.schools.map(({ tgid, name, score }, index) => (
-              <tr key={`${tgid}-${index}`}><td>{name}</td><td>{score ?? "—"}</td></tr>
+              <tr key={`${tgid}-${index}`}>
+                <td>{name}</td>
+                <td className="recruitInterestCell"><InterestBar score={score} team={name} /></td>
+              </tr>
             ))}
           </tbody>
         </table>
@@ -102,6 +124,9 @@ export default function Recruiting({ dynastyId, currentYear }) {
           ...recruit,
           name: [recruit.firstName, recruit.lastName].filter(Boolean).join(" ") || `Recruit #${recruit.prid}`,
           positionName: recruit.position == null ? "" : positionLabel(recruit.position),
+          tendency: recruit.pten == null ? null : archetypeLabelFromPposAndPten(recruit.position, recruit.pten),
+          heightLabel: formatHeight(recruit.height),
+          weightLabel: formatWeight(recruit.weight),
           city: hometowns.cityByIndex.get(recruit.hometownId),
           state: hometowns.stateById.get(recruit.stateId),
           stars: recruitStars(recruit.overall),
@@ -154,7 +179,7 @@ export default function Recruiting({ dynastyId, currentYear }) {
           <div className="tableWrap statsTableWrap">
             <table className="table statsTable playerStatsTable teamRostersTable recruitingTable">
               <thead><tr>
-                {["Name", "Pos", "Hometown", "State", "Caliber", "Interested Teams", "Stage", "Commitment"].map((label) => (
+                {["Name", "Pos", "Height", "Weight", "Caliber", "Tendency", "Hometown", "State", "Interested Teams", "Stage", "Commitment"].map((label) => (
                   <th key={label} scope="col" className={label === "Name" ? "playerStatsNameCol" : undefined}>{label}</th>
                 ))}
               </tr></thead>
@@ -167,9 +192,12 @@ export default function Recruiting({ dynastyId, currentYear }) {
                       </button>
                     </td>
                     <td data-label="Pos">{recruit.positionName || "—"}</td>
+                    <td data-label="Height">{recruit.heightLabel || "—"}</td>
+                    <td data-label="Weight">{recruit.weightLabel || "—"}</td>
+                    <td data-label="Caliber"><Stars count={recruit.stars} /></td>
+                    <td data-label="Tendency">{recruit.tendency || "—"}</td>
                     <td data-label="Hometown">{recruit.city || "—"}</td>
                     <td data-label="State">{recruit.state || "—"}</td>
-                    <td data-label="Caliber"><Stars count={recruit.stars} /></td>
                     <td data-label="Interested Teams">{recruit.schools.slice(0, 3).map((team) => team.abbreviation).join(", ") || "—"}</td>
                     <td data-label="Stage">{recruit.stageName}</td>
                     <td data-label="Commitment">{recruit.commitment}</td>

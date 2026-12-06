@@ -1,24 +1,27 @@
+import { RECRUIT_PITCH_FIELDS } from "./recruitTendency.js";
+
 const interestSlots = Array.from({ length: 8 }, (_, index) => String(index + 1).padStart(2, "0"));
 
 export const RECRUIT_FIELDS = [
-  "PRID", "FSPN", "LSPN", "PPOS", "RCHD", "STID", "POVR", "MSTG", "RCCM",
+  "PRID", "FSPN", "LSPN", "PPOS", "SPSL", "RCHD", "STID", "POVR", "MSTG", "RCCM",
+  ...RECRUIT_PITCH_FIELDS,
   ...interestSlots.flatMap((slot) => [`PT${slot}`, `PS${slot}`]),
 ];
 
-let namesPromise;
+let lookupsPromise;
 
-export function loadRecruitNames() {
-  // RCFN and RCLN from NEXT 27 v17.1 Dev B's STRMDATA.DB, indexed by SPSL.
-  namesPromise ??= fetch(`${import.meta.env.BASE_URL}recruit-names.json`)
-    .then((response) => {
-      if (!response.ok) throw new Error("Could not load the recruit name lookup.");
-      return response.json();
-    })
-    .catch((error) => {
-      namesPromise = undefined;
-      throw error;
-    });
-  return namesPromise;
+export function loadRecruitLookups() {
+  // RCFN, RCLN, and RCAT data from NEXT 27 v17.1 Dev B's STRMDATA.DB, indexed by SPSL.
+  const files = ["recruit-names.json", "recruit-measurements.json", "recruit-tendency-ratings.json"];
+  lookupsPromise ??= Promise.all(files.map(async (file) => {
+    const response = await fetch(`${import.meta.env.BASE_URL}${file}`);
+    if (!response.ok) throw new Error(`Could not load ${file}.`);
+    return response.json();
+  })).then(([names, measurements, tendencyRatings]) => ({ names, measurements, tendencyRatings })).catch((error) => {
+    lookupsPromise = undefined;
+    throw error;
+  });
+  return lookupsPromise;
 }
 
 export function readRecruitInterest(readNumber) {

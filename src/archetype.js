@@ -18,6 +18,8 @@ const PTEN_BY_PPOS = [
   ["Hard Hitter", "Balanced", "Coverage"], // 16 CB
   ["Hard Hitter", "Balanced", "Coverage"], // 17 FS
   ["Hard Hitter", "Balanced", "Coverage"], // 18 SS
+  ["Clutch", "Balanced", "Sporadic"], // 19 K
+  ["Clutch", "Balanced", "Sporadic"], // 20 P
 ];
 
 function toInt(value) {
