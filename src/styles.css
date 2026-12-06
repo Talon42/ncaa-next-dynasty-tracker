@@ -2108,6 +2108,10 @@ table tr:first-child th {
 
 .modalCard {
   position: relative;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .modalHeader {
@@ -2256,33 +2260,26 @@ table tr:first-child th {
   margin-top: 12px;
 }
 
-.recruitProfile {
-  width: min(560px, calc(100% - 32px));
-  max-height: calc(100% - 32px);
+.viewportCenteredModal {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow: auto;
-  margin: auto;
+  margin: 0;
+}
+
+.recruitProfile {
+  width: min(560px, calc(100vw - 32px));
   color: inherit;
 }
 
 .profilePageModal {
-  width: min(1500px, calc(100% - 32px));
+  width: min(1500px, calc(100vw - 32px));
   max-width: 1500px;
-  max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
-  overflow: auto;
   overscroll-behavior: contain;
-  position: fixed;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  margin: 0;
   color: inherit;
-}
-
-@media (min-width: 1441px) {
-  .profilePageModal {
-    width: min(1500px, calc(100vw - var(--sidebar-w) - var(--gap) - 48px));
-    left: calc(50% + (var(--sidebar-w) + var(--gap)) / 2);
-  }
 }
 
 .profilePageModal::backdrop {

@@ -88,7 +88,7 @@ function RecruitProfile({ recruit, onClose }) {
   }
 
   return (
-    <dialog className="card recruitProfile" ref={dialog} aria-labelledby="recruit-profile-name"
+    <dialog className="card viewportCenteredModal recruitProfile" ref={dialog} aria-labelledby="recruit-profile-name"
       onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={closeOnBackdrop}>
       <button type="button" className="modalIconClose recruitProfileClose" onClick={dismiss}
         aria-label="Close recruit profile" />

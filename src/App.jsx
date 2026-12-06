@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import BackBreadcrumb from "./components/BackBreadcrumb";
+import ModalOverlay from "./components/ModalOverlay";
 import ProfilePageModal from "./components/ProfilePageModal";
 import Home from "./pages/Home";
 import Team from "./pages/Team";
@@ -108,9 +109,7 @@ function DynastyArchiveCoverage({ coverage }) {
 
 function Modal({ title, children, maxWidth = 560, onClose, canClose = true }) {
   return (
-    <div className="modalOverlay" onClick={(event) => {
-      if (canClose && event.target === event.currentTarget) onClose?.();
-    }}>
+    <ModalOverlay onBackdropClick={canClose ? onClose : undefined}>
       <div className="card modalCard" style={{ width: "100%", maxWidth }}>
         <div className="modalHeader">
           <span aria-hidden="true" />
@@ -119,7 +118,7 @@ function Modal({ title, children, maxWidth = 560, onClose, canClose = true }) {
         </div>
         <div style={{ marginTop: 4 }}>{children}</div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }
 
@@ -1239,7 +1238,7 @@ export default function App() {
       )}
 
       {deletingDynasty && (
-        <div className="modalOverlay">
+        <ModalOverlay>
           <div className="card" style={{ width: "100%", maxWidth: 420, textAlign: "center" }}>
             <div className="loadingSpinner" aria-hidden="true" />
             <div style={{ marginTop: 12, fontWeight: 700 }}>Deleting dynasty...</div>
@@ -1247,7 +1246,7 @@ export default function App() {
               Please wait while storage is cleared.
             </div>
           </div>
-        </div>
+        </ModalOverlay>
       )}
 
       {deleteBlocked && (
@@ -1262,7 +1261,7 @@ export default function App() {
       )}
 
       {optimizeBusy && (
-        <div className="modalOverlay">
+        <ModalOverlay>
           <div className="card" style={{ width: "100%", maxWidth: 420, textAlign: "center" }}>
             <div className="loadingSpinner" aria-hidden="true" />
             <div style={{ marginTop: 12, fontWeight: 700 }}>Optimizing database...</div>
@@ -1270,7 +1269,7 @@ export default function App() {
               Please wait while data is compacted.
             </div>
           </div>
-        </div>
+        </ModalOverlay>
       )}
 
       {optimizeBlocked && (
