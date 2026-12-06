@@ -1157,7 +1157,7 @@ export default function App() {
             ) : dynastyRefresh.preview ? (
               <DynastyRefreshConfirmation preview={dynastyRefresh.preview} resolve={dynastyRefresh.resolve} />
             ) : (
-              <div role="status">
+              <div className="refreshLoadingStatus" role="status">
                 <div className="loadingSpinner" aria-hidden="true" />
                 <p className="kicker">{dynastyRefresh.status}</p>
               </div>
