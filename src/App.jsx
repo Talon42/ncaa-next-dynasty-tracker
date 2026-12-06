@@ -1097,7 +1097,6 @@ export default function App() {
             <button onClick={() => setShowDynastyActions(false)} disabled={selectingFolder}>Close</button>
             {configuringActiveDynasty ? (
               <button
-                className="primary"
                 onClick={changeDynastyFolder}
                 disabled={!folderAccessSupported || !activeSource || selectingFolder}
               >
@@ -1108,7 +1107,7 @@ export default function App() {
                 Load
               </button>
             )}
-            <button className="danger" onClick={askDeleteDynasty} disabled={selectingFolder}>
+            <button className="primary" onClick={askDeleteDynasty} disabled={selectingFolder}>
               Delete
             </button>
           </div>
