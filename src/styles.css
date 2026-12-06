@@ -2199,8 +2199,18 @@ table tr:first-child th {
   max-height: calc(100dvh - 32px);
   overflow: auto;
   overscroll-behavior: contain;
-  margin: auto;
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
   color: inherit;
+}
+
+@media (min-width: 1441px) {
+  .profilePageModal {
+    width: min(1500px, calc(100vw - var(--sidebar-w) - var(--gap) - 48px));
+    left: calc(50% + (var(--sidebar-w) + var(--gap)) / 2);
+  }
 }
 
 .profilePageModal::backdrop {
