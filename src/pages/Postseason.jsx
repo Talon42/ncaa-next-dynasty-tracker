@@ -44,11 +44,18 @@ function playoffRoundForGame(game) {
   const week = Number(game?.week);
   const isCfp = /^cfp\b/i.test(name) || /^college football playoff\b/i.test(name);
 
-  if (week === 22 && lower.includes("national championship")) return "National Championship";
+  // Prefer the saved round label because some saves expose CFP matchups in a
+  // different schedule week than the usual postseason calendar.
+  if (lower.includes("national championship")) return "National Championship";
+  if (/\bround\s*1\b/.test(lower)) return "CFP - Round 1";
+  if (/quarterfinal/.test(lower)) return "CFP - Quarterfinals";
+  if (/semifinal/.test(lower)) return "CFP - Semifinals";
+
+  if (week === 22 && isCfp) return "National Championship";
   if (week === 21 && isCfp) return "CFP - Semifinals";
   // NCAA Next exports commonly schedule CFP quarterfinal bowls in week 19 (and some variants use week 20).
   if ((week === 19 || week === 20) && isCfp) return "CFP - Quarterfinals";
-  if (week === 18 && lower.includes("cfp - round 1")) return "CFP - Round 1";
+  if (week === 18 && isCfp) return "CFP - Round 1";
 
   return null;
 }
@@ -444,12 +451,16 @@ export default function Postseason() {
                         <td>{r.leftRecord || "-"}</td>
                         {showConfRecord ? <td>{r.leftConfRecord || "-"}</td> : null}
                         <td>
-                          {(r.leftScore ?? r.awayScore) ?? "-"} - {(r.rightScore ?? r.homeScore) ?? "-"}
+                          {r.isByePlaceholder ? "Bye" : `${(r.leftScore ?? r.awayScore) ?? "-"} - ${(r.rightScore ?? r.homeScore) ?? "-"}`}
                         </td>
                         <td>
-                          <MatchupTeamLink tgid={r.rightTgid || r.homeTgid} name={r.rightName || r.homeName} isExhibition={r.isExhibition} className="matchupTeam">
-                            <TeamCell name={r.rightName || r.homeName} logoUrl={r.rightLogo || r.homeLogo} />
-                          </MatchupTeamLink>
+                          {r.isByePlaceholder ? (
+                            "Bye"
+                          ) : (
+                            <MatchupTeamLink tgid={r.rightTgid || r.homeTgid} name={r.rightName || r.homeName} isExhibition={r.isExhibition} className="matchupTeam">
+                              <TeamCell name={r.rightName || r.homeName} logoUrl={r.rightLogo || r.homeLogo} />
+                            </MatchupTeamLink>
+                          )}
                         </td>
                         <td>{r.rightRecord || "-"}</td>
                         {showConfRecord ? <td>{r.rightConfRecord || "-"}</td> : null}
@@ -903,6 +914,65 @@ useEffect(() => {
       }
       for (const key of Object.keys(grouped)) grouped[key].sort((a, b) => a.week - b.week);
 
+      // The CFP's top four teams skip Round 1. When Round 1 matchups are
+      // discoverable but quarterfinal opponents are not yet assigned, show
+      // those teams in the quarterfinal column as bye placeholders.
+      if (grouped["CFP - Round 1"].length > 0) {
+        const roundOneTeams = new Set(
+          grouped["CFP - Round 1"].flatMap((game) => [String(game.homeTgid), String(game.awayTgid)])
+        );
+        const quarterfinalTeams = new Set(
+          grouped["CFP - Quarterfinals"].flatMap((game) => [String(game.homeTgid), String(game.awayTgid)])
+        );
+        const byeTeams = teamSeasonRows
+          .filter((team) => String(team.seasonYear) === String(year) && Number(team.tcfp) >= 1 && Number(team.tcfp) <= 4)
+          .filter((team) => !roundOneTeams.has(String(team.tgid)) && !quarterfinalTeams.has(String(team.tgid)))
+          .sort((a, b) => Number(a.tcfp) - Number(b.tcfp));
+
+        for (const team of byeTeams) {
+          const name = `${team.tdna} ${team.tmna}`.trim() || `TGID ${team.tgid}`;
+          const logo = logoFor(team.tgid);
+          grouped["CFP - Quarterfinals"].push({
+            seasonYear: team.seasonYear,
+            week: 19,
+            bowlName: "CFP - Quarterfinals",
+            bowlLogoUrl: postseasonLogoFor("CFP - Quarterfinals"),
+            homeTgid: team.tgid,
+            awayTgid: "",
+            homeName: name,
+            awayName: "Bye",
+            homeLogo: logo,
+            awayLogo: "",
+            homeScore: null,
+            awayScore: null,
+            winner: null,
+            homeRecord: "",
+            awayRecord: "",
+            leftRecord: "",
+            rightRecord: "",
+            homeConfRecord: "",
+            awayConfRecord: "",
+            homeConfName: "",
+            awayConfName: "",
+            leftTgid: team.tgid,
+            rightTgid: "",
+            leftName: name,
+            rightName: "Bye",
+            leftLogo: logo,
+            rightLogo: "",
+            leftScore: null,
+            rightScore: null,
+            result: "Bye",
+            leftCoachName: "",
+            leftConfRecord: "",
+            rightConfRecord: "",
+            isExhibition: false,
+            isByePlaceholder: true,
+          });
+        }
+      }
+      grouped["CFP - Quarterfinals"].sort((a, b) => a.week - b.week || String(a.homeTgid).localeCompare(String(b.homeTgid)));
+
       setRows(postseasonGames);
       setPlayoffCols(grouped);
       } finally {
@@ -1183,13 +1253,17 @@ useEffect(() => {
                         {g.bowlLogoUrl ? (
                           <img src={g.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
                         ) : null}
-                        <Link
-                          to={`/postseason/bowl?name=${encodeURIComponent(g.bowlName)}`}
-                          style={{ color: "inherit", textDecoration: "none" }}
-                          title="View bowl results"
-                        >
-                          <span>{g.bowlName}</span>
-                        </Link>
+                        {g.isByePlaceholder ? (
+                          <span>Quarterfinal bye</span>
+                        ) : (
+                          <Link
+                            to={`/postseason/bowl?name=${encodeURIComponent(g.bowlName)}`}
+                            style={{ color: "inherit", textDecoration: "none" }}
+                            title="View bowl results"
+                          >
+                            <span>{g.bowlName}</span>
+                          </Link>
+                        )}
                       </div>
 
                           <div className="matchupRow">
@@ -1210,17 +1284,19 @@ useEffect(() => {
                           </div> : null}
 
                           <div className="matchupRow">
-                            <MatchupTeamLink tgid={g.awayTgid} name={g.awayName} isExhibition={g.isExhibition} className="matchupTeam">
+                            <MatchupTeamLink tgid={g.awayTgid} name={g.awayName} isExhibition={g.isExhibition} linkDisabled={g.isByePlaceholder} className="matchupTeam">
                               <div className="bracketTeam">
                                 <img className="matchupLogo" src={g.awayLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
                                 <span className="matchupTeamName">{g.awayName}</span>
                                 {isFinal && awayWins ? <span className="bracketPill">Champion</span> : null}
                               </div>
                             </MatchupTeamLink>
-                            <span className="matchupScore">
-                              {g.awayScore ?? "-"}
-                              {awayWins ? <span className="winnerCaret" aria-hidden="true" /> : null}
-                            </span>
+                            {g.isByePlaceholder ? null : (
+                              <span className="matchupScore">
+                                {g.awayScore ?? "-"}
+                                {awayWins ? <span className="winnerCaret" aria-hidden="true" /> : null}
+                              </span>
+                            )}
                           </div>
                           {!g.isExhibition ? <div className="matchupMeta">
                             ({g.awayRecord}, {g.awayConfRecord} {g.awayConfName})

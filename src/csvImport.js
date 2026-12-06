@@ -1307,6 +1307,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       return Number.isFinite(n) ? n : null;
     })(),
     tcrk: toNumberOrNull(r.TCRK ?? r.tcrk),
+    tcfp: toNumberOrNull(r.TCFP ?? r.tcfp),
     ocap: toNumberOrNull(r.OCAP ?? r.ocap),
     dcap: toNumberOrNull(r.DCAP ?? r.dcap),
   }));

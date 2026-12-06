@@ -1,7 +1,11 @@
 import { Link } from "react-router-dom";
 import { isSeniorBowlTeam } from "../gameResults";
 
-export default function MatchupTeamLink({ tgid, name, isExhibition, className, style, children }) {
+export default function MatchupTeamLink({ tgid, name, isExhibition, linkDisabled = false, className, style, children }) {
+  if (linkDisabled) {
+    return <span className={className} style={style}>{children}</span>;
+  }
+
   if (isExhibition || isSeniorBowlTeam(tgid)) {
     const label = !tgid || String(tgid) === "511" ? "TBD" : name;
     return <span className={className} style={style}>{label}</span>;
