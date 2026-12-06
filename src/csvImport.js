@@ -1065,7 +1065,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
     await parseCsvFileStream(byType[name], {
       label: name,
       requiredColumns: fields,
-      allowEmpty: name === "TRAN" || name === "RCWK",
+      allowEmpty: ["TRAN", "RCWK", "RCPT", "RCPR"].includes(name),
       onRow: (row) => onRow(
         (field) => String(getRowValue(row, field) ?? "").trim(),
         (field) => toNumberOrNull(getRowValue(row, field)),
@@ -1148,7 +1148,12 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
     await db.offseasonRecruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
     await db.offseasonRecruits.bulkPut(prospects);
     offseasonRecruiting[year] = { week, teams };
-    await db.dynasties.update(dynastyId, { offseasonRecruiting });
+    await db.dynasties.update(dynastyId, {
+      offseasonRecruiting,
+      ...(progress.dynastyPhase ? {
+        dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
+      } : {}),
+    });
   });
   return { dynastyId, seasonYear: year };
 }
@@ -1757,6 +1762,9 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
       const archiveRevision = crypto.randomUUID();
       const dynastyPatch = { archiveRevision };
+      if (progress?.dynastyPhase && !plan?.historical) {
+        dynastyPatch.dynastyPhase = { ...progress.dynastyPhase, importedAt: new Date().toISOString() };
+      }
       if (plan) {
         if (plan.historical && !seasonComplete) {
           plan.coverage[year] = { status: "partial", week: progress.week };

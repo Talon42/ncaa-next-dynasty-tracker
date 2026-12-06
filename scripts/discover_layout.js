@@ -14,7 +14,7 @@ const { db1Bytes, db2Bytes } = extractDb08ChunksFromDynastySave(fs.readFileSync(
 const { byName } = parseDb08TableDirectory(db1Bytes);
 const tables = {
   SEAI: ["SEYR", "SEWN", "SERW", "SEOW"],
-  MOIN: ["MTYP", "MCSA"],
+  MOIN: ["MTYP", "MCSA", "MPSA"],
   MRCT: RECRUIT_FIELDS,
   TRAN: TRANSFER_FIELDS,
 };

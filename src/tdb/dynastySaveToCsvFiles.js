@@ -28,32 +28,46 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
     throw new Error("The save is missing valid NCAA Next dynasty season or phase information.");
   }
 
+  let recruitingWeek = null;
+  let recruitingFiles = null;
+  if (db2Bytes && mode.MCSA === 10) {
+    const { byName: offseason } = parseDb08TableDirectory(db2Bytes);
+    const decodeOffseason = (name) => {
+      const fields = layout.offseasonTables[name];
+      if (!offseason.has(name) || !fields) throw new Error("Missing offseason table " + name);
+      return decode(name, db2Bytes, offseason, fields);
+    };
+    const offseasonYear = decodeOffseason("RCYR").find((row) => row.SEYR === season.SEYR);
+    const week = Number(offseasonYear?.SEWN);
+    if (Number.isSafeInteger(week) && week > 0) {
+      recruitingWeek = week;
+      recruitingFiles = [
+        toCsv("TEAM", decode("TEAM"), layout.tables.TEAM),
+        toCsv("RCPT", decodeOffseason("RCPT"), layout.offseasonTables.RCPT),
+        toCsv("RCPR", decodeOffseason("RCPR"), layout.offseasonTables.RCPR),
+        toCsv("RCWK", decodeOffseason("RCWK"), layout.offseasonTables.RCWK),
+      ];
+      if (byName.has("TRAN")) recruitingFiles.push(toCsv("TRAN", decode("TRAN"), layout.tables.TRAN));
+    }
+  }
+
+  const phaseName = mode.MCSA === 8
+    ? "offseason"
+    : mode.MCSA === 10
+      ? (recruitingWeek == null ? "offseason" : "recruiting")
+      : mode.MCSA === 3
+        ? (season.SEWN === 0 ? "preseason" : "season")
+        : "unknown";
   const progress = {
     seasonIndex: season.SEYR,
     week: season.SEWN,
     honorsAvailable: season.SEWN > season.SERW,
+    dynastyPhase: { mcsa: mode.MCSA, mpsa: mode.MPSA, name: phaseName },
   };
-  if (mode.MCSA === 10 && db2Bytes) {
-    const { byName: offseason } = parseDb08TableDirectory(db2Bytes);
-    const decodeOffseason = (name) => decode(name, db2Bytes, offseason, layout.offseasonTables[name]);
-    const prospects = decodeOffseason("RCPT");
-    if (prospects.length) {
-      const offseasonYear = decodeOffseason("RCYR").find((row) => row.SEYR === season.SEYR);
-      if (!offseasonYear?.SEWN) throw new Error("The save has no active offseason recruiting week.");
-      const files = [
-        toCsv("TEAM", decode("TEAM"), layout.tables.TEAM),
-        toCsv("RCPT", prospects, layout.offseasonTables.RCPT),
-        toCsv("RCPR", decodeOffseason("RCPR"), layout.offseasonTables.RCPR),
-        toCsv("RCWK", decodeOffseason("RCWK"), layout.offseasonTables.RCWK),
-      ];
-      if (byName.has("TRAN")) files.push(toCsv("TRAN", decode("TRAN"), layout.tables.TRAN));
-      return { progress: { ...progress, recruitingWeek: offseasonYear.SEWN }, files };
-    }
+  if (recruitingFiles) {
+    return { progress: { ...progress, recruitingWeek }, files: recruitingFiles };
   }
-  if (db2Bytes || mode.MCSA === 8 || mode.MCSA === 10) {
-    return { progress, deferred: true };
-  }
-  if (mode.MCSA !== 3) {
+  if (![3, 8, 10].includes(mode.MCSA)) {
     throw new Error("This dynasty phase is unsupported. Try importing a saved preseason or in-season snapshot.");
   }
 

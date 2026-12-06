@@ -1,7 +1,6 @@
 ﻿import { db } from "./db";
 
 import { getCompletedChampionshipSeasons, loadDynastyGames } from "./dynastyGames";
-import { hasCompletedNationalChampionship } from "./gameResults";
 
 export function formatDynastyWeek(week) {
   if (week == null) return "Week unknown";
@@ -23,6 +22,7 @@ export function getDynastySaveYear(dynasty, seasonIndex) {
 
 // Reads archive state to plan a refresh. The importer checks the archive revision before writing.
 export async function getDynastyImportPlan(dynasty, progress) {
+  const startYear = Number(dynasty?.startYear);
   const year = getDynastySaveYear(dynasty, progress.seasonIndex);
   if (!Number.isSafeInteger(progress.week) || progress.week < 0) {
     throw new Error("The save has an invalid season or week.");
@@ -31,16 +31,6 @@ export async function getDynastyImportPlan(dynasty, progress) {
   const latest = await db.teamSeasons.where("dynastyId").equals(dynasty.id).last();
   const previous = dynasty.lastDynastyImport;
   const archivedGames = await loadDynastyGames(dynasty.id, year);
-  const archivedComplete = archivedGames.some(hasCompletedNationalChampionship);
-  if (progress.deferred) {
-    const explanation = archivedComplete
-      ? "The completed " + year + " season is already archived."
-      : "The tracker cannot confirm a final " + year + " archive. If you have a save from the end of that season, import it before advancing.";
-    const nextStep = latest
-      ? " Import can resume with the next preseason."
-      : " To start tracking this dynasty, import a save from before the offseason or wait for the next preseason.";
-    throw new Error("Import deferred during offseason or recruiting. " + explanation + nextStep);
-  }
 
   const latestYear = latest?.seasonYear;
   const historical = latestYear != null && year < latestYear;
