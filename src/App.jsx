@@ -21,6 +21,7 @@ import { writePreviousRoute } from "./previousRoute";
 import { positionLabel } from "./playerStatsUtils";
 import { isSeniorBowlTeam } from "./gameResults";
 import { importSeasonBatch } from "./csvImport";
+import { formatDynastyWeek } from "./dynastyProgress";
 import {
   canSelectDynastyFolder,
   decodeDynastySource,
@@ -46,6 +47,62 @@ import {
 
 const DEFAULT_DYNASTY_START_YEAR = 2026;
 const FOLDER_ACCESS_REQUIRED = "Folder access requires the desktop app or a supported browser such as Chrome or Edge on HTTPS or localhost.";
+
+function DynastyRefreshConfirmation({ preview, resolve }) {
+  const { year, week, latest, gaps, historical, legacy, changed, removed, seasonComplete, retainedYears } = preview;
+  const replacingResults = changed > 0 || removed > 0;
+  const action = historical ? "Import Historical Save" : replacingResults ? "Replace Results" : "Import Anyway";
+  const partialYears = gaps.filter((gap) => gap.status === "partial").map((gap) => gap.year);
+  const missingYears = gaps.filter((gap) => gap.status === "missing").map((gap) => gap.year);
+
+  return (
+    <>
+      <p>Save: <strong>{year} · {formatDynastyWeek(week)}</strong></p>
+      {latest && <p>Latest archive: {latest.year} · {formatDynastyWeek(latest.week)}</p>}
+      {historical && (
+        <p>
+          Import this save to fill the {year} archive and keep the latest season at {latest.year}.
+          {!seasonComplete && " This save lacks a completed championship result, so the season will still be partial."}
+        </p>
+      )}
+      {legacy && <p>The archived season came from CSV and has no recorded week. Importing this save will replace that season’s snapshot.</p>}
+      {gaps.length > 0 && (
+        <>
+          {partialYears.length > 0 && <p>Seasons with incomplete archives: {partialYears.join(", ")}</p>}
+          {missingYears.length > 0 && <p>Seasons without a snapshot: {missingYears.join(", ")}</p>}
+          <p>If you have an earlier end-of-season save, you can cancel and refresh from it first. The archive will flag incomplete seasons if you continue.</p>
+        </>
+      )}
+      {retainedYears.length > 0 && (
+        <p>This refresh can recover some player stats or honors for {retainedYears.join(", ")}. Those seasons will still have partial coverage.</p>
+      )}
+      {replacingResults && (
+        <p>
+          This replaces the {year} snapshot. Previously archived results with a different score: {changed}.
+          Results absent from the incoming save: {removed}.
+        </p>
+      )}
+      <div className="importActions">
+        <button onClick={() => resolve(false)}>Cancel</button>
+        <button className="primary" onClick={() => resolve(true)}>{action}</button>
+      </div>
+    </>
+  );
+}
+
+function DynastyArchiveCoverage({ coverage }) {
+  const entries = Object.entries(coverage ?? {});
+  if (!entries.length) return null;
+  const partial = entries.filter(([, season]) => season.status === "partial").map(([year]) => year);
+  const missing = entries.filter(([, season]) => season.status === "missing").map(([year]) => year);
+  return (
+    <p className="kicker">
+      {partial.length > 0 && `Partial season archives: ${partial.join(", ")}. `}
+      {missing.length > 0 && `Missing season archives: ${missing.join(", ")}. `}
+      Career totals may omit games or stats from those seasons.
+    </p>
+  );
+}
 
 function Modal({ title, children, maxWidth = 560 }) {
   return (
@@ -244,12 +301,14 @@ export default function App() {
 
         const teamLatestByTgid = new Map();
         for (const t of teamRows) {
+          if (isSeniorBowlTeam(t.tgid)) continue;
           const tgid = String(t.tgid ?? "");
           if (tgid) teamLatestByTgid.set(tgid, t);
         }
 
         const coachLatestByCcid = new Map();
         for (const c of coachRows) {
+          if (isSeniorBowlTeam(c.tgid)) continue;
           const ccid = String(c.ccid ?? "");
           if (ccid) coachLatestByCcid.set(ccid, c);
         }
@@ -574,12 +633,27 @@ export default function App() {
       const buffer = await readDynastySource(source);
       setDynastyRefresh({ status: "Decoding the save and checking the season..." });
       const { files, progress, deferred } = await decodeDynastySource(buffer);
-      setDynastyRefresh({ status: "Validating and updating the archive..." });
-      await importSeasonBatch({
+      setDynastyRefresh({ status: "Checking the save against the archive..." });
+      const result = await importSeasonBatch({
         dynastyId: activeId,
         files: files?.map(({ name, type, text }) => new File([text], name, { type })),
-        options: { dynastyProgress: { ...progress, deferred } },
+        options: {
+          dynastyProgress: { ...progress, deferred },
+          confirmDynastyImport: (preview) => new Promise((resolve) => {
+            setDynastyRefresh({
+              preview,
+              resolve: (confirmed) => {
+                if (confirmed) setDynastyRefresh({ status: "Updating the archive..." });
+                resolve(confirmed);
+              },
+            });
+          }),
+        },
       });
+      if (result.cancelled) {
+        setDynastyRefresh(null);
+        return;
+      }
       setDynastyRefresh({ status: "Refreshing the tracker..." });
       await refresh();
       setImportRevision((revision) => revision + 1);
@@ -956,6 +1030,7 @@ export default function App() {
               <div className="breadcrumbRow">
                 <BackBreadcrumb />
               </div>
+              <DynastyArchiveCoverage coverage={activeDynasty?.seasonCoverage} />
               <Routes key={importRevision}>
                 <Route path="/" element={<Home />} />
                 <Route path="/teams" element={<TeamsIndex />} />
@@ -1053,6 +1128,8 @@ export default function App() {
                   )}
                 </div>
               </>
+            ) : dynastyRefresh.preview ? (
+              <DynastyRefreshConfirmation preview={dynastyRefresh.preview} resolve={dynastyRefresh.resolve} />
             ) : (
               <div role="status">
                 <div className="loadingSpinner" aria-hidden="true" />
@@ -1082,7 +1159,7 @@ export default function App() {
               {activeDynasty?.lastDynastyImport && (
                 <p className="kicker">
                   Last successful refresh: {activeDynasty.lastDynastyImport.seasonYear} ·{" "}
-                  {activeDynasty.lastDynastyImport.week === 0 ? "Preseason" : "Week " + activeDynasty.lastDynastyImport.week} ·{" "}
+                  {formatDynastyWeek(activeDynasty.lastDynastyImport.week)} ·{" "}
                   {new Date(activeDynasty.lastDynastyImport.importedAt).toLocaleString()}
                 </p>
               )}

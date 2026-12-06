@@ -1,12 +1,14 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
 import { loadTeamLogos } from "../logoService";
 import { getConferenceName } from "../conferences";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { buildRunningRecords, formatRecord } from "../runningRecords";
-import { isAssignedMatchup } from "../gameResults";
+import { isScheduledMatchup, isSeniorBowlTeam } from "../gameResults";
 import { loadDynastyGames } from "../dynastyGames";
+import MatchupTeamLink from "../components/MatchupTeamLink";
+import { SENIOR_BOWL_LOGO_URL } from "../postseasonMeta";
 import { readCachedViewPreference, readViewFromSearch, readViewPreference, writeViewPreference } from "../viewPreference";
 
 const FALLBACK_LOGO =
@@ -184,18 +186,24 @@ export default function Home() {
                 {group.rows.map((r, idx) => (
                   <tr key={`${r.week}-${idx}`}>
                     <td>
-                      <Link to={`/team/${r.leftTgid}`} className="matchupTeam" title="View team page">
+                      <MatchupTeamLink tgid={r.leftTgid} name={r.leftName} isExhibition={r.isExhibition} className="matchupTeam">
                         <TeamCell name={r.leftName} logoUrl={r.leftLogo} />
-                      </Link>
+                      </MatchupTeamLink>
                     </td>
                     <td>{r.leftRecord || "-"}</td>
                     <td>
+                      {r.isExhibition ? (
+                        <span className="matchupTeam">
+                          <img className="matchupLogo" src={SENIOR_BOWL_LOGO_URL} alt="" loading="lazy" />
+                          {r.bowlName}
+                        </span>
+                      ) : null}
                       {r.leftScore ?? "-"} - {r.rightScore ?? "-"}
                     </td>
                     <td>
-                      <Link to={`/team/${r.rightTgid}`} className="matchupTeam" title="View team page">
+                      <MatchupTeamLink tgid={r.rightTgid} name={r.rightName} isExhibition={r.isExhibition} className="matchupTeam">
                         <TeamCell name={r.rightName} logoUrl={r.rightLogo} />
-                      </Link>
+                      </MatchupTeamLink>
                     </td>
                     <td>{r.rightRecord || "-"}</td>
                   </tr>
@@ -258,11 +266,8 @@ export default function Home() {
 
     (async () => {
       const year = Number(seasonYear);
-      const games = await db.games
-        .where("[dynastyId+seasonYear]")
-        .equals([dynastyId, year])
-        .toArray();
-      const weeks = Array.from(new Set(games.filter(isAssignedMatchup).map((g) => g.week))).sort(
+      const games = await loadDynastyGames(dynastyId, year);
+      const weeks = Array.from(new Set(games.filter(isScheduledMatchup).map((g) => g.week))).sort(
         (a, b) => a - b
       );
       setAvailableWeeks(weeks);
@@ -292,7 +297,11 @@ export default function Home() {
 
       const nameByTgid = new Map(teamSeasonRows.map((t) => [t.tgid, `${t.tdna} ${t.tmna}`.trim()]));
       const confByTgid = new Map(teamSeasonRows.map((t) => [String(t.tgid), String(t.cgid ?? "")]));
-      const confIds = Array.from(new Set(teamSeasonRows.map((t) => String(t.cgid ?? "")).filter(Boolean)))
+      const conferenceIds = teamSeasonRows
+        .filter((t) => !isSeniorBowlTeam(t.tgid))
+        .map((t) => String(t.cgid ?? ""))
+        .filter(Boolean);
+      const confIds = Array.from(new Set(conferenceIds))
         .sort((a, b) => Number(a) - Number(b))
         .map((id) => ({ id, name: getConferenceName(id) }));
       setConfOptions(confIds);
@@ -314,6 +323,7 @@ export default function Home() {
       }
       if (confFilter !== "All") {
         games = games.filter((g) => {
+          if (g.isExhibition) return false;
           const homeConf = confByTgid.get(String(g.homeTgid));
           const awayConf = confByTgid.get(String(g.awayTgid));
           return String(homeConf) === String(confFilter) || String(awayConf) === String(confFilter);
@@ -324,7 +334,7 @@ export default function Home() {
         .slice()
         .sort((a, b) => a.week - b.week)
         .map((g) => {
-          if (!isAssignedMatchup(g)) return null;
+          if (!isScheduledMatchup(g)) return null;
           const homeId = String(g.homeTgid);
           const awayId = String(g.awayTgid);
           const homeConfId = confByTgid.get(homeId);
@@ -361,6 +371,8 @@ export default function Home() {
           const rightRecord = leftIsHome ? awayRecordText : homeRecordText;
           return {
             week: g.week,
+            bowlName: g.bowlName,
+            isExhibition: g.isExhibition,
             homeTgid: g.homeTgid,
             awayTgid: g.awayTgid,
             homeName: nameByTgid.get(g.homeTgid) || `TGID ${g.homeTgid}`,
@@ -386,8 +398,8 @@ export default function Home() {
             rightLogo,
             leftScore,
             rightScore,
-            leftRecord,
-            rightRecord,
+            leftRecord: g.isExhibition ? "" : leftRecord,
+            rightRecord: g.isExhibition ? "" : rightRecord,
           };
         })
         .filter(Boolean);
@@ -512,41 +524,53 @@ export default function Home() {
               <div className="matchupGrid">
                 {group.rows.map((r, idx) => (
                   <div key={`${r.week}-${idx}`} className="matchupCard">
+                    {r.isExhibition ? (
+                      <div className="matchupTeam">
+                        <img className="matchupLogo" src={SENIOR_BOWL_LOGO_URL} alt="" loading="lazy" />
+                        {r.bowlName}
+                      </div>
+                    ) : null}
                     <div className="matchupRow">
-                      <Link
-                        to={`/team/${r.awayTgid}`}
+                      <MatchupTeamLink
+                        tgid={r.awayTgid}
+                        name={r.awayName}
+                        isExhibition={r.isExhibition}
                         className="matchupTeam"
-                        title="View team page"
                       >
                         <img className="matchupLogo" src={r.awayLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
                         <span className="matchupTeamName">{r.awayName}</span>
-                      </Link>
+                      </MatchupTeamLink>
                       <span className="matchupScore">
                         {r.awayScore}
                         {r.winner === "away" ? <span className="winnerCaret" aria-hidden="true" /> : null}
                       </span>
                     </div>
-                    <div className="matchupMeta">
-                      ({r.awayRecord}, {r.awayConfRecord} {r.awayConfName})
-                    </div>
+                    {!r.isExhibition ? (
+                      <div className="matchupMeta">
+                        ({r.awayRecord}, {r.awayConfRecord} {r.awayConfName})
+                      </div>
+                    ) : null}
 
                     <div className="matchupRow">
-                      <Link
-                        to={`/team/${r.homeTgid}`}
+                      <MatchupTeamLink
+                        tgid={r.homeTgid}
+                        name={r.homeName}
+                        isExhibition={r.isExhibition}
                         className="matchupTeam"
-                        title="View team page"
                       >
                         <img className="matchupLogo" src={r.homeLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
                         <span className="matchupTeamName">{r.homeName}</span>
-                      </Link>
+                      </MatchupTeamLink>
                       <span className="matchupScore">
                         {r.homeScore}
                         {r.winner === "home" ? <span className="winnerCaret" aria-hidden="true" /> : null}
                       </span>
                     </div>
-                    <div className="matchupMeta">
-                      ({r.homeRecord}, {r.homeConfRecord} {r.homeConfName})
-                    </div>
+                    {!r.isExhibition ? (
+                      <div className="matchupMeta">
+                        ({r.homeRecord}, {r.homeConfRecord} {r.homeConfName})
+                      </div>
+                    ) : null}
                   </div>
                 ))}
               </div>

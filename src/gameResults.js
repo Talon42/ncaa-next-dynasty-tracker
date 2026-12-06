@@ -1,9 +1,14 @@
 import { buildSeasonBowlNameMap, getSeasonBowlName, isNationalChampionshipBowl, isSeniorBowl } from "./postseasonMeta";
+import { calcTeamIdFromPgid } from "./playerRosterIds";
 
 export function isAssignedMatchup({ homeTgid, awayTgid }) {
   const home = String(homeTgid ?? "");
   const away = String(awayTgid ?? "");
   return Boolean(home && away && home !== "511" && away !== "511" && home !== away);
+}
+
+export function isScheduledMatchup(game) {
+  return game.isExhibition || isAssignedMatchup(game);
 }
 
 export function hasCompletedMatchup(game) {
@@ -16,11 +21,15 @@ export function isSeniorBowlTeam(tgid) {
   return id === "245" || id === "246";
 }
 
+export function isSeniorBowlPlayerId(pgid) {
+  return isSeniorBowlTeam(calcTeamIdFromPgid(pgid));
+}
+
 export function withBowlMetadata(game, bowlByKey) {
   const bowlName = getSeasonBowlName(bowlByKey, game.seasonYear, game.week, game.sgnm);
   const seniorBowl = isSeniorBowl(bowlName) ||
     (isSeniorBowlTeam(game.homeTgid) && isSeniorBowlTeam(game.awayTgid));
-  if (seniorBowl) return { ...game, bowlName: bowlName || "Senior Bowl", isExhibition: true };
+  if (seniorBowl) return { ...game, bowlName: isSeniorBowl(bowlName) ? bowlName : "Senior Bowl", isExhibition: true };
   return bowlName ? { ...game, bowlName } : game;
 }
 

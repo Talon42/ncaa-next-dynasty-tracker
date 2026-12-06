@@ -5,7 +5,7 @@ import { db, getActiveDynastyId } from "../db";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
 import HeaderLogo from "../components/HeaderLogo";
 import { buildTeamSeasonWinLossMap, computeCoachCareerRecord } from "../coachRecords";
-import { identifyBowlGames } from "../gameResults";
+import { identifyBowlGames, isSeniorBowlTeam } from "../gameResults";
 import { createPostseasonLogoResolver } from "../postseasonMeta";
 
 const FALLBACK_LOGO =
@@ -209,7 +209,7 @@ export default function Coach() {
         .equals([dynastyId, coachId])
         .toArray();
       const sorted = coachRows
-        .slice()
+        .filter((row) => !isSeniorBowlTeam(row.tgid))
         .sort((a, b) => Number(b.seasonYear) - Number(a.seasonYear));
 
       if (!sorted.length) {
@@ -275,7 +275,7 @@ export default function Coach() {
           .equals([dynastyId, dynastyLatestYear])
           .toArray();
 
-        const eligible = latestSeasonCoachRows.filter((r) => String(r.tgid ?? "") !== "511");
+        const eligible = latestSeasonCoachRows.filter((r) => String(r.tgid ?? "") !== "511" && !isSeniorBowlTeam(r.tgid));
 
         const clamp2080 = (n) => Math.min(80, Math.max(20, n));
         const offMaxRaw = Math.max(

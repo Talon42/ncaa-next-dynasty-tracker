@@ -4,6 +4,7 @@ import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
 import { getConferenceName } from "../conferences";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { loadAwardLogoMap, loadTeamLogos } from "../logoService";
+import { isSeniorBowlPlayerId } from "../gameResults";
 import { positionLabel, classLabel } from "../playerStatsUtils";
 import { readViewFromSearch, readViewPreference, writeViewPreference } from "../viewPreference";
 import { awardStatsForPlayerRow } from "../awardWinnerStats";
@@ -334,11 +335,13 @@ export default function PlayerAwards() {
 
       if (!alive) return;
 
-      const awardsAllSafe = awardsAll || [];
+      const awardsAllSafe = (awardsAll || []).filter((r) => !isSeniorBowlPlayerId(r.pgid));
       setAwardRows(awardsAllSafe);
 
       const allAmericans = wantsAllAmericans
-        ? (allAmericansAll || []).filter((r) => Number(r?.seasonYear) === selectedYear)
+        ? (allAmericansAll || []).filter(
+            (r) => Number(r?.seasonYear) === selectedYear && !isSeniorBowlPlayerId(r.pgid)
+          )
         : [];
       allAmericans.sort((a, b) => {
         const an = isNationalAllAmerican(a) ? "" : getConferenceName(String(a.cgid ?? "").trim());

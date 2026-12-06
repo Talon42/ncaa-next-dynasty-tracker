@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
 import { loadDynastyGames } from "../dynastyGames";
-import SeniorBowlStats from "../components/SeniorBowlStats";
+import MatchupTeamLink from "../components/MatchupTeamLink";
 import { createPostseasonLogoResolver } from "../postseasonMeta";
 
 const FALLBACK_LOGO =
@@ -159,7 +159,7 @@ export default function BowlResults() {
             rightLogo,
             result:
               game.homeScore != null && game.awayScore != null ? `${leftScore} - ${rightScore}` : "—",
-            playerBoxScore: game.playerBoxScore,
+            isExhibition: game.isExhibition,
           };
         })
         .sort((a, b) => {
@@ -250,23 +250,25 @@ export default function BowlResults() {
                 <tr key={`${r.seasonYear}-${r.week}-${idx}`}>
                   <td data-label="Season">{r.seasonYear}</td>
                   <td data-label="Team">
-                    <Link
-                      to={`/team/${r.leftTgid}`}
+                    <MatchupTeamLink
+                      tgid={r.leftTgid}
+                      name={r.leftName}
+                      isExhibition={r.isExhibition}
                       style={{ color: "inherit", textDecoration: "none", display: "inline-block" }}
-                      title="View team page"
                     >
                       <TeamCell name={r.leftName} logoUrl={r.leftLogo} />
-                    </Link>
+                    </MatchupTeamLink>
                   </td>
                   <td data-label="Result">{r.result}</td>
                   <td data-label="Team">
-                    <Link
-                      to={`/team/${r.rightTgid}`}
+                    <MatchupTeamLink
+                      tgid={r.rightTgid}
+                      name={r.rightName}
+                      isExhibition={r.isExhibition}
                       style={{ color: "inherit", textDecoration: "none", display: "inline-block" }}
-                      title="View team page"
                     >
                       <TeamCell name={r.rightName} logoUrl={r.rightLogo} />
-                    </Link>
+                    </MatchupTeamLink>
                   </td>
                 </tr>
               ))}
@@ -274,9 +276,6 @@ export default function BowlResults() {
           </table>
         </div>
       )}
-      {!loadingRows && rows.filter((row) => row.playerBoxScore).map((row) => (
-        <SeniorBowlStats key={`${row.seasonYear}|${row.week}`} game={row} />
-      ))}
     </div>
   );
 }

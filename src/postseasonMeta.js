@@ -1,3 +1,5 @@
+export const SENIOR_BOWL_LOGO_URL = `${import.meta.env.BASE_URL}logos/senior_bowl.png`;
+
 export function normalizeBowlName(name) {
   return String(name ?? "")
     .replace(/\s+/g, " ")
@@ -18,7 +20,7 @@ export function isSeniorBowl(name) {
 export function createPostseasonLogoResolver(map, normalizeName = normalizeBowlName) {
   return (name) => {
     if (!name) return "";
-    if (isSeniorBowl(name)) return `${import.meta.env.BASE_URL}logos/senior_bowl.png`;
+    if (isSeniorBowl(name)) return SENIOR_BOWL_LOGO_URL;
 
     const raw = String(name);
     const direct = map.get(normalizeName(raw));

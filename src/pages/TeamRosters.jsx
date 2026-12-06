@@ -224,7 +224,7 @@ export default function TeamRosters() {
     if (sort) setSortKey(sort);
     if (dir === "asc" || dir === "desc") setSortDir(dir);
     if (pos) setPosFilter(pos);
-    if (team) setTeamFilter(team);
+    if (team && !isSeniorBowlTeam(team)) setTeamFilter(team);
     if (conf) setConfFilter(conf);
   }, []);
 

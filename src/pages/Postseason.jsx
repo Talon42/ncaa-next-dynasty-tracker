@@ -8,6 +8,7 @@ import { readCachedViewPreference, readViewFromSearch, readViewPreference, write
 import { buildRunningRecords, formatRecord } from "../runningRecords";
 import { identifyBowlGames } from "../gameResults";
 import { createPostseasonLogoResolver } from "../postseasonMeta";
+import MatchupTeamLink from "../components/MatchupTeamLink";
 
 const FALLBACK_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -37,6 +38,7 @@ function TeamCell({ name, logoUrl }) {
 }
 
 function playoffRoundForGame(game) {
+  if (game?.isExhibition) return null;
   const name = String(game?.bowlName ?? "");
   const lower = name.toLowerCase();
   const week = Number(game?.week);
@@ -125,32 +127,32 @@ export default function Postseason() {
                     </div>
 
                     <div className="matchupRow">
-                      <Link to={`/team/${r.awayTgid}`} className="matchupTeam" title="View team page">
+                      <MatchupTeamLink tgid={r.awayTgid} name={r.awayName} isExhibition={r.isExhibition} className="matchupTeam">
                         <img className="matchupLogo" src={r.awayLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
                         <span className="matchupTeamName">{r.awayName}</span>
-                      </Link>
+                      </MatchupTeamLink>
                       <span className="matchupScore">
                         {r.awayScore ?? "-"}
                         {r.winner === "away" ? <span className="winnerCaret" aria-hidden="true" /> : null}
                       </span>
                     </div>
-                    <div className="matchupMeta">
+                    {!r.isExhibition ? <div className="matchupMeta">
                       ({r.awayRecord}, {r.awayConfRecord} {r.awayConfName})
-                    </div>
+                    </div> : null}
 
                     <div className="matchupRow">
-                      <Link to={`/team/${r.homeTgid}`} className="matchupTeam" title="View team page">
+                      <MatchupTeamLink tgid={r.homeTgid} name={r.homeName} isExhibition={r.isExhibition} className="matchupTeam">
                         <img className="matchupLogo" src={r.homeLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
                         <span className="matchupTeamName">{r.homeName}</span>
-                      </Link>
+                      </MatchupTeamLink>
                       <span className="matchupScore">
                         {r.homeScore ?? "-"}
                         {r.winner === "home" ? <span className="winnerCaret" aria-hidden="true" /> : null}
                       </span>
                     </div>
-                    <div className="matchupMeta">
+                    {!r.isExhibition ? <div className="matchupMeta">
                       ({r.homeRecord}, {r.homeConfRecord} {r.homeConfName})
-                    </div>
+                    </div> : null}
                   </div>
                 ))}
               </div>
@@ -178,32 +180,32 @@ export default function Postseason() {
             </div>
 
             <div className="matchupRow">
-              <Link to={`/team/${r.awayTgid}`} className="matchupTeam" title="View team page">
+              <MatchupTeamLink tgid={r.awayTgid} name={r.awayName} isExhibition={r.isExhibition} className="matchupTeam">
                 <img className="matchupLogo" src={r.awayLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
                 <span className="matchupTeamName">{r.awayName}</span>
-              </Link>
+              </MatchupTeamLink>
               <span className="matchupScore">
                 {r.awayScore ?? "-"}
                 {r.winner === "away" ? <span className="winnerCaret" aria-hidden="true" /> : null}
               </span>
             </div>
-            <div className="matchupMeta">
+            {!r.isExhibition ? <div className="matchupMeta">
               ({r.awayRecord}, {r.awayConfRecord} {r.awayConfName})
-            </div>
+            </div> : null}
 
             <div className="matchupRow">
-              <Link to={`/team/${r.homeTgid}`} className="matchupTeam" title="View team page">
+              <MatchupTeamLink tgid={r.homeTgid} name={r.homeName} isExhibition={r.isExhibition} className="matchupTeam">
                 <img className="matchupLogo" src={r.homeLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
                 <span className="matchupTeamName">{r.homeName}</span>
-              </Link>
+              </MatchupTeamLink>
               <span className="matchupScore">
                 {r.homeScore ?? "-"}
                 {r.winner === "home" ? <span className="winnerCaret" aria-hidden="true" /> : null}
               </span>
             </div>
-            <div className="matchupMeta">
+            {!r.isExhibition ? <div className="matchupMeta">
               ({r.homeRecord}, {r.homeConfRecord} {r.homeConfName})
-            </div>
+            </div> : null}
           </div>
         ))}
       </div>
@@ -261,32 +263,32 @@ export default function Postseason() {
               {seasonRows.map((r, idx) => (
                 <div key={`${season}-${r.week}-${idx}`} className="matchupCard" style={{ marginTop: idx ? 12 : 0 }}>
                   <div className="matchupRow">
-                    <Link to={`/team/${r.awayTgid}`} className="matchupTeam" title="View team page">
+                    <MatchupTeamLink tgid={r.awayTgid} name={r.awayName} isExhibition={r.isExhibition} className="matchupTeam">
                       <img className="matchupLogo" src={r.awayLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
                       <span className="matchupTeamName">{r.awayName}</span>
-                    </Link>
+                    </MatchupTeamLink>
                     <span className="matchupScore">
                       {r.awayScore ?? "-"}
                       {r.winner === "away" ? <span className="winnerCaret" aria-hidden="true" /> : null}
                     </span>
                   </div>
-                  <div className="matchupMeta">
+                  {!r.isExhibition ? <div className="matchupMeta">
                     ({r.awayRecord}, {r.awayConfRecord} {r.awayConfName})
-                  </div>
+                  </div> : null}
 
                   <div className="matchupRow">
-                    <Link to={`/team/${r.homeTgid}`} className="matchupTeam" title="View team page">
+                    <MatchupTeamLink tgid={r.homeTgid} name={r.homeName} isExhibition={r.isExhibition} className="matchupTeam">
                       <img className="matchupLogo" src={r.homeLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
                       <span className="matchupTeamName">{r.homeName}</span>
-                    </Link>
+                    </MatchupTeamLink>
                     <span className="matchupScore">
                       {r.homeScore ?? "-"}
                       {r.winner === "home" ? <span className="winnerCaret" aria-hidden="true" /> : null}
                     </span>
                   </div>
-                  <div className="matchupMeta">
+                  {!r.isExhibition ? <div className="matchupMeta">
                     ({r.homeRecord}, {r.homeConfRecord} {r.homeConfName})
-                  </div>
+                  </div> : null}
                 </div>
               ))}
             </div>
@@ -435,9 +437,9 @@ export default function Postseason() {
                         </td>
                         ) : null}
                         <td>
-                          <Link to={`/team/${r.leftTgid || r.awayTgid}`} className="matchupTeam" title="View team page">
+                          <MatchupTeamLink tgid={r.leftTgid || r.awayTgid} name={r.leftName || r.awayName} isExhibition={r.isExhibition} className="matchupTeam">
                             <TeamCell name={r.leftName || r.awayName} logoUrl={r.leftLogo || r.awayLogo} />
-                          </Link>
+                          </MatchupTeamLink>
                         </td>
                         <td>{r.leftRecord || "-"}</td>
                         {showConfRecord ? <td>{r.leftConfRecord || "-"}</td> : null}
@@ -445,9 +447,9 @@ export default function Postseason() {
                           {(r.leftScore ?? r.awayScore) ?? "-"} - {(r.rightScore ?? r.homeScore) ?? "-"}
                         </td>
                         <td>
-                          <Link to={`/team/${r.rightTgid || r.homeTgid}`} className="matchupTeam" title="View team page">
+                          <MatchupTeamLink tgid={r.rightTgid || r.homeTgid} name={r.rightName || r.homeName} isExhibition={r.isExhibition} className="matchupTeam">
                             <TeamCell name={r.rightName || r.homeName} logoUrl={r.rightLogo || r.homeLogo} />
-                          </Link>
+                          </MatchupTeamLink>
                         </td>
                         <td>{r.rightRecord || "-"}</td>
                         {showConfRecord ? <td>{r.rightConfRecord || "-"}</td> : null}
@@ -507,9 +509,9 @@ export default function Postseason() {
                         </td>
                         ) : null}
                         <td>
-                          <Link to={`/team/${r.leftTgid || r.awayTgid}`} className="matchupTeam" title="View team page">
+                          <MatchupTeamLink tgid={r.leftTgid || r.awayTgid} name={r.leftName || r.awayName} isExhibition={r.isExhibition} className="matchupTeam">
                             <TeamCell name={r.leftName || r.awayName} logoUrl={r.leftLogo || r.awayLogo} />
-                          </Link>
+                          </MatchupTeamLink>
                         </td>
                         <td>{r.leftRecord || "-"}</td>
                         {showConfRecord ? <td>{r.leftConfRecord || "-"}</td> : null}
@@ -517,9 +519,9 @@ export default function Postseason() {
                           {(r.leftScore ?? r.awayScore) ?? "-"} - {(r.rightScore ?? r.homeScore) ?? "-"}
                         </td>
                         <td>
-                          <Link to={`/team/${r.rightTgid || r.homeTgid}`} className="matchupTeam" title="View team page">
+                          <MatchupTeamLink tgid={r.rightTgid || r.homeTgid} name={r.rightName || r.homeName} isExhibition={r.isExhibition} className="matchupTeam">
                             <TeamCell name={r.rightName || r.homeName} logoUrl={r.rightLogo || r.homeLogo} />
-                          </Link>
+                          </MatchupTeamLink>
                         </td>
                         <td>{r.rightRecord || "-"}</td>
                         {showConfRecord ? <td>{r.rightConfRecord || "-"}</td> : null}
@@ -859,8 +861,8 @@ useEffect(() => {
             winner,
             homeRecord: homeRecordText,
             awayRecord: awayRecordText,
-            leftRecord,
-            rightRecord,
+            leftRecord: g.isExhibition ? "" : leftRecord,
+            rightRecord: g.isExhibition ? "" : rightRecord,
             homeConfRecord: formatRecord({ w: homeRec.cw, l: homeRec.cl, t: homeRec.ct }),
             awayConfRecord: formatRecord({ w: awayRec.cw, l: awayRec.cl, t: awayRec.ct }),
             homeConfName,
@@ -874,11 +876,12 @@ useEffect(() => {
             leftScore,
             rightScore,
             result: hasScore ? `${leftScore} - ${rightScore}` : "—",
-            leftCoachName: coachNameFor(g.seasonYear, leftTgid),
+            leftCoachName: g.isExhibition ? "" : coachNameFor(g.seasonYear, leftTgid),
             leftConfRecord,
             rightConfRecord,
             bowlName,
             bowlLogoUrl,
+            isExhibition: g.isExhibition,
           };
         })
         .filter(Boolean)
@@ -1190,38 +1193,38 @@ useEffect(() => {
                       </div>
 
                           <div className="matchupRow">
-                            <Link to={`/team/${g.homeTgid}`} className="matchupTeam" title="View team page">
+                            <MatchupTeamLink tgid={g.homeTgid} name={g.homeName} isExhibition={g.isExhibition} className="matchupTeam">
                               <div className="bracketTeam">
                                 <img className="matchupLogo" src={g.homeLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
                                 <span className="matchupTeamName">{g.homeName}</span>
                                 {isFinal && homeWins ? <span className="bracketPill">Champion</span> : null}
                               </div>
-                            </Link>
+                            </MatchupTeamLink>
                             <span className="matchupScore">
                               {g.homeScore ?? "-"}
                               {homeWins ? <span className="winnerCaret" aria-hidden="true" /> : null}
                             </span>
                           </div>
-                          <div className="matchupMeta">
+                          {!g.isExhibition ? <div className="matchupMeta">
                             ({g.homeRecord}, {g.homeConfRecord} {g.homeConfName})
-                          </div>
+                          </div> : null}
 
                           <div className="matchupRow">
-                            <Link to={`/team/${g.awayTgid}`} className="matchupTeam" title="View team page">
+                            <MatchupTeamLink tgid={g.awayTgid} name={g.awayName} isExhibition={g.isExhibition} className="matchupTeam">
                               <div className="bracketTeam">
                                 <img className="matchupLogo" src={g.awayLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
                                 <span className="matchupTeamName">{g.awayName}</span>
                                 {isFinal && awayWins ? <span className="bracketPill">Champion</span> : null}
                               </div>
-                            </Link>
+                            </MatchupTeamLink>
                             <span className="matchupScore">
                               {g.awayScore ?? "-"}
                               {awayWins ? <span className="winnerCaret" aria-hidden="true" /> : null}
                             </span>
                           </div>
-                          <div className="matchupMeta">
+                          {!g.isExhibition ? <div className="matchupMeta">
                             ({g.awayRecord}, {g.awayConfRecord} {g.awayConfName})
-                          </div>
+                          </div> : null}
                         </div>
                       );
                     })

@@ -268,7 +268,7 @@ export default function PlayerStats() {
     if (sort) setSortKey(sort);
     if (dir === "asc" || dir === "desc") setSortDir(dir);
     if (conf) setConfFilter(conf);
-    if (team) setTeamFilter(team);
+    if (team) setTeamFilter(isSeniorBowlTeam(team) ? "All" : team);
     if (pos) setPosFilter(pos);
     if (player) setPlayerFilter(player);
     setQualifiersEnabled(qual === "1" || qual === "true");

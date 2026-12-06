@@ -355,7 +355,7 @@ export default function TeamStats() {
 
       if (!alive) return;
 
-      setTeamSeasons(ts);
+      setTeamSeasons(ts.filter((row) => !isSeniorBowlTeam(row.tgid)));
       setTeamStats(st.filter((row) => !isSeniorBowlTeam(row.tgid)));
       setGames(gm);
       setPlayerSeasonStats(ps.filter((row) => !isSeniorBowlTeam(row.tgid)));

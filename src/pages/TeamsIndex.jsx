@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { getConferenceName } from "../conferences";
+import { isSeniorBowlTeam } from "../gameResults";
 import { loadConferenceLogoMap, normalizeConfKey, loadTeamLogos } from "../logoService";
 
 const FALLBACK_LOGO =
@@ -128,6 +129,7 @@ export default function TeamsIndex() {
       const byConf = new Map();
 
       for (const t of latestTeams) {
+        if (isSeniorBowlTeam(t.tgid)) continue;
         const tgid = String(t.tgid);
         const name = `${String(t.tdna ?? "").trim()} ${String(t.tmna ?? "").trim()}`.trim();
         const confName = getConferenceName(t.cgid);

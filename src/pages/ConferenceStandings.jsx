@@ -5,7 +5,7 @@ import { db, getActiveDynastyId } from "../db";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { getConferenceName } from "../conferences";
 import { loadConferenceLogoMap, normalizeConfKey, loadTeamLogos } from "../logoService";
-import { hasSeasonGameResult } from "../gameResults";
+import { hasSeasonGameResult, isSeniorBowlTeam } from "../gameResults";
 import { loadDynastyGames } from "../dynastyGames";
 
 const FALLBACK_TEAM_LOGO =
@@ -209,7 +209,7 @@ useEffect(() => {
       const map = new Map();
       for (const r of rows) {
         const id = String(r.tgid ?? "");
-        if (!id) continue;
+        if (!id || isSeniorBowlTeam(id)) continue;
 
         const name = String(r.tdna ?? "").trim();
         const mascot = String(r.tmna ?? "").trim();

@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { readSeasonFilter, writeSeasonFilter } from "../seasonFilter";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
-import { hasSeasonGameResult, identifyBowlGames, isAssignedMatchup } from "../gameResults";
+import { hasSeasonGameResult, identifyBowlGames, isAssignedMatchup, isSeniorBowlTeam } from "../gameResults";
 import HeaderLogo from "../components/HeaderLogo";
 import { createPostseasonLogoResolver } from "../postseasonMeta";
 
@@ -133,7 +133,7 @@ function PrestigeStars({ value }) {
 export default function Team() {
   const { tgid } = useParams();
   const location = useLocation();
-  const teamTgid = String(tgid ?? "");
+  const teamTgid = isSeniorBowlTeam(tgid) ? "" : String(tgid ?? "");
 
   const [dynastyId, setDynastyId] = useState(null);
 

@@ -1,41 +1,83 @@
 ﻿import { db } from "./db";
 
-import { loadDynastyGames } from "./dynastyGames";
+import { getCompletedChampionshipSeasons, loadDynastyGames } from "./dynastyGames";
 import { hasCompletedNationalChampionship } from "./gameResults";
 
-// Checks progression against the archived seasons. The importer repeats this inside its write transaction.
-export async function getDynastyImportYear(dynasty, progress) {
+export function formatDynastyWeek(week) {
+  if (week == null) return "Week unknown";
+  return week === 0 ? "Preseason" : `Week ${week}`;
+}
+
+// Reads archive state to plan a refresh. The importer checks the archive revision before writing.
+export async function getDynastyImportPlan(dynasty, progress) {
   if (!dynasty) throw new Error("This dynasty is no longer available.");
   const startYear = Number(dynasty.startYear);
   const year = startYear + progress.seasonIndex;
-  if (!Number.isSafeInteger(year) || startYear <= 0) {
+  if (!Number.isSafeInteger(startYear) || startYear <= 0) {
     throw new Error("This dynasty needs a valid tracker start year before it can import a save.");
+  }
+  if (!Number.isSafeInteger(year) || !Number.isSafeInteger(progress.seasonIndex) || progress.seasonIndex < 0 ||
+      !Number.isSafeInteger(progress.week) || progress.week < 0) {
+    throw new Error("The save has an invalid season or week.");
   }
 
   const latest = await db.teamSeasons.where("dynastyId").equals(dynasty.id).last();
   const previous = dynasty.lastDynastyImport;
+  const archivedGames = await loadDynastyGames(dynasty.id, year);
+  const archivedComplete = archivedGames.some(hasCompletedNationalChampionship);
   if (progress.deferred) {
-    const archived = (await loadDynastyGames(dynasty.id, year)).some(hasCompletedNationalChampionship);
-    const explanation = archived
+    const explanation = archivedComplete
       ? "The completed " + year + " season is already archived."
       : "The tracker cannot confirm a final " + year + " archive. If you have a save from the end of that season, import it before advancing.";
     const nextStep = latest
       ? " Import can resume with the next preseason."
-      : " To start tracking this dynasty, import a Year 1 save from before the offseason.";
+      : " To start tracking this dynasty, import a save from before the offseason or wait for the next preseason.";
     throw new Error("Import deferred during offseason or recruiting. " + explanation + nextStep);
   }
 
-  if (!latest && progress.seasonIndex > 0) {
-    throw new Error("A new tracker dynasty must start with an in-game Year 1 save. This save is from Year " + (progress.seasonIndex + 1) + ".");
+  const latestYear = latest?.seasonYear;
+  const historical = latestYear != null && year < latestYear;
+  const coverage = { ...dynasty.seasonCoverage };
+  const archivedWeek = previous?.seasonYear === year ? previous.week : coverage[year]?.week;
+  if (historical && archivedComplete) {
+    throw new Error(`The completed ${year} season is already archived. Refresh from the current save to continue tracking.`);
   }
-  if (latest && (year < latest.seasonYear || (previous?.seasonYear === year && progress.week < previous.week))) {
-    throw new Error("This save is older than the latest import. Select the current save to protect the archive.");
+  if (archivedWeek != null && progress.week < archivedWeek) {
+    throw new Error("This save is older than the archived snapshot for that season. Select a more recent save to refresh the archive.");
   }
-  if (latest && !previous && year === latest.seasonYear) {
-    throw new Error("This year is already archived from the legacy importer. Import the following in-game season to continue.");
+
+  const gaps = [];
+  const firstYear = dynasty.seasonCoverage ? latestYear ?? startYear : startYear;
+  const cutoffYear = Math.max(year, latestYear ?? year);
+  const archivedYears = new Set();
+  if (firstYear < cutoffYear && latestYear != null) {
+    if (firstYear === latestYear) {
+      archivedYears.add(latestYear);
+    } else {
+      const keys = await db.teamSeasons.where({ dynastyId: dynasty.id }).primaryKeys();
+      for (const [, savedYear] of keys) {
+        if (savedYear < cutoffYear) archivedYears.add(savedYear);
+      }
+    }
   }
-  if (latest && year > latest.seasonYear + 1) {
-    throw new Error("This save skips a season. Import a save from " + (latest.seasonYear + 1) + " before advancing the archive.");
+  const completedYears = await getCompletedChampionshipSeasons(dynasty.id, archivedYears);
+  for (let missed = firstYear; missed < cutoffYear; missed += 1) {
+    if (completedYears.has(missed) || coverage[missed]) continue;
+    const status = archivedYears.has(missed) ? "partial" : "missing";
+    coverage[missed] = { status, week: previous?.seasonYear === missed ? previous.week : null };
+    if (missed !== year) gaps.push({ year: missed, status });
   }
-  return year;
+
+  return {
+    year,
+    historical,
+    archivedGames,
+    latest: latestYear == null ? null : {
+      year: latestYear,
+      week: previous?.seasonYear === latestYear ? previous.week : null,
+    },
+    gaps,
+    coverage,
+    legacy: latestYear === year && previous?.seasonYear !== year,
+  };
 }

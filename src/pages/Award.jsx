@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import HeaderLogo from "../components/HeaderLogo";
 import { db, getActiveDynastyId } from "../db";
 import { loadAwardLogoMap, loadTeamLogos } from "../logoService";
+import { isSeniorBowlPlayerId } from "../gameResults";
 import { awardStatsForPlayerRow } from "../awardWinnerStats";
 
 function normalizeSeasonValue(value) {
@@ -79,7 +80,9 @@ export default function Award() {
 
       if (!alive) return;
 
-      const filtered = (allAwards || []).filter((r) => String(r?.awardName ?? "").trim() === awardName);
+      const filtered = (allAwards || []).filter(
+        (r) => String(r?.awardName ?? "").trim() === awardName && !isSeniorBowlPlayerId(r.pgid)
+      );
       setAwardRows(filtered);
       setLogoByTgid(new Map((logos || []).map((r) => [String(r.tgid), r.url])));
       setOverrideByTgid(new Map((overrides || []).map((r) => [String(r.tgid), r.url])));

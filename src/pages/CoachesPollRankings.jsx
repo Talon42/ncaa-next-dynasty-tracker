@@ -4,6 +4,7 @@ import { db, getActiveDynastyId } from "../db";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
 import { createPostseasonLogoResolver } from "../postseasonMeta";
 import { loadDynastyGames } from "../dynastyGames";
+import { isSeniorBowlTeam } from "../gameResults";
 import { hasSeasonGameResult } from "../gameResults";
 
 const FALLBACK_LOGO =
@@ -158,7 +159,7 @@ export default function CoachesPollRankings() {
         }
       }
 
-      const mapped = teamSeasons.map((t) => {
+      const mapped = teamSeasons.filter((t) => !isSeniorBowlTeam(t.tgid)).map((t) => {
         const rank = Number(t.tcrk);
         const record = recordByTgid.get(String(t.tgid)) || { w: 0, l: 0, t: 0 };
         const recordText = record.t > 0 ? `${record.w}-${record.l}-${record.t}` : `${record.w}-${record.l}`;

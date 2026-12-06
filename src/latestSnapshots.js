@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { isSeniorBowlTeam } from "./gameResults";
 
 function pickLatestRows(rows, keyOf) {
   const latestByKey = new Map();
@@ -24,10 +25,12 @@ export async function rebuildLatestSnapshotsForDynasty({ dynastyId }) {
   ]);
 
   const latestTeams = pickLatestRows(teamRows, (row) => {
+    if (isSeniorBowlTeam(row.tgid)) return null;
     const tgid = String(row.tgid ?? "");
     return tgid ? `${dynastyId}|${tgid}` : null;
   });
   const latestCoaches = pickLatestRows(coachRows, (row) => {
+    if (isSeniorBowlTeam(row.tgid)) return null;
     const ccid = String(row.ccid ?? "");
     return ccid ? `${dynastyId}|${ccid}` : null;
   });
@@ -41,6 +44,7 @@ export async function rebuildLatestSnapshotsForDynasty({ dynastyId }) {
       position: row.position ?? null,
     })),
     (row) => {
+      if (isSeniorBowlTeam(row.tgid)) return null;
       const playerUid = String(row.playerUid ?? "");
       return playerUid ? `${dynastyId}|${playerUid}` : null;
     }

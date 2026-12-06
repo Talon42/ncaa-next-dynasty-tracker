@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { getCompletedChampionshipSeasons } from "../dynastyGames";
-import { isSeniorBowlTeam } from "../gameResults";
+import { isSeniorBowlPlayerId, isSeniorBowlTeam } from "../gameResults";
 import { formatHometownLabel, loadHometownLookup } from "../hometownService";
 import { archetypeLabelFromPposAndPten } from "../archetype";
 import { getConferenceName } from "../conferences";
@@ -526,8 +526,9 @@ export default function Player() {
         ? await db.playerAllAmericans2.where({ dynastyId, playerUid }).toArray()
         : await db.playerAllAmericans.where({ dynastyId, playerUid }).toArray();
       if (!alive) return;
-      rowsSafe.sort((a, b) => Number(a.seasonYear) - Number(b.seasonYear));
-      setAllAmericanRows(rowsSafe);
+      const honors = rowsSafe.filter((row) => !isSeniorBowlPlayerId(row.pgid));
+      honors.sort((a, b) => Number(a.seasonYear) - Number(b.seasonYear));
+      setAllAmericanRows(honors);
     })();
 
     return () => {
@@ -546,8 +547,9 @@ export default function Player() {
 
       const rows = await db.playerAwards.where({ dynastyId, playerUid }).toArray();
       if (!alive) return;
-      rows.sort((a, b) => Number(a.seasonYear) - Number(b.seasonYear));
-      setAwardRows(rows);
+      const awards = rows.filter((row) => !isSeniorBowlPlayerId(row.pgid));
+      awards.sort((a, b) => Number(a.seasonYear) - Number(b.seasonYear));
+      setAwardRows(awards);
     })();
 
     return () => {

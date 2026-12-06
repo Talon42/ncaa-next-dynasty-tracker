@@ -185,7 +185,8 @@ export async function importDatabase(payload, { keepLocalSources = false } = {})
     }
 
     if (importedDynasties.length) {
-      await db.dynasties.bulkPut(importedDynasties);
+      // A restore invalidates refresh previews made against the local archive.
+      await db.dynasties.bulkPut(importedDynasties.map((dynasty) => ({ ...dynasty, archiveRevision: crypto.randomUUID() })));
     }
 
     for (const tableName of dynTables) {

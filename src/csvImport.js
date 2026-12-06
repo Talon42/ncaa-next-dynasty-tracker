@@ -5,10 +5,10 @@ import { upsertTeamLogosFromSeasonTeams } from "./logoService";
 import { computeCoachCareerBases } from "./coachRecords";
 import { rebuildLatestSnapshotsForDynasty } from "./latestSnapshots";
 import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "./prlu";
-import { getDynastyImportYear } from "./dynastyProgress";
-import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonGameResult, isSeniorBowlTeam, withBowlMetadata } from "./gameResults";
+import { getDynastyImportPlan } from "./dynastyProgress";
+import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonGameResult, isSeniorBowlPlayerId, isSeniorBowlTeam, withBowlMetadata } from "./gameResults";
 import { buildSeasonBowlNameMap } from "./postseasonMeta";
-import { PLAYER_IDS_PER_TEAM } from "./playerRosterIds";
+import { calcTeamIdFromPgid } from "./playerRosterIds";
 
 const OSPA_AWARDS = new Map([
   [0, "Heisman Memorial Trophy"],
@@ -85,20 +85,24 @@ function normalizeTeamId(x) {
   return v;
 }
 
-function completedGameKey(game) {
-  const { week, homeTgid, awayTgid, homeScore, awayScore } = game;
-  return `${week}|${homeTgid}|${awayTgid}|${homeScore}|${awayScore}`;
+function gameKey({ week, homeTgid, awayTgid }) {
+  return `${week}|${homeTgid}|${awayTgid}`;
 }
 
-function calcTeamIdFromPgid(pgid) {
-  const raw = Number(pgid);
-  if (!Number.isFinite(raw)) return null;
-  const tgid = Math.floor(raw / PLAYER_IDS_PER_TEAM);
-  return tgid > 0 ? String(tgid) : null;
+function compareArchivedResults(archivedGames, incomingGames) {
+  const incomingByMatchup = new Map(incomingGames.filter(hasSeasonGameResult).map((game) => [gameKey(game), game]));
+  let changed = 0;
+  let removed = 0;
+  for (const game of archivedGames.filter(hasSeasonGameResult)) {
+    const incoming = incomingByMatchup.get(gameKey(game));
+    if (!incoming) removed += 1;
+    else if (Number(game.homeScore) !== incoming.homeScore || Number(game.awayScore) !== incoming.awayScore) changed += 1;
+  }
+  return { changed, removed };
 }
 
 function isSeniorBowlPlayer(row) {
-  return isSeniorBowlTeam(calcTeamIdFromPgid(getRowValue(row, "PGID"))) ||
+  return isSeniorBowlPlayerId(getRowValue(row, "PGID")) ||
     isSeniorBowlTeam(row.TGID ?? row.tgid);
 }
 
@@ -266,6 +270,28 @@ function buildPlayerNameKey(info) {
   return hasAny ? parts.join("|") : null;
 }
 
+function mergeRecoveredStatGroup(archived, recovered, gamesKey, gamesPlayed) {
+  if (!(gamesPlayed > (archived[gamesKey] ?? 0))) return null;
+  // The retained rows may omit a category that was already present in the earlier snapshot.
+  if (Object.keys(recovered).some((key) => archived[key] != null && recovered[key] == null)) return null;
+  return { ...recovered, [gamesKey]: gamesPlayed };
+}
+
+function addPlayerStatRows(accumulator, rowsByType, matches = () => true) {
+  const addByType = {
+    PSOF: accumulator.addOffenseRow,
+    PSDE: accumulator.addDefenseRow,
+    PSKI: accumulator.addKickingRow,
+    PSKP: accumulator.addReturnRow,
+    PSOL: accumulator.addOffensiveLineRow,
+  };
+  for (const [table, rows] of Object.entries(rowsByType)) {
+    for (const row of rows) {
+      if (matches(row) && !isSeniorBowlPlayer(row)) addByType[table](row);
+    }
+  }
+}
+
 function createPlayerStatsAccumulator({
   dynastyId,
   seasonYear,
@@ -277,6 +303,7 @@ function createPlayerStatsAccumulator({
   priorSeasonByPgid,
   priorSeasonByUid,
   teamGamesByTgid,
+  historicalPlayers,
 }) {
   const playByPgid = new Map();
   const statsByPgid = new Map();
@@ -610,6 +637,45 @@ function createPlayerStatsAccumulator({
       const olPancakes = entry.ol.pancakes ?? null;
       const olSacksAllowed = entry.ol.sacksAllowed ?? null;
 
+      const offense = {
+        passComp, passAtt, passYds, passTd, passInt, passSacks,
+        rushAtt, rushYds, rushTd, rushFum, rushYac, rushBtk, rush20,
+        recvCat, recvYds, recvTd, recvFum, recvYac, recvDrops,
+      };
+      const defense = {
+        defTkl: entry.def.tkl ?? null,
+        defTfl: entry.def.tfl ?? null,
+        defSack: entry.def.sack ?? null,
+        defInt: entry.def.int ?? null,
+        defPDef: entry.def.pdef ?? null,
+        defFF: entry.def.ff ?? null,
+        defFR: entry.def.fr ?? null,
+        defDTD: entry.def.dtd ?? null,
+        defBlk: entry.def.blk ?? null,
+        defIntYds: entry.def.intYds ?? null,
+        defIntLong: entry.def.intLong ?? null,
+        defSafety: entry.def.safety ?? null,
+        defFumYds: entry.def.fumYds ?? null,
+      };
+      const specialTeams = {
+        fgm, fga, fgLong, xpm, xpa, puntAtt, puntYds, puntLong, puntIn20, puntBlocked,
+        krAtt, krYds, krTd, krLong, prAtt, prYds, prTd, prLong,
+      };
+      const offensiveLine = { olPancakes, olSacksAllowed };
+
+      if (historicalPlayers) {
+        const archived = historicalPlayers.get(entry.pgid);
+        if (!archived) continue;
+        const recoveredGroups = [
+          mergeRecoveredStatGroup(archived, offense, "gpOff", entry.gpOff),
+          mergeRecoveredStatGroup(archived, defense, "gpDef", entry.gpDef),
+          mergeRecoveredStatGroup(archived, specialTeams, "gpSpec", gpSpec),
+          mergeRecoveredStatGroup(archived, offensiveLine, "gpOl", entry.gpOl),
+        ].filter(Boolean);
+        if (recoveredGroups.length) playerSeasonStats.push(Object.assign({}, archived, ...recoveredGroups));
+        continue;
+      }
+
       const nameKey = buildPlayerNameKey(info);
       const priorUid = priorSeasonByPgid.get(entry.pgid) || null;
       const currentUid = currentSeasonByPgid.get(entry.pgid);
@@ -781,65 +847,10 @@ function createPlayerStatsAccumulator({
         pthp: info.pthp ?? null,
         povr: info.povr ?? null,
 
-        passComp,
-        passAtt,
-        passYds,
-        passTd,
-        passInt,
-        passSacks,
-
-        rushAtt,
-        rushYds,
-        rushTd,
-        rushFum,
-        rushYac,
-        rushBtk,
-        rush20,
-
-        recvCat,
-        recvYds,
-        recvTd,
-        recvFum,
-        recvYac,
-        recvDrops,
-
-        defTkl: entry.def.tkl ?? null,
-        defTfl: entry.def.tfl ?? null,
-        defSack: entry.def.sack ?? null,
-        defInt: entry.def.int ?? null,
-        defPDef: entry.def.pdef ?? null,
-        defFF: entry.def.ff ?? null,
-        defFR: entry.def.fr ?? null,
-        defDTD: entry.def.dtd ?? null,
-        defBlk: entry.def.blk ?? null,
-        defIntYds: entry.def.intYds ?? null,
-        defIntLong: entry.def.intLong ?? null,
-        defSafety: entry.def.safety ?? null,
-        defFumYds: entry.def.fumYds ?? null,
-
-        fgm,
-        fga,
-        fgLong,
-        xpm,
-        xpa,
-
-        puntAtt,
-        puntYds,
-        puntLong,
-        puntIn20,
-        puntBlocked,
-
-        krAtt,
-        krYds,
-        krTd,
-        krLong,
-        prAtt,
-        prYds,
-        prTd,
-        prLong,
-
-        olPancakes,
-        olSacksAllowed,
+        ...offense,
+        ...defense,
+        ...specialTeams,
+        ...offensiveLine,
       });
     }
 
@@ -939,13 +950,111 @@ function pickSeasonIndexFromSeyr({ seasonYear, dynastyStartYear, rowsByType, sey
   };
 }
 
+function buildSeasonHonors({ dynastyId, year, allAmericans, awardCandidates, playerUidByPgid, identities, historical }) {
+  const allAmericanRows = allAmericans.flatMap(({ pgid, cgid, ttyp, seyr, ppos }) => {
+    const playerUid = playerUidByPgid.get(pgid);
+    return playerUid ? [{ dynastyId, seasonYear: year, playerUid, pgid, cgid, ttyp, seyr, ppos }] : [];
+  });
+
+  const candidatesByAward = new Map();
+  for (const candidate of awardCandidates) {
+    const candidates = candidatesByAward.get(candidate.poat) ?? [];
+    candidates.push(candidate);
+    candidatesByAward.set(candidate.poat, candidates);
+  }
+
+  const awardRows = [];
+  for (const [poat, candidates] of candidatesByAward) {
+    const awardName = OSPA_AWARDS.get(poat);
+    if (!awardName) continue;
+    // A retained history table may have lost its winners, so require an explicit winning rank there.
+    const winnerRank = historical || candidates.some(({ poar }) => poar === 0)
+      ? 0 : Math.min(...candidates.map(({ poar }) => poar));
+    for (const { pgid, poar } of candidates) {
+      if (poar !== winnerRank) continue;
+      const playerUid = playerUidByPgid.get(pgid);
+      if (!playerUid) continue;
+      const identity = identities.get(playerUid);
+      awardRows.push({
+        dynastyId, seasonYear: year, playerUid, pgid,
+        firstName: identity?.firstName ?? "", lastName: identity?.lastName ?? "",
+        awardKey: String(poat), awardName, poat, poar,
+      });
+    }
+  }
+  return { allAmericanRows, awardRows };
+}
+
+// Reads prior archive rows and prepares merges. All recovered rows are written with the refresh transaction.
+async function prepareRetainedHistory({ dynasty, plan, playerSeasonStats, playRows, statRowsByType, allAmericans, awardCandidates, identities }) {
+  const incomingByPgid = new Map(playerSeasonStats.map((row) => [row.pgid, row]));
+  const incomingNameByPgid = new Map(playRows.map((row) => [normId(getRowValue(row, "PGID")), buildPlayerNameKey({
+    firstName: getRowValue(row, "FirstName"),
+    lastName: getRowValue(row, "LastName"),
+    hometown: getRowValue(row, "RCHD"),
+  })]));
+  const recovered = [];
+  for (const [yearKey, coverage] of Object.entries(plan.coverage)) {
+    const year = Number(yearKey);
+    if (coverage.status !== "partial" || year >= plan.year) continue;
+    const scope = { dynastyId: dynasty.id, seasonYear: year };
+    const archivedPlayers = await db.playerSeasonStats.where(scope).toArray();
+    const historicalPlayers = new Map();
+    for (const archived of archivedPlayers) {
+      const incoming = incomingByPgid.get(archived.pgid);
+      const identity = identities.get(archived.playerUid);
+      if (!incoming || incoming.playerUid !== archived.playerUid || !identity?.firstName || !identity.lastName ||
+          incomingNameByPgid.get(archived.pgid) !== buildPlayerNameKey(identity) ||
+          !archived.tgid || incoming.tgid !== archived.tgid ||
+          !Number.isInteger(archived.classYear) || !Number.isInteger(incoming.classYear)) continue;
+      const progression = incoming.classYear - archived.classYear;
+      if (progression < 0 || progression > plan.year - year) continue;
+      historicalPlayers.set(archived.pgid, archived);
+    }
+    if (!historicalPlayers.size) continue;
+
+    const seasonIndex = year - dynasty.startYear;
+    const accumulator = createPlayerStatsAccumulator({
+      dynastyId: dynasty.id, seasonYear: year, seasonIndex, historicalPlayers, teamGamesByTgid: new Map(),
+    });
+    addPlayerStatRows(accumulator, statRowsByType, (row) =>
+      toNumberOrNull(getRowValue(row, "SEYR")) === seasonIndex && historicalPlayers.has(normId(getRowValue(row, "PGID")))
+    );
+    const { playerSeasonStats: recoveredStats } = accumulator.finalize();
+    const { allAmericanRows, awardRows } = buildSeasonHonors({
+      dynastyId: dynasty.id, year, historical: true, identities,
+      playerUidByPgid: new Map([...historicalPlayers].map(([pgid, row]) => [pgid, row.playerUid])),
+      allAmericans: allAmericans.filter((row) =>
+        row.seyr === seasonIndex && row.cgid != null && Number.isFinite(row.ttyp) && Number.isFinite(row.ppos)
+      ),
+      awardCandidates: awardCandidates.filter((row) => row.seyr === seasonIndex),
+    });
+
+    const aaKey = ({ playerUid, cgid, ttyp }) => `${playerUid}|${cgid}|${ttyp}`;
+    const aaTable = db.playerAllAmericans2 ?? db.playerAllAmericans;
+    const [savedAllAmericans, savedAwards] = await Promise.all([
+      allAmericanRows.length ? aaTable.where(scope).toArray() : [],
+      awardRows.length ? db.playerAwards.where(scope).toArray() : [],
+    ]);
+    const aaKeys = new Set(savedAllAmericans.map(aaKey));
+    const awardKeys = new Set(savedAwards.map((row) => String(row.awardKey)));
+    const recoveredAllAmericans = allAmericanRows.filter((row) => !aaKeys.has(aaKey(row)));
+    const recoveredAwards = awardRows.filter((row) => !awardKeys.has(row.awardKey));
+    if (recoveredStats.length || recoveredAllAmericans.length || recoveredAwards.length) {
+      recovered.push({ year, recoveredStats, recoveredAllAmericans, recoveredAwards });
+    }
+  }
+  return recovered;
+}
+
 
 export async function importSeasonBatch({ dynastyId, seasonYear, files, options } = {}) {
   const dynasty = await getDynasty(dynastyId);
   if (!dynasty) throw new Error("No active dynasty selected.");
 
   const progress = options?.dynastyProgress;
-  const year = progress ? await getDynastyImportYear(dynasty, progress) : Number(seasonYear);
+  const plan = progress ? await getDynastyImportPlan(dynasty, progress) : null;
+  const year = plan?.year ?? Number(seasonYear);
   if (!Number.isFinite(year)) throw new Error("Season year must be a number.");
   if (!files?.length) throw new Error("Import data is missing.");
 
@@ -1103,7 +1212,6 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       if (![0, 1, 2].includes(gsta) || awayScore == null || homeScore == null) {
         throw new Error("The dynasty schedule contains an invalid game result. Save in-game and try again.");
       }
-      if (game.isExhibition && !played) return [];
       if (!game.isExhibition && (!teamIds.has(homeTgid) || !teamIds.has(awayTgid) || homeTgid === awayTgid)) {
         throw new Error("The dynasty schedule refers to an invalid matchup. Save in-game and try again.");
       }
@@ -1156,18 +1264,17 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
   const assignedSlots = new Set(games.map((game) => `${game.week}|${game.sgnm}`));
   const importedBowls = progress ? bowlGames.filter((bowl) => assignedSlots.has(`${bowl.sewn}|${bowl.sgnm}`)) : bowlGames;
-  const seniorBowl = games.find((game) => game.isExhibition && game.homeScore != null && game.awayScore != null);
-  if (seniorBowl && !importedBowls.some((bowl) => bowl.sewn === seniorBowl.week && bowl.sgnm === seniorBowl.sgnm)) {
-    importedBowls.push({
-      dynastyId,
-      seasonYear: year,
-      sewn: seniorBowl.week,
-      sgnm: seniorBowl.sgnm,
-      bnme: seniorBowl.bowlName,
-    });
+  for (const game of games) {
+    if (!game.isExhibition) continue;
+    const bowl = importedBowls.find((row) => row.sewn === game.week && row.sgnm === game.sgnm);
+    if (bowl) {
+      bowl.bnme = game.bowlName;
+    } else {
+      importedBowls.push({ dynastyId, seasonYear: year, sewn: game.week, sgnm: game.sgnm, bnme: game.bowlName });
+    }
   }
 
-  const coaches = cochRows.map((r) => ({
+  const coaches = cochRows.filter((row) => !isSeniorBowlTeam(row.TGID)).map((r) => ({
     dynastyId,
     seasonYear: year,
     ccid: normId(r.CCID),
@@ -1336,28 +1443,6 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   });
   const seasonIndex = picked.seasonIndex;
 
-  if (seniorBowl) {
-    const names = {};
-    if (byType.PLGA) {
-      await parseCsvFileStream(byType.PLGA, {
-        label: "PLGA",
-        requiredColumns: ["PGID", "PFNA", "PLNA"],
-        allowEmpty: true,
-        onRow: (row) => {
-          const pgid = normId(getRowValue(row, "PGID"));
-          if (pgid) names[pgid] = `${getRowValue(row, "PFNA") ?? ""} ${getRowValue(row, "PLNA") ?? ""}`.trim();
-        },
-      });
-    }
-
-    const tables = Object.fromEntries(Object.entries(statRowsByType).map(([table, rows]) => [
-      table,
-      rows.filter((row) => isSeniorBowlPlayer(row) && toNumberOrNull(getRowValue(row, "SEYR")) === seasonIndex)
-        .map((row) => toLowerKeyMap(row)),
-    ]));
-    if (Object.values(tables).some((rows) => rows.length)) seniorBowl.playerBoxScore = { names, tables };
-  }
-
   const statsAccumulator = createPlayerStatsAccumulator({
     dynastyId,
     seasonYear: year,
@@ -1372,16 +1457,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   });
 
   for (const row of playRows) if (!isSeniorBowlPlayer(row)) statsAccumulator.addPlayRow(row);
-  const addStatsByType = {
-    PSOF: statsAccumulator.addOffenseRow,
-    PSDE: statsAccumulator.addDefenseRow,
-    PSKI: statsAccumulator.addKickingRow,
-    PSKP: statsAccumulator.addReturnRow,
-    PSOL: statsAccumulator.addOffensiveLineRow,
-  };
-  for (const [table, rows] of Object.entries(statRowsByType)) {
-    for (const row of rows) if (!isSeniorBowlPlayer(row)) addStatsByType[table](row);
-  }
+  addPlayerStatRows(statsAccumulator, statRowsByType);
 
   const { playerSeasonStats, seasonIdentityMapRows, newIdentities, identityUpdates } =
     statsAccumulator.finalize();
@@ -1395,47 +1471,18 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     const uid = String(identity.playerUid ?? "").trim();
     if (uid) identityByUidCombined.set(uid, identity);
   }
-  const nameByPgid = new Map(
-    Array.from(playerUidByPgid.entries())
-      .map(([pgid, uid]) => {
-        const identity = identityByUidCombined.get(uid) || null;
-        if (!pgid) return null;
-        return [
-          pgid,
-          {
-            firstName: identity?.firstName ?? "",
-            lastName: identity?.lastName ?? "",
-          },
-        ];
-      })
-      .filter(Boolean)
-  );
-  const allAmericanRows = [];
-  const awardRows = [];
-  const pendingOspaByPoat = new Map();
-
-  const shouldIncludeSeasonRow = (row) => {
-    const lc = toLowerKeyMap(row);
-    const seyr = toNumberOrNull(getRowValueFast(row, lc, "SEYR"));
-    if (seyr == null) return true;
-    return Number.isFinite(seasonIndex) ? seyr === seasonIndex : true;
-  };
+  const allAmericans = [];
+  const awardCandidates = [];
 
   await parseCsvFileStream(byType.AAPL, {
     label: "AAPL",
     requiredColumns: ["CGID", "PGID", "TTYP", "SEYR", "PPOS"],
-    allowEmpty: true, // Mid-season exports may have no All-American rows yet.
+    allowEmpty: true,
     onRow: (row) => {
-      if ((progress && !progress.honorsAvailable) || !shouldIncludeSeasonRow(row)) return;
       const lc = toLowerKeyMap(row);
       const pgid = normId(getRowValueFast(row, lc, "PGID"));
       if (!pgid) return;
-      const playerUid = playerUidByPgid.get(pgid);
-      if (!playerUid) return;
-      allAmericanRows.push({
-        dynastyId,
-        seasonYear: year,
-        playerUid,
+      allAmericans.push({
         pgid,
         cgid: normId(getRowValueFast(row, lc, "CGID")),
         ttyp: toNumberOrNull(getRowValueFast(row, lc, "TTYP")),
@@ -1448,58 +1495,47 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   await parseCsvFileStream(byType.OSPA, {
     label: "OSPA",
     requiredColumns: ["PGID", "POAR", "POAT", "SEYR"],
-    allowEmpty: true, // Mid-season exports may have no awards yet.
+    allowEmpty: true,
     onRow: (row) => {
-      if (progress && !progress.honorsAvailable) return;
       const lc = toLowerKeyMap(row);
       const seyr = toNumberOrNull(getRowValueFast(row, lc, "SEYR"));
-      if (!Number.isFinite(seyr)) return;
-      if (Number.isFinite(seasonIndex) && seyr !== seasonIndex) return;
-
       const pgid = normId(getRowValueFast(row, lc, "PGID"));
-      if (!pgid) return;
       const poar = toNumberOrNull(getRowValueFast(row, lc, "POAR"));
-      if (!Number.isFinite(poar)) return;
       const poat = toNumberOrNull(getRowValueFast(row, lc, "POAT"));
-      if (!Number.isFinite(poat)) return;
-
-      // Defer picking the winner until we've seen all rows for a given award.
-      // Some exports may encode placement differently; prefer POAR=0 when present,
-      // otherwise fall back to the minimum POAR within that POAT group.
-      const list = pendingOspaByPoat.get(poat) || [];
-      list.push({ pgid, poar });
-      pendingOspaByPoat.set(poat, list);
+      if (!pgid || isSeniorBowlPlayerId(pgid) || ![seyr, poar, poat].every(Number.isFinite)) return;
+      awardCandidates.push({ pgid, poar, poat, seyr });
     },
   });
 
-  for (const [poat, rows] of pendingOspaByPoat.entries()) {
-    const awardName = OSPA_AWARDS.get(poat);
-    if (!awardName) continue;
+  const honorsAvailable = !progress || progress.honorsAvailable;
+  const { allAmericanRows, awardRows } = buildSeasonHonors({
+    dynastyId, year, playerUidByPgid, identities: identityByUidCombined,
+    allAmericans: honorsAvailable ? allAmericans.filter((row) =>
+      row.seyr == null || !Number.isFinite(seasonIndex) || row.seyr === seasonIndex
+    ) : [],
+    awardCandidates: honorsAvailable ? awardCandidates.filter((row) =>
+      !Number.isFinite(seasonIndex) || row.seyr === seasonIndex
+    ) : [],
+  });
+  const retainedHistory = plan && !plan.historical && Object.values(plan.coverage).some((season) => season.status === "partial")
+    ? await prepareRetainedHistory({
+      dynasty, plan, playerSeasonStats, playRows, statRowsByType, allAmericans, awardCandidates, identities: identityByUidCombined,
+    })
+    : [];
 
-    const poarValues = rows.map((r) => r.poar).filter((v) => Number.isFinite(v));
-    if (!poarValues.length) continue;
-
-    const hasZero = poarValues.includes(0);
-    const winnerRank = hasZero ? 0 : Math.min(...poarValues);
-
-    for (const r of rows) {
-      if (r.poar !== winnerRank) continue;
-      const pgid = r.pgid;
-      const playerUid = playerUidByPgid.get(pgid);
-      if (!playerUid) continue;
-      const name = nameByPgid.get(pgid) || { firstName: "", lastName: "" };
-      awardRows.push({
-        dynastyId,
-        seasonYear: year,
-        playerUid,
-        pgid,
-        firstName: name.firstName,
-        lastName: name.lastName,
-        awardKey: String(poat),
-        awardName,
-        poat,
-        poar: r.poar,
+  const seasonComplete = games.some(hasCompletedNationalChampionship);
+  if (plan) {
+    const { changed, removed } = compareArchivedResults(plan.archivedGames, games);
+    if (plan.historical || plan.legacy || plan.gaps.length || changed || removed || retainedHistory.length) {
+      if (typeof options.confirmDynastyImport !== "function") {
+        throw new Error("This refresh requires confirmation before it can update the archive.");
+      }
+      const confirmed = await options.confirmDynastyImport({
+        year, week: progress.week, latest: plan.latest, gaps: plan.gaps,
+        historical: plan.historical, legacy: plan.legacy, changed, removed, seasonComplete,
+        retainedYears: retainedHistory.map((season) => season.year),
       });
+      if (!confirmed) return { cancelled: true };
     }
   }
 
@@ -1523,24 +1559,12 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     db.latestPlayerSeasons,
     async () => {
       const d = await db.dynasties.get(dynastyId);
-      if (progress) {
-        await getDynastyImportYear(d, progress);
-        if (d.startYear !== dynasty.startYear || d.lastDynastyImport?.id !== dynasty.lastDynastyImport?.id) {
-          throw new Error("The archive changed during import. Click Refresh Dynasty again to refresh it.");
-        }
-        const archivedGames = await db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray();
-        const archivedBowls = await db.bowlGames.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray();
-        const archivedBowlByKey = buildSeasonBowlNameMap(archivedBowls);
-        const completedResults = new Set(games.filter(hasSeasonGameResult).map(completedGameKey));
-        if (archivedGames.some((game) => {
-          const archivedGame = withBowlMetadata(game, archivedBowlByKey);
-          return hasSeasonGameResult(archivedGame) && !completedResults.has(completedGameKey(archivedGame));
-        })) {
-          throw new Error("This save is missing a previously imported game result. Check that you selected the current dynasty save.");
-        }
+      if (!d || d.startYear !== dynasty.startYear || d.archiveRevision !== dynasty.archiveRevision ||
+          d.lastDynastyImport?.id !== dynasty.lastDynastyImport?.id) {
+        throw new Error("The archive changed during import. Click Refresh Dynasty again to review the save.");
       }
 
-      // Overwrite ONLY this season year
+      // Replace the reviewed season. Retained history below is merged into previous snapshots.
       await db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
       await db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
       await db.teamStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
@@ -1558,39 +1582,62 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         .equals([dynastyId, year])
         .delete();
 
-      await db.teams.bulkPut(teams);
+      const existingTeams = plan?.historical
+        ? await db.teams.bulkGet(teams.map((team) => [dynastyId, team.tgid]))
+        : null;
+      await db.teams.bulkPut(existingTeams ? teams.filter((_, index) => !existingTeams[index]) : teams);
       await db.teamSeasons.bulkPut(teamSeasons);
       await db.games.bulkPut(games);
       await db.teamStats.bulkPut(teamStats);
       await db.bowlGames.bulkPut(importedBowls);
       await db.coaches.bulkPut(coaches);
       await db.playerSeasonStats.bulkPut(playerSeasonStats);
-      if (allAmericanRows.length) await (db.playerAllAmericans2 ?? db.playerAllAmericans).bulkPut(allAmericanRows);
+      if (allAmericanRows.length) await aaTable.bulkPut(allAmericanRows);
       if (awardRows.length) await db.playerAwards.bulkPut(awardRows);
-      if (identityUpdates.length) await db.playerIdentities.bulkPut(identityUpdates);
+      if (identityUpdates.length && !plan?.historical) await db.playerIdentities.bulkPut(identityUpdates);
       if (newIdentities.length) await db.playerIdentities.bulkPut(newIdentities);
       if (seasonIdentityMapRows.length) await db.playerIdentitySeasonMap.bulkPut(seasonIdentityMapRows);
+      for (const { recoveredStats, recoveredAllAmericans, recoveredAwards } of retainedHistory) {
+        if (recoveredStats.length) await db.playerSeasonStats.bulkPut(recoveredStats);
+        if (recoveredAllAmericans.length) await aaTable.bulkPut(recoveredAllAmericans);
+        if (recoveredAwards.length) await db.playerAwards.bulkPut(recoveredAwards);
+      }
 
-      if (progress) {
-        await db.dynasties.update(dynastyId, {
-          currentYear: year,
-          lastDynastyImport: {
-            id: crypto.randomUUID(),
+      const archiveRevision = crypto.randomUUID();
+      const dynastyPatch = { archiveRevision };
+      if (plan) {
+        if (plan.historical && !seasonComplete) {
+          plan.coverage[year] = { status: "partial", week: progress.week };
+        } else {
+          delete plan.coverage[year];
+        }
+        dynastyPatch.seasonCoverage = plan.coverage;
+        if (!plan.historical) {
+          dynastyPatch.currentYear = year;
+          dynastyPatch.lastDynastyImport = {
+            id: archiveRevision,
             seasonYear: year,
             week: progress.week,
-            seasonComplete: games.some(hasCompletedNationalChampionship),
+            seasonComplete,
             importedAt: new Date().toISOString(),
-          },
-        });
+          };
+        }
         await rebuildCoachCareerBases();
         await rebuildLatestSnapshotsForDynasty({ dynastyId });
-      } else if (d && year >= Number(d.currentYear)) {
-        const patch = { currentYear: year + 1 };
-        if (!Number.isFinite(Number(d.startYear)) && Number.isFinite(Number(picked?.inferredStartYear))) {
-          patch.startYear = Math.trunc(Number(picked.inferredStartYear));
+      } else {
+        if (d.seasonCoverage?.[year]) {
+          dynastyPatch.seasonCoverage = { ...d.seasonCoverage };
+          if (seasonComplete) delete dynastyPatch.seasonCoverage[year];
+          else dynastyPatch.seasonCoverage[year] = { status: "partial", week: null };
         }
-        await db.dynasties.update(dynastyId, patch);
+        if (year >= Number(d.currentYear)) {
+          dynastyPatch.currentYear = year + 1;
+          if (!Number.isFinite(Number(d.startYear)) && Number.isFinite(Number(picked?.inferredStartYear))) {
+            dynastyPatch.startYear = Math.trunc(Number(picked.inferredStartYear));
+          }
+        }
       }
+      await db.dynasties.update(dynastyId, dynastyPatch);
     }
   );
 
@@ -1637,10 +1684,12 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       // Coach quotes are optional.
     }
 
-    try {
-      await upsertTeamLogosFromSeasonTeams({ dynastyId, seasonYear: year });
-    } catch {
-      // Team logos are optional.
+    if (!plan?.historical) {
+      try {
+        await upsertTeamLogosFromSeasonTeams({ dynastyId, seasonYear: year });
+      } catch {
+        // Team logos are optional.
+      }
     }
   }
 

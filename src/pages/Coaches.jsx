@@ -5,6 +5,7 @@ import { loadTeamLogos } from "../logoService";
 import { getConferenceName } from "../conferences";
 import { buildTeamSeasonWinLossMap, computeCoachCareerRecord } from "../coachRecords";
 import { loadDynastyGames } from "../dynastyGames";
+import { isSeniorBowlTeam } from "../gameResults";
 import { buildRunningRecords, formatRecord } from "../runningRecords";
 
 const FALLBACK_LOGO =
@@ -113,6 +114,7 @@ export default function Coaches() {
 
       const coachSeasonsByCcid = new Map();
       for (const r of allCoachRows) {
+        if (isSeniorBowlTeam(r.tgid)) continue;
         const ccid = String(r.ccid ?? "");
         if (!ccid) continue;
         const list = coachSeasonsByCcid.get(ccid) || [];
@@ -163,7 +165,7 @@ export default function Coaches() {
         }
       }
 
-      const mapped = coaches.map((c) => {
+      const mapped = coaches.filter((c) => !isSeniorBowlTeam(c.tgid)).map((c) => {
         const firstName = String(c.firstName ?? "").trim();
         const lastName = String(c.lastName ?? "").trim();
         const tgid = String(c.tgid ?? "");

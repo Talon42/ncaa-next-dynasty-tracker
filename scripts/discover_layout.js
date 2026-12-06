@@ -14,7 +14,6 @@ const { byName } = parseDb08TableDirectory(db1Bytes);
 const tables = {
   SEAI: ["SEYR", "SEWN", "SERW", "SEOW"],
   MOIN: ["MTYP", "MCSA"],
-  PLGA: ["PGID", "PFNA", "PLNA"],
 };
 const dataTables = ["TEAM", "SCHD", "TSSE", "BOWL", "COCH", "PRLU", "PLAY", "PSOF", "PSDE", "PSKI", "PSKP", "PSOL", "AAPL", "OSPA"];
 for (const name of [...Object.keys(tables), ...dataTables]) {
