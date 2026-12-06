@@ -7,6 +7,7 @@ import { loadConferenceLogoMap, loadPostseasonLogoMap, normalizeConfKey, loadTea
 import { readCachedViewPreference, readViewFromSearch, readViewPreference, writeViewPreference } from "../viewPreference";
 import { buildRunningRecords, formatRecord } from "../runningRecords";
 import { identifyBowlGames } from "../gameResults";
+import { createPostseasonLogoResolver } from "../postseasonMeta";
 
 const FALLBACK_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -33,38 +34,6 @@ function TeamCell({ name, logoUrl }) {
       <span>{name}</span>
     </div>
   );
-}
-
-function normalizeBowlName(name) {
-  return String(name ?? "")
-    .replace(/\s+/g, " ")
-    .replace(/\s*-\s*/g, " - ")
-    .trim()
-    .toLowerCase();
-}
-
-function createPostseasonLogoResolver(map) {
-  return (name) => {
-    if (!name) return "";
-    const raw = String(name);
-    const direct = map.get(normalizeBowlName(raw));
-    if (direct) return direct;
-
-    const stripped = raw.replace(/^cfp\s*-\s*/i, "").replace(/^college football playoff\s*-\s*/i, "");
-    const strippedKey = normalizeBowlName(stripped);
-    if (strippedKey && map.has(strippedKey)) {
-      return map.get(strippedKey) || "";
-    }
-
-    const rawKey = normalizeBowlName(raw);
-    for (const [key, url] of map.entries()) {
-      if (rawKey.includes(key) || key.includes(rawKey)) {
-        return url || "";
-      }
-    }
-
-    return "";
-  };
 }
 
 function playoffRoundForGame(game) {

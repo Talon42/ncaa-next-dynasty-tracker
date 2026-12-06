@@ -15,22 +15,24 @@ export function isSeniorBowl(name) {
   return /\bsenior bowl\b/.test(normalizeBowlName(name));
 }
 
-export function createPostseasonLogoResolver(map) {
+export function createPostseasonLogoResolver(map, normalizeName = normalizeBowlName) {
   return (name) => {
     if (!name) return "";
+    if (isSeniorBowl(name)) return `${import.meta.env.BASE_URL}logos/senior_bowl.png`;
+
     const raw = String(name);
-    const direct = map.get(normalizeBowlName(raw));
+    const direct = map.get(normalizeName(raw));
     if (direct) return direct;
 
     const stripped = raw
       .replace(/^cfp\s*-\s*/i, "")
       .replace(/^college football playoff\s*-\s*/i, "");
-    const strippedKey = normalizeBowlName(stripped);
+    const strippedKey = normalizeName(stripped);
     if (strippedKey && map.has(strippedKey)) {
       return map.get(strippedKey) || "";
     }
 
-    const rawKey = normalizeBowlName(raw);
+    const rawKey = normalizeName(raw);
     for (const [key, url] of map.entries()) {
       if (rawKey.includes(key) || key.includes(rawKey)) {
         return url || "";
