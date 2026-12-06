@@ -1,9 +1,8 @@
 // src/App.jsx
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
+import { Navigate, Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import BackBreadcrumb from "./components/BackBreadcrumb";
 import Home from "./pages/Home";
-import ImportDynasty from "./pages/ImportDynasty";
 import Team from "./pages/Team";
 import ConferenceStandings from "./pages/ConferenceStandings";
 import TeamsIndex from "./pages/TeamsIndex";
@@ -20,6 +19,14 @@ import PlayerAwards from "./pages/PlayerAwards";
 import Award from "./pages/Award";
 import { writePreviousRoute } from "./previousRoute";
 import { positionLabel } from "./playerStatsUtils";
+import { importSeasonBatch } from "./csvImport";
+import {
+  canSelectDynastyFolder,
+  decodeDynastySource,
+  getDynastySource,
+  readDynastySource,
+  selectDynastySource,
+} from "./dynastySource";
 
 import {
   createDynasty,
@@ -37,6 +44,7 @@ import {
 } from "./backup";
 
 const DEFAULT_DYNASTY_START_YEAR = 2026;
+const FOLDER_ACCESS_REQUIRED = "Folder access requires the desktop app or a supported browser such as Chrome or Edge on HTTPS or localhost.";
 
 function Modal({ title, children, maxWidth = 560 }) {
   return (
@@ -84,7 +92,10 @@ export default function App() {
   const [newName, setNewName] = useState("");
   const [newStartYear, setNewStartYear] = useState(DEFAULT_DYNASTY_START_YEAR);
   const [newErr, setNewErr] = useState("");
-  const [showDynastyImport, setShowDynastyImport] = useState(false);
+  const [dynastySource, setDynastySource] = useState(null);
+  const [dynastyRefresh, setDynastyRefresh] = useState(null);
+  const [selectingFolder, setSelectingFolder] = useState(false);
+  const [folderError, setFolderError] = useState("");
   const [hasAnySeasons, setHasAnySeasons] = useState(false);
   const [importRevision, setImportRevision] = useState(0);
 
@@ -122,8 +133,24 @@ export default function App() {
     setDynasties(list);
     setActiveId(id);
     setHasAnySeasons(gamesCount > 0);
-
+    return list.find((dynasty) => dynasty.id === id) ?? null;
   }
+
+  useEffect(() => {
+    if (!activeId || clearingStorage) return;
+    let active = true;
+    // Load the saved handle before a refresh click so permission renewal can start in that gesture.
+    getDynastySource(activeId)
+      .then((source) => {
+        if (active) setDynastySource({ dynastyId: activeId, source });
+      })
+      .catch((error) => {
+        if (active) setDynastySource({ dynastyId: activeId, error: error.message || String(error) });
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeId, clearingStorage]);
 
   useEffect(() => {
     if (clearingStorage) return;
@@ -340,8 +367,12 @@ export default function App() {
     () => (dynasties || []).filter((d) => d.id !== activeId),
     [dynasties, activeId]
   );
+  const activeSource = dynastySource?.dynastyId === activeId ? dynastySource : null;
+  const folderAccessSupported = canSelectDynastyFolder();
+  const configuringActiveDynasty = selectedDynasty?.id === activeId;
 
   function openDynastyActions(d) {
+    setFolderError("");
     setSelectedDynasty(d);
     setShowDynastyActions(true);
   }
@@ -505,18 +536,55 @@ export default function App() {
       setShowNewDynasty(false);
       setNewName("");
       setNewStartYear(DEFAULT_DYNASTY_START_YEAR);
-      await refresh();
-      setShowDynastyImport(true);
+      const dynasty = await refresh();
+      navigate("/");
+      setImportRevision((revision) => revision + 1);
+      if (dynasty) openDynastyActions(dynasty);
     } catch (e) {
       setNewErr(e?.message || String(e));
     }
   }
 
-  async function onDynastyImported({ seasonYear }) {
-    await refresh();
-    navigate({ pathname: "/", search: `?season=${seasonYear}` });
-    setImportRevision((revision) => revision + 1);
-    setShowDynastyImport(false);
+  async function changeDynastyFolder() {
+    setSelectingFolder(true);
+    setFolderError("");
+    try {
+      const source = await selectDynastySource(activeId);
+      if (source) setDynastySource({ dynastyId: activeId, source });
+    } catch (error) {
+      if (error.name !== "AbortError") setFolderError(error.message || String(error));
+    } finally {
+      setSelectingFolder(false);
+    }
+  }
+
+  async function refreshDynasty() {
+    if (!activeDynasty || dynastyRefresh) return;
+    try {
+      if (!folderAccessSupported) {
+        throw new Error(FOLDER_ACCESS_REQUIRED);
+      }
+      if (activeSource?.error) throw new Error(activeSource.error);
+      const source = activeSource?.source;
+      if (!source) throw new Error("Select this dynasty’s save folder in Dynasty Options.");
+
+      setDynastyRefresh({ status: "Reading the saved dynasty..." });
+      const buffer = await readDynastySource(source);
+      setDynastyRefresh({ status: "Decoding the save and checking the season..." });
+      const { files, progress, deferred } = await decodeDynastySource(buffer);
+      setDynastyRefresh({ status: "Validating and updating the archive..." });
+      await importSeasonBatch({
+        dynastyId: activeId,
+        files: files?.map(({ name, type, text }) => new File([text], name, { type })),
+        options: { dynastyProgress: { ...progress, deferred } },
+      });
+      setDynastyRefresh({ status: "Refreshing the tracker..." });
+      await refresh();
+      setImportRevision((revision) => revision + 1);
+      setDynastyRefresh(null);
+    } catch (error) {
+      setDynastyRefresh({ error: error.message || String(error) });
+    }
   }
 
   const navItems = useMemo(
@@ -575,14 +643,15 @@ export default function App() {
               <span />
               <span />
             </button>
-            <button
-              className="headerUploadBtn"
-              onClick={() => setShowDynastyImport(true)}
-              title="Import Dynasty"
-              disabled={!activeId}
-            >
-              Import Dynasty
-            </button>
+            {activeDynasty && (
+              <button
+                className="headerUploadBtn"
+                onClick={refreshDynasty}
+                disabled={!activeSource || Boolean(dynastyRefresh)}
+              >
+                Refresh Dynasty
+              </button>
+            )}
           </div>
           <div className="mobileTitle">NCAA Next Dynasty Tracker</div>
         </div>
@@ -635,17 +704,10 @@ export default function App() {
                       className="active"
                       onClick={(e) => {
                         e.preventDefault();
-                        if ((dynasties || []).length === 1) {
-                          openDynastyActions(activeDynasty);
-                          setMobileDrawerOpen(false);
-                          return;
-                        }
-                        setShowDynastyActions(false);
-                        setSelectedDynasty(null);
-                        navigate("/");
+                        openDynastyActions(activeDynasty);
                         setMobileDrawerOpen(false);
                       }}
-                      title="Go to Schedule / Results"
+                      title="Dynasty Options"
                     >
                       <span>{activeDynasty.name}</span>
                       <span className="badge active">Active</span>
@@ -789,15 +851,9 @@ export default function App() {
                         className="active"
                         onClick={(e) => {
                           e.preventDefault();
-                          if ((dynasties || []).length === 1) {
-                            openDynastyActions(activeDynasty);
-                            return;
-                          }
-                          setShowDynastyActions(false);
-                          setSelectedDynasty(null);
-                          navigate("/");
+                          openDynastyActions(activeDynasty);
                         }}
-                        title="Go to Schedule / Results"
+                        title="Dynasty Options"
                       >
                         <span>{activeDynasty.name}</span>
                         <span className="badge active">Active</span>
@@ -823,11 +879,11 @@ export default function App() {
                 {activeDynasty ? (
                   <button
                     className="primary"
-                    onClick={() => setShowDynastyImport(true)}
+                    onClick={refreshDynasty}
                     style={{ width: "100%" }}
-                    disabled={!activeId}
+                    disabled={!activeSource || Boolean(dynastyRefresh)}
                   >
-                    Import Dynasty
+                    Refresh Dynasty
                   </button>
                 ) : null}
 
@@ -914,7 +970,7 @@ export default function App() {
                 <Route path="/standings" element={<ConferenceStandings />} />
                 <Route path="/player-awards" element={<PlayerAwards />} />
                 <Route path="/award/:awardName" element={<Award />} />
-                <Route path="/import" element={<ImportDynasty key={activeId} dynasty={activeDynasty} onImported={onDynastyImported} />} />
+                <Route path="/import" element={<Navigate to="/" replace />} />
                 <Route path="*" element={<div>Not found</div>} />
               </Routes>
             </div>
@@ -973,14 +1029,35 @@ export default function App() {
         </Modal>
       )}
 
-      {showDynastyImport && (
-        <Modal title="Import Dynasty" maxWidth={520}>
-          <ImportDynasty
-            key={activeId}
-            dynasty={activeDynasty}
-            onClose={() => setShowDynastyImport(false)}
-            onImported={onDynastyImported}
-          />
+      {dynastyRefresh && (
+        <Modal title="Refresh Dynasty" maxWidth={380}>
+          <div className="importModal">
+            <div>
+              <strong>{activeDynasty?.name}</strong>
+              {activeSource?.source && <p className="kicker">Save folder: {activeSource.source.name}</p>}
+            </div>
+            {dynastyRefresh.error ? (
+              <>
+                <p className="kicker backupError" role="alert">{dynastyRefresh.error}</p>
+                <div className="importActions">
+                  <button onClick={() => setDynastyRefresh(null)}>Close</button>
+                  {activeDynasty && folderAccessSupported && (
+                    <button onClick={() => {
+                      setDynastyRefresh(null);
+                      openDynastyActions(activeDynasty);
+                    }}>
+                      Dynasty Options
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div role="status">
+                <div className="loadingSpinner" aria-hidden="true" />
+                <p className="kicker">{dynastyRefresh.status}</p>
+              </div>
+            )}
+          </div>
         </Modal>
       )}
 
@@ -991,14 +1068,47 @@ export default function App() {
             Selected: <b>{selectedDynasty.name}</b>
           </p>
 
-          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-            <button onClick={() => setShowDynastyActions(false)}>Cancel</button>
-            {(dynasties || []).length > 1 ? (
+          {configuringActiveDynasty && (
+            <>
+              <p className="kicker">
+                {!activeSource
+                  ? "Loading folder connection..."
+                  : activeSource.source
+                    ? "Save folder: " + activeSource.source.name
+                    : "No save folder selected. Choose the individual dynasty save folder inside your PCSX2 folder memory card."}
+              </p>
+              {activeDynasty?.lastDynastyImport && (
+                <p className="kicker">
+                  Last successful refresh: {activeDynasty.lastDynastyImport.seasonYear} ·{" "}
+                  {activeDynasty.lastDynastyImport.week === 0 ? "Preseason" : "Week " + activeDynasty.lastDynastyImport.week} ·{" "}
+                  {new Date(activeDynasty.lastDynastyImport.importedAt).toLocaleString()}
+                </p>
+              )}
+              {!folderAccessSupported && (
+                <p className="kicker backupError">{FOLDER_ACCESS_REQUIRED}</p>
+              )}
+              {(folderError || activeSource?.error) && (
+                <p className="kicker backupError" role="alert">{folderError || activeSource.error}</p>
+              )}
+            </>
+          )}
+
+          <div className="importActions">
+            <button onClick={() => setShowDynastyActions(false)} disabled={selectingFolder}>Close</button>
+            {configuringActiveDynasty ? (
+              <button
+                className="primary"
+                onClick={changeDynastyFolder}
+                disabled={!folderAccessSupported || !activeSource || selectingFolder}
+              >
+                {activeSource?.source ? "Change Dynasty Folder" : "Select Dynasty Folder"}
+              </button>
+            ) : (
               <button className="primary" onClick={() => loadDynasty(selectedDynasty.id)}>
                 Load
               </button>
-            ) : null}
-            <button className="danger" onClick={askDeleteDynasty}>
+            )}
+            <button className="danger" onClick={askDeleteDynasty} disabled={selectingFolder}>
               Delete
             </button>
           </div>

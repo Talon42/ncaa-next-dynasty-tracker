@@ -445,7 +445,7 @@ export default function Coaches() {
 
       {!rows.length ? (
         <p className="kicker">
-          No coaches found yet. Use <b>Import Dynasty</b> to load your save.
+          No coaches found yet. Use <b>Refresh Dynasty</b> to load your save.
         </p>
       ) : (
         <>

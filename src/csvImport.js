@@ -1477,7 +1477,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       if (progress) {
         await getDynastyImportYear(d, progress);
         if (d.startYear !== dynasty.startYear || d.lastDynastyImport?.id !== dynasty.lastDynastyImport?.id) {
-          throw new Error("The archive changed during import. Click Import Dynasty again to refresh it.");
+          throw new Error("The archive changed during import. Click Refresh Dynasty again to refresh it.");
         }
         const archivedGames = await db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray();
         const completedResults = new Set(games.filter(hasCompletedMatchup).map(completedGameKey));

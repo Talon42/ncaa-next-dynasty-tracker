@@ -559,7 +559,7 @@ useEffect(() => {
 
       {!hasSeasons ? (
         <p className="kicker">
-          This team has no games yet. Use <b>Import Dynasty</b> to load your save.
+          This team has no games yet. Use <b>Refresh Dynasty</b> to load your save.
         </p>
       ) : seasonYear === "All" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>

@@ -499,7 +499,7 @@ export default function Home() {
         <p className="kicker">Loading...</p>
       ) : !hasSeasons ? (
         <p className="kicker">
-          No seasons imported yet for this dynasty. Use <b>Import Dynasty</b> to load your save.
+          No seasons imported yet for this dynasty. Use <b>Refresh Dynasty</b> to load your save.
         </p>
       ) : view === "table" ? (
         renderScheduleTable(groupedRows)

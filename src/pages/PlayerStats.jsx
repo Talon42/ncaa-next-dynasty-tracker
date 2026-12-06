@@ -949,7 +949,7 @@ export default function PlayerStats() {
         <div className="muted">Loading...</div>
       ) : !hasAnyYears ? (
         <div className="muted">
-          No seasons imported yet. Use Import Dynasty to load your save.
+          No seasons imported yet. Use Refresh Dynasty to load your save.
         </div>
       ) : tabRows.length === 0 ? (
         <div className="muted">No player stats found for {seasonYear}.</div>

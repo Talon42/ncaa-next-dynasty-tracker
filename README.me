@@ -21,13 +21,13 @@ All dynasty data is stored **locally** (IndexedDB via Dexie). There is no backen
 1. Open the app in Chrome or Edge.
 2. Click **+ New Dynasty**, give it a name, and set a **Starting Year**.
 3. Click **Select Dynasty Folder** and choose the individual save folder inside your PCSX2 folder memory card.
-4. Save in PCSX2, then click **Import Dynasty**. Return to the same button each time you want to refresh the tracker.
+4. Close Dynasty Options, save in PCSX2, then click **Refresh Dynasty**.
 
 ### Desktop App (portable offline Windows app)
 1. Download the latest Desktop App zip release and extract it to a folder (USB is fine).
 2. Run `Dynasty Tracker.exe`.
 3. Click **+ New Dynasty** (or **Load Backup** if you already have data).
-4. Open **Import Dynasty**, select the individual dynasty save folder, then click **Import Dynasty**.
+4. Select the individual dynasty save folder in **Dynasty Options**, then close the dialog and click **Refresh Dynasty**.
 5. Your data is stored in a `data/` folder next to the `.exe` and persists across restarts and upgrades.
 
 ## Requirements
@@ -101,7 +101,7 @@ Data is stored in `data/` next to the executable. Deleting `data/` deletes your 
 3. Click **Create Dynasty**.
 
 Notes:
-- The app loads the new dynasty and opens **Import Dynasty** so you can connect its folder.
+- The app loads the new dynasty and opens **Dynasty Options** so you can connect its folder.
 - If you already have data, use **Import / Export** to load a backup. On first launch (no dynasties), the Create New Dynasty modal also includes a **Load Backup** button.
 
 ### Desktop App
@@ -110,13 +110,13 @@ Same flow as the Web App. If you are migrating from the Web App, use **Import / 
 ## Importing from PCSX2
 
 1. In PCSX2, use a **folder memory card** and save in-game.
-2. In the tracker, open **Import Dynasty** for the active dynasty and click **Select Dynasty Folder**. Choose the folder containing that slot's single extensionless save file, such as `Memory Card.ps2/BASLUS-21214DDyn1`.
-3. Click **Import Dynasty**. The app shows the detected season and week plus the time of the last successful import. Each dynasty remembers its own folder on this device.
+2. Click the active dynasty’s name to open **Dynasty Options**. Use **Select Dynasty Folder** or **Change Dynasty Folder** to choose the folder containing that slot's single extensionless save file, such as `Memory Card.ps2/BASLUS-21214DDyn1`.
+3. Close Dynasty Options and click **Refresh Dynasty**. The progress dialog closes after a successful refresh. Open Dynasty Options to see the last successful season, week, and time. Each dynasty remembers its own folder on this device.
 4. Import your final postseason save before advancing to offseason or recruiting. Imports resume at the next preseason.
 
 A new tracker dynasty starts with a save from in-game Year 1. For a dynasty with legacy imports, keep the existing archive and connect a save from the following season. Portable backups carry the archive and import history. After restoring a backup, select the dynasty folder again.
 
-If PCSX2 locks the file, save in-game, close PCSX2, and retry. A build with shared-read support can keep running while you import. Wait for any in-game save to finish before clicking **Import Dynasty**.
+If PCSX2 locks the file, save in-game, close PCSX2, and retry. A build with shared-read support can keep running while you import. Wait for any in-game save to finish before clicking **Refresh Dynasty**.
 
 ## Loading / switching dynasties
 In the left sidebar under **Dynasties**:
@@ -126,7 +126,7 @@ In the left sidebar under **Dynasties**:
   - **Delete**: permanently deletes the dynasty and all of its data
 
 Tip:
-- If you only have one dynasty, clicking the active dynasty name opens options for that dynasty.
+- Click the active dynasty’s name to change its save folder or check the last successful refresh.
 
 ## Deleting a dynasty (permanent)
 1. Open **Dynasty Options** (click the dynasty name).
@@ -161,7 +161,7 @@ What you will see:
 - Home and away teams (with logos when available)
 - Result (score) when available from `SCHD.csv`
 
-If the dynasty is empty, use **Import Dynasty** to load its first save.
+If the dynasty is empty, use **Refresh Dynasty** to load its first save.
 
 ### Teams
 What you can do:

@@ -26,7 +26,7 @@ export async function selectDynastySource(dynastyId) {
 async function readBrowserFolder(directory) {
   // Request directly from the click, before awaiting any database or file work.
   if ((await directory.requestPermission({ mode: "read" })) !== "granted") {
-    throw new Error("Folder access was denied. Click Import Dynasty to grant access or select the folder again.");
+    throw new Error("Folder access was denied. Try Refresh Dynasty again or reconnect the folder in Dynasty Options.");
   }
 
   const files = new Map();

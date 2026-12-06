@@ -676,7 +676,7 @@ export default function TeamStats() {
         <div className="muted">Loading…</div>
       ) : !hasAnyYears ? (
         <div className="muted">
-          No seasons imported yet. Use Import Dynasty to load your save.
+          No seasons imported yet. Use Refresh Dynasty to load your save.
         </div>
 	      ) : mergedRows.length === 0 ? (
 	        <div className="muted">No stats rows found for {seasonYear}.</div>

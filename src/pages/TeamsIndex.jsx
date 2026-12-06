@@ -194,7 +194,7 @@ export default function TeamsIndex() {
 
       {!hasTeams ? (
         <p className="kicker">
-          No teams found yet. Use <b>Import Dynasty</b> to load your save.
+          No teams found yet. Use <b>Refresh Dynasty</b> to load your save.
         </p>
       ) : (
         <div className="confGrid">
