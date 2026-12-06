@@ -106,29 +106,33 @@ function RecruitProfile({ recruit, onClose }) {
         )}
         <p>{recruit.committed ? recruit.commitment : `${recruit.stageName} · ${recruit.commitment}`}</p>
       </header>
-      <h3>Interested Teams</h3>
-      {recruit.schools.length === 0 ? <p className="muted">No teams listed.</p> : (
-        <table className="table">
-          <thead><tr><th scope="col">Team</th><th scope="col">Interest</th></tr></thead>
-          <tbody>
-            {recruit.schools.map(({ tgid, name, score, logoUrl }, index) => (
-              <tr key={`${tgid}-${index}`}>
-                <td>
-                  <div className="recruitInterestTeam">
-                    {logoUrl && <img className="teamLogo recruitInterestLogo" src={logoUrl} alt="" aria-hidden="true"
-                      onError={(event) => { event.currentTarget.style.display = "none"; }} />}
-                    <span>{name}</span>
-                  </div>
-                </td>
-                <td className="recruitInterestCell">
-                  <div className="recruitInterestStatus">
-                    <InterestBar score={score} team={name} />
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {!recruit.committed && (
+        <>
+          <h3>Interested Teams</h3>
+          {recruit.schools.length === 0 ? <p className="muted">No teams listed.</p> : (
+            <table className="table">
+              <thead><tr><th scope="col">Team</th><th scope="col">Interest</th></tr></thead>
+              <tbody>
+                {recruit.schools.map(({ tgid, name, score, logoUrl }, index) => (
+                  <tr key={`${tgid}-${index}`}>
+                    <td>
+                      <div className="recruitInterestTeam">
+                        {logoUrl && <img className="teamLogo recruitInterestLogo" src={logoUrl} alt="" aria-hidden="true"
+                          onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+                        <span>{name}</span>
+                      </div>
+                    </td>
+                    <td className="recruitInterestCell">
+                      <div className="recruitInterestStatus">
+                        <InterestBar score={score} team={name} />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
       )}
     </dialog>
   );
@@ -213,6 +217,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           stars: recruit.stars ?? recruitStars(recruit.overall),
           stageName,
           commitment: recruit.committed ? `Committed${committedTeamName ? ` to ${committedTeamName}` : ""}` : "Uncommitted",
+          committedTeamName: committedTeamName || "",
           committedTeamLogoUrl: committedTeam?.logoUrl || "",
           transferFromName: teamById.get(recruit.transferFrom)?.name,
           schools,
@@ -346,7 +351,17 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
                       )}
                     </td>
                     <td data-label="Stage">{recruit.stageName}</td>
-                    <td data-label="Commitment">{recruit.commitment}</td>
+                    <td data-label="Commitment">
+                      {recruit.committed ? (
+                        <span className="recruitCommitmentTeam">
+                          {recruit.committedTeamLogoUrl && (
+                            <img className="teamLogo recruitCommittedTeamTableLogo" src={recruit.committedTeamLogoUrl}
+                              alt="" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+                          )}
+                          <span>{recruit.committedTeamName || "—"}</span>
+                        </span>
+                      ) : "—"}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -2230,6 +2230,18 @@ table tr:first-child th {
   font-weight: 600;
 }
 
+.recruitCommitmentTeam {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.recruitingTable .recruitCommittedTeamTableLogo {
+  width: 24px;
+  height: 24px;
+}
+
 .recruitStars {
   color: #f4c75c;
   white-space: nowrap;
