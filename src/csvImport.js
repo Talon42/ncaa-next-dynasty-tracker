@@ -1073,9 +1073,15 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
     });
   }
 
-  await readTable("TEAM", ["TGID", "TDNA", "TMNA"], (value, number) => {
+  await readTable("TEAM", ["TGID", "TDNA", "TMNA", "CGID"], (value, number) => {
     const tgid = recruitingTeamId(number("TGID"));
-    if (tgid != null) teams.push({ tgid, tdna: value("TDNA"), tmna: value("TMNA"), tmab: value("TSNA") });
+    if (tgid != null) teams.push({
+      tgid,
+      tdna: value("TDNA"),
+      tmna: value("TMNA"),
+      tmab: value("TSNA"),
+      cgid: number("CGID"),
+    });
   });
   await readTable("RCPR", OFFSEASON_RECRUIT_TABLES.RCPR, (_, number) => {
     const prid = number("PRID");

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { archetypeLabelFromPposAndPten } from "../archetype";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviationService";
 import { db, getImportedSeasonYears } from "../db";
+import { getConferenceName } from "../conferences";
 import { loadHometownLookup } from "../hometownService";
 import { loadTeamLogos } from "../logoService";
 import { formatHeight, formatWeight } from "../playerMeasurements";
@@ -145,6 +146,10 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [boardFilter, setBoardFilter] = useState("all");
+  const [positionFilter, setPositionFilter] = useState("");
+  const [starsFilter, setStarsFilter] = useState("");
+  const [committedConferenceFilter, setCommittedConferenceFilter] = useState("");
+  const [committedTeamFilter, setCommittedTeamFilter] = useState("");
   const [sortKey, setSortKey] = useState("rank");
   const [sortDir, setSortDir] = useState("asc");
   const [page, setPage] = useState(0);
@@ -182,13 +187,20 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
     ]).then(([recruits, offseasonRecruits, teams, teamLogoRows, overrideRows, hometowns, abbreviations]) => {
       if (!active) return;
       const recruitingTeams = offseason?.teams ?? teams;
+      const seasonTeamById = new Map(teams.map((team) => [String(team.tgid), team]));
       const logoByTgid = new Map(teamLogoRows.map((row) => [String(row.tgid), row.url]));
       const overrideByTgid = new Map(overrideRows.map((row) => [String(row.tgid), row.url]));
-      const teamById = new Map(recruitingTeams.map((team) => [team.tgid, {
-        name: team.tdna || team.tmna,
-        abbreviation: matchTeamAbbreviation(team.tdna, abbreviations) || team.tmab || team.tdna,
-        logoUrl: overrideByTgid.get(String(team.tgid)) || logoByTgid.get(String(team.tgid)) || "",
-      }]));
+      const teamById = new Map(recruitingTeams.map((team) => {
+        const tgid = String(team.tgid);
+        const seasonTeam = seasonTeamById.get(tgid);
+        return [tgid, {
+          tgid,
+          name: team.tdna || team.tmna,
+          abbreviation: matchTeamAbbreviation(team.tdna, abbreviations) || team.tmab || team.tdna,
+          cgid: team.cgid ?? seasonTeam?.cgid ?? null,
+          logoUrl: overrideByTgid.get(tgid) || logoByTgid.get(tgid) || "",
+        }];
+      }));
       const board = recruits.some((recruit) => recruit.interestedTeams.length || recruit.committed)
         ? recruits.filter((recruit) => recruit.interestedTeams.length || recruit.committed)
         : recruits;
@@ -200,6 +212,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
             score,
             name: team?.name || `Team ${tgid}`,
             abbreviation: team?.abbreviation || tgid,
+            cgid: team?.cgid ?? null,
             logoUrl: team?.logoUrl || "",
           };
         });
@@ -218,6 +231,8 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           stageName,
           commitment: recruit.committed ? `Committed${committedTeamName ? ` to ${committedTeamName}` : ""}` : "Uncommitted",
           committedTeamName: committedTeamName || "",
+          committedTeamId: committedTeam?.tgid ?? recruit.committedTeamId ?? null,
+          committedConferenceId: committedTeam?.cgid ?? null,
           committedTeamLogoUrl: committedTeam?.logoUrl || "",
           transferFromName: teamById.get(recruit.transferFrom)?.name,
           schools,
@@ -246,9 +261,33 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
     postseason: offseasonRows.filter((recruit) => !recruit.inSeason && !recruit.transfer),
     transfers: offseasonRows.filter((recruit) => recruit.transfer),
   };
+  const seasonRows = offseasonRows.length ? offseasonRows : inSeasonRows;
+  const positionOptions = [...new Set(seasonRows.map((recruit) => recruit.positionName).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  const starsOptions = [5, 4, 3, 2, 1].filter((count) => seasonRows.some((recruit) => recruit.stars === count));
+  const committedRows = seasonRows.filter((recruit) => recruit.committed && recruit.committedTeamId != null);
+  const committedTeamOptions = [...new Map(committedRows.map((recruit) => [String(recruit.committedTeamId), {
+    id: String(recruit.committedTeamId),
+    name: recruit.committedTeamName || `Team ${recruit.committedTeamId}`,
+    conferenceId: recruit.committedConferenceId,
+  }])).values()].sort((a, b) => a.name.localeCompare(b.name));
+  const committedConferenceOptions = [...new Map(committedTeamOptions
+    .filter((team) => team.conferenceId != null)
+    .map((team) => [String(team.conferenceId), getConferenceName(team.conferenceId)]))]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const visibleCommittedTeamOptions = committedTeamOptions.filter((team) =>
+    !committedConferenceFilter || String(team.conferenceId) === committedConferenceFilter
+  );
   const rows = rowsByFilter[boardFilter].map((row, index) => ({ ...row, rank: index + 1 }));
+  const recruitingFilteredRows = rows.filter((row) =>
+    (!positionFilter || row.positionName === positionFilter)
+    && (!starsFilter || String(row.stars) === starsFilter)
+    && (!committedConferenceFilter || (row.committed && String(row.committedConferenceId) === committedConferenceFilter))
+    && (!committedTeamFilter || (row.committed && String(row.committedTeamId) === committedTeamFilter))
+  );
   const direction = sortDir === "desc" ? -1 : 1;
-  const sortedRows = [...rows].sort((a, b) => {
+  const sortedRows = [...recruitingFilteredRows].sort((a, b) => {
     const first = recruitSortValue(a, sortKey);
     const second = recruitSortValue(b, sortKey);
     if (first == null && second == null) return 0;
@@ -287,6 +326,10 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
             setError("");
             setSeason(year);
             setBoardFilter("all");
+            setPositionFilter("");
+            setStarsFilter("");
+            setCommittedConferenceFilter("");
+            setCommittedTeamFilter("");
             setPage(0);
           }}>
             {years.map((year) => <option key={year} value={year}>{year}</option>)}
@@ -299,6 +342,35 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
             <option value="in-season">In Season</option>
             <option value="postseason">Postseason</option>
             <option value="transfers">Transfers</option>
+          </select>
+          <select aria-label="Position" value={positionFilter} onChange={(event) => {
+            setPositionFilter(event.target.value);
+            setPage(0);
+          }}>
+            <option value="">All Positions</option>
+            {positionOptions.map((position) => <option key={position} value={position}>{position}</option>)}
+          </select>
+          <select aria-label="Stars" value={starsFilter} onChange={(event) => {
+            setStarsFilter(event.target.value);
+            setPage(0);
+          }}>
+            <option value="">All Star Ratings</option>
+            {starsOptions.map((count) => <option key={count} value={count}>{count} Star{count === 1 ? "" : "s"}</option>)}
+          </select>
+          <select aria-label="Committed conference" value={committedConferenceFilter} onChange={(event) => {
+            setCommittedConferenceFilter(event.target.value);
+            setCommittedTeamFilter("");
+            setPage(0);
+          }}>
+            <option value="">All Committed Conferences</option>
+            {committedConferenceOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+          <select aria-label="Committed team" value={committedTeamFilter} onChange={(event) => {
+            setCommittedTeamFilter(event.target.value);
+            setPage(0);
+          }}>
+            <option value="">All Committed Teams</option>
+            {visibleCommittedTeamOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
           <input type="search" aria-label="Find recruits" placeholder="Find recruits" value={search}
             onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
