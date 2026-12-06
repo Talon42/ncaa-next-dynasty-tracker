@@ -91,7 +91,7 @@ function RecruitProfile({ recruit, onClose }) {
     <dialog className="card recruitProfile" ref={dialog} aria-labelledby="recruit-profile-name"
       onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={closeOnBackdrop}>
       <button type="button" className="modalIconClose recruitProfileClose" onClick={dismiss}
-        aria-label="Close recruit profile">×</button>
+        aria-label="Close recruit profile" />
       <header>
         <h2 id="recruit-profile-name">{recruit.name}</h2>
         <p className="kicker">{[recruit.positionName, recruit.tendency, recruit.city, recruit.state].filter(Boolean).join(" · ")}</p>
