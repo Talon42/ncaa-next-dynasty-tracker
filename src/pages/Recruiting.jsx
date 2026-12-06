@@ -271,7 +271,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
                     aria-sort={sortKey === key ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
                     <button type="button" className="recruitSortButton" onClick={() => clickSort(key)}
                       aria-label={`Sort by ${label}${sortKey === key ? `, ${sortDir === "asc" ? "ascending" : "descending"}` : ""}`}>
-                      {label}{sortKey === key ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                      {label.toUpperCase()}{sortKey === key ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
                     </button>
                   </th>
                 ))}
