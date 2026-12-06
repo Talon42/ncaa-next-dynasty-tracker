@@ -2,7 +2,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "./server.js";
-import { exportCsvFromDynastyFile } from "./dynastyImportService.js";
+import { readDynastyFolder, rememberDynastyFolder } from "./dynastyImportService.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOCAL_PORT = 5174;
@@ -40,7 +40,7 @@ async function createMainWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      preload: path.join(__dirname, "preload.js"),
+      preload: path.join(__dirname, "preload.cjs"),
     },
   });
 
@@ -56,21 +56,26 @@ async function createMainWindow() {
 const portableRoot = getPortableRoot();
 configurePortablePaths(portableRoot);
 
-ipcMain.handle("dynasty:pickFile", async () => {
-  const res = await dialog.showOpenDialog({
-    properties: ["openFile"],
-    title: "Select Dynasty Save File",
+function requireTrackerWindow(event) {
+  const frame = event.senderFrame;
+  if (!frame || frame.parent || new URL(frame.url).origin !== "http://127.0.0.1:" + LOCAL_PORT) {
+    throw new Error("Dynasty folders are available only from the tracker window.");
+  }
+}
+
+ipcMain.handle("dynasty:pickFolder", async (event) => {
+  requireTrackerWindow(event);
+  const res = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
+    properties: ["openDirectory"],
+    title: "Select Dynasty Folder",
   });
   if (res.canceled) return null;
-  return res.filePaths?.[0] ?? null;
+  return rememberDynastyFolder(app.getPath("userData"), res.filePaths[0]);
 });
 
-ipcMain.handle("dynasty:exportCsv", async (_event, payload) => {
-  const filePath = payload?.filePath;
-  const maxRows = payload?.maxRows;
-
-  const result = exportCsvFromDynastyFile({ dynastyFilePath: filePath, maxRows });
-  return { files: result.files };
+ipcMain.handle("dynasty:readFolder", async (event, token) => {
+  requireTrackerWindow(event);
+  return readDynastyFolder(app.getPath("userData"), token);
 });
 
 app.whenReady().then(async () => {

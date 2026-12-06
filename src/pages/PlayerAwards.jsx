@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { db, getActiveDynastyId } from "../db";
+import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
 import { getConferenceName } from "../conferences";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { loadAwardLogoMap } from "../logoService";
@@ -87,7 +87,6 @@ export default function PlayerAwards() {
 
   // `undefined` while loading, `null` if loaded and none selected.
   const [dynastyId, setDynastyId] = useState(undefined);
-  const [dynastyCurrentYear, setDynastyCurrentYear] = useState(null);
 
   const [availableSeasons, setAvailableSeasons] = useState([]);
   const [seasonYear, setSeasonYear] = useState(null);
@@ -117,15 +116,7 @@ export default function PlayerAwards() {
   const [isCompactFilters, setIsCompactFilters] = useState(false);
   const filterMenuRef = useRef(null);
 
-  const currentSeasonYear = useMemo(() => {
-    const current = dynastyCurrentYear != null ? dynastyCurrentYear - 1 : null;
-    return Number.isFinite(Number(current)) ? Number(current) : null;
-  }, [dynastyCurrentYear]);
-
-  const defaultSeasonYear = useMemo(() => {
-    if (currentSeasonYear != null) return currentSeasonYear;
-    return availableSeasons.length ? Number(availableSeasons[0]) : null;
-  }, [availableSeasons, currentSeasonYear]);
+  const defaultSeasonYear = availableSeasons[0] ?? null;
 
   function setSearchSeason(nextSeasonYear) {
     const params = new URLSearchParams(location.search);
@@ -228,27 +219,14 @@ export default function PlayerAwards() {
     (async () => {
       if (!dynastyId) {
         setAvailableSeasons([]);
-        setDynastyCurrentYear(null);
         setSeasonLoaded(true);
         return;
       }
 
-      const [dRow, teamSeasons] = await Promise.all([
-        db.dynasties.get(dynastyId),
-        db.teamSeasons.where({ dynastyId }).toArray(),
-      ]);
+      const years = await getImportedSeasonYears(dynastyId);
 
       if (!alive) return;
 
-      const years = Array.from(
-        new Set(
-          (teamSeasons || [])
-            .map((r) => normalizeSeasonValue(r?.seasonYear))
-            .filter((v) => v != null)
-        )
-      ).sort((a, b) => b - a);
-
-      setDynastyCurrentYear(normalizeSeasonValue(dRow?.currentYear));
       setAvailableSeasons(years);
       setSeasonLoaded(true);
     })();
@@ -741,7 +719,7 @@ export default function PlayerAwards() {
   }
 
   if (!availableSeasons.length) {
-    return <p className="kicker">No seasons uploaded yet.</p>;
+    return <p className="kicker">No seasons imported yet.</p>;
   }
 
   const isSingleAwardMode = tab === "awards" && awardFilter !== "All";

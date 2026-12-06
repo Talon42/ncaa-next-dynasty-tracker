@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviationService";
-import { db, getActiveDynastyId } from "../db";
+import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
 import { getConferenceName } from "../conferences";
+import { countCompletedGamesByTeam } from "../gameResults";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import {
   ONE_DECIMAL_KEYS,
@@ -284,18 +285,12 @@ export default function PlayerStats() {
         return;
       }
 
-      const statsRows = await db.playerSeasonStats.where({ dynastyId: id }).toArray();
-      const years = Array.from(
-        new Set(statsRows.map((r) => Number(r.seasonYear)).filter((n) => Number.isFinite(n)))
-      ).sort((a, b) => b - a);
+      const years = await getImportedSeasonYears(id);
 
       setAvailableYears(years);
       setSeasonYear((cur) => {
-        if (cur != null) return cur;
-        const picked = pickSeasonFromList({ availableSeasons: years });
-        if (picked == null) return years[0] ?? null;
-        const pickedNum = Number(picked);
-        return Number.isFinite(pickedNum) ? pickedNum : years[0] ?? null;
+        const picked = pickSeasonFromList({ currentSeason: cur, availableSeasons: years });
+        return picked == null ? null : Number(picked);
       });
       setInitLoaded(true);
       setLoading(false);
@@ -600,21 +595,7 @@ export default function PlayerStats() {
   const colsForTab = useMemo(() => statsDefsForTab(tab), [tab]);
   const category = useMemo(() => categoryForTab(tab), [tab]);
 
-  const teamGamesByTgid = useMemo(() => {
-    const map = new Map();
-    for (const g of games) {
-      const ht = String(g.homeTgid ?? "");
-      const at = String(g.awayTgid ?? "");
-      const hs = g.homeScore;
-      const as = g.awayScore;
-      if (!ht || !at) continue;
-      if (hs == null || as == null) continue;
-
-      map.set(ht, (map.get(ht) ?? 0) + 1);
-      map.set(at, (map.get(at) ?? 0) + 1);
-    }
-    return map;
-  }, [games]);
+  const teamGamesByTgid = useMemo(() => countCompletedGamesByTeam(games), [games]);
 
   const tabRows = useMemo(() => {
     if (!colsForTab.length) return filteredRows;
@@ -967,9 +948,9 @@ export default function PlayerStats() {
         <div className="muted">Loading...</div>
       ) : !hasAnyYears ? (
         <div className="muted">
-          No Player Stats imported yet. Import a season with PLAY.csv, PSOF.csv, PSDE.csv, PSKI.csv, PSKP.csv, AAPL.csv, and OSPA.csv (and PSOL.csv for OL stats).
+          No seasons imported yet. Use Import Dynasty to load your save.
         </div>
-      ) : filteredRows.length === 0 ? (
+      ) : tabRows.length === 0 ? (
         <div className="muted">No player stats found for {seasonYear}.</div>
       ) : (
         <div style={{ width: "100%", maxWidth: "100%", minWidth: 0 }}>
@@ -1455,7 +1436,7 @@ export default function PlayerStats() {
             </table>
           </div>
 
-          {visibleCount < filteredRows.length ? (
+          {visibleCount < tabRows.length ? (
             <div style={{ marginTop: 12 }}>
               <button
                 className="toggleBtn"

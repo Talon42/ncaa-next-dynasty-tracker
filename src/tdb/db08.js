@@ -33,7 +33,7 @@ export function parseDb08Header(dbBytes) {
   const directorySize = tableCount * 8;
   const dataStart = directoryOffset + directorySize;
 
-  if (dataStart > dbBytes.length) {
+  if (dataStart > dbLength || dbLength !== dbBytes.length) {
     throw new Error("Corrupt DB08: table directory exceeds file length");
   }
 
@@ -55,6 +55,7 @@ export function parseDb08TableDirectory(dbBytes) {
     const name = readAscii4(dbBytes, entryOffset);
     const rel = readU32LE(dbBytes, entryOffset + 4);
     const abs = hdr.dataStart + rel;
+    if (abs >= hdr.dbLength) throw new Error("Corrupt DB08 table offset");
     tables.push({ name, rel, abs, index: i });
   }
 
@@ -62,12 +63,14 @@ export function parseDb08TableDirectory(dbBytes) {
   const byAbs = [...tables].sort((a, b) => a.abs - b.abs);
   const withSize = byAbs.map((t, idx) => {
     const next = byAbs[idx + 1];
-    const end = next ? next.abs : hdr.dbLength || dbBytes.length;
-    const size = Math.max(0, end - t.abs);
+    const end = next ? next.abs : hdr.dbLength;
+    const size = end - t.abs;
+    if (size <= 0) throw new Error("Corrupt DB08 table size");
     return { ...t, size };
   });
 
   const byName = new Map(withSize.map((t) => [t.name, t]));
+  if (byName.size !== tables.length) throw new Error("Corrupt DB08: duplicate table name");
 
   return {
     header: hdr,

@@ -701,10 +701,17 @@ export async function setActiveDynastyId(idOrNull) {
   await db.settings.put({ key: ACTIVE_KEY, value: idOrNull ?? null });
 }
 
+// Folder permissions and desktop connection tokens are local settings, excluded from portable backups.
+export const DYNASTY_SOURCE_PREFIX = "dynastyImportSource:";
+
+export function dynastySourceKey(id) {
+  return DYNASTY_SOURCE_PREFIX + id;
+}
+
 export async function createDynasty({ name, startYear }) {
   const yr = Number(startYear);
   if (!name?.trim()) throw new Error("Dynasty name is required.");
-  if (!Number.isFinite(yr)) throw new Error("Start year is invalid.");
+  if (!Number.isSafeInteger(yr) || yr <= 0) throw new Error("Start year is invalid.");
 
   const id = crypto.randomUUID();
   await db.dynasties.add({
@@ -723,12 +730,18 @@ export async function getDynasty(id) {
   return db.dynasties.get(id);
 }
 
+export async function getImportedSeasonYears(dynastyId) {
+  const keys = await db.teamSeasons.where("dynastyId").equals(dynastyId).primaryKeys();
+  return [...new Set(keys.map(([, year]) => Number(year)).filter(Number.isFinite))].sort((a, b) => b - a);
+}
+
 export async function deleteDynasty(id) {
   // Delete dynasty itself
   await db.dynasties.delete(id);
 
   // Delete all related records
   await Promise.all([
+    db.settings.delete(dynastySourceKey(id)),
     db.teams.where("dynastyId").equals(id).delete(),
     db.teamSeasons.where("dynastyId").equals(id).delete(),
     db.games.where("dynastyId").equals(id).delete(),

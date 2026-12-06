@@ -1,24 +1,14 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { db, getActiveDynastyId } from "../db";
+import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
 import { getConferenceName } from "../conferences";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { buildRunningRecords, formatRecord } from "../runningRecords";
+import { isAssignedMatchup } from "../gameResults";
 import { readCachedViewPreference, readViewFromSearch, readViewPreference, writeViewPreference } from "../viewPreference";
 
 const FALLBACK_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
-
-function isDisplayableScheduleGame(g) {
-  const hasScore = g?.homeScore != null && g?.awayScore != null;
-  const homeId = String(g?.homeTgid ?? "");
-  const awayId = String(g?.awayTgid ?? "");
-
-  // NCAA Next uses TGID 511 as an "unknown/unassigned" placeholder (common in not-yet-set postseason games).
-  // Hide those rows unless they have a real result.
-  const resolvedMatchup = homeId && awayId && homeId !== "511" && awayId !== "511";
-  return hasScore || resolvedMatchup;
-}
 
 function TeamCell({ name, logoUrl }) {
   const [src, setSrc] = useState(logoUrl || FALLBACK_LOGO);
@@ -52,7 +42,6 @@ export default function Home() {
 
   const [availableSeasons, setAvailableSeasons] = useState([]);
   const [seasonYear, setSeasonYear] = useState("");
-  const latestSeasonRef = useRef(null);
   const [seasonsLoaded, setSeasonsLoaded] = useState(false);
 
   const [availableWeeks, setAvailableWeeks] = useState([]);
@@ -108,14 +97,8 @@ export default function Home() {
     const season = params.get("season");
     const week = params.get("week");
     const conf = params.get("conf");
-    const hasUploadFlag = Boolean(
-      sessionStorage.getItem("seasonUploadComplete") || sessionStorage.getItem("seasonUploadLatest")
-    );
-
-    if (!hasUploadFlag) {
-      const savedSeason = getSeasonFromParamOrSaved(season);
-      if (savedSeason != null) setSeasonYear(savedSeason);
-    }
+    const savedSeason = getSeasonFromParamOrSaved(season);
+    if (savedSeason != null) setSeasonYear(savedSeason);
 
     if (week != null) setWeekFilter(week);
     if (conf) setConfFilter(conf);
@@ -230,10 +213,6 @@ export default function Home() {
 
   useEffect(() => {
     if (!dynastyId) return;
-    const hasUploadFlag = Boolean(
-      sessionStorage.getItem("seasonUploadComplete") || sessionStorage.getItem("seasonUploadLatest")
-    );
-    if (hasUploadFlag) return;
     const params = new URLSearchParams(location.search);
     if (seasonYear !== "") {
       params.set("season", seasonYear);
@@ -248,7 +227,6 @@ export default function Home() {
     if (dynastyId == null) {
       setAvailableSeasons([]);
       setSeasonYear("");
-      latestSeasonRef.current = null;
       setSeasonsLoaded(false);
       return;
     }
@@ -256,40 +234,13 @@ export default function Home() {
     let alive = true;
     setSeasonsLoaded(false);
     (async () => {
-      const allGames = await db.games.where({ dynastyId }).toArray();
+      const years = await getImportedSeasonYears(dynastyId);
       if (!alive) return;
-      const years = Array.from(new Set(allGames.map((g) => g.seasonYear))).sort((a, b) => b - a);
       setAvailableSeasons(years);
       setSeasonsLoaded(true);
 
-      const latest = years[0] ?? null;
-      const prevLatest = latestSeasonRef.current;
-      const hasNewLatest = latest != null && prevLatest != null && latest > prevLatest;
-      const hasUploadFlag = Boolean(sessionStorage.getItem("seasonUploadComplete"));
-      const uploadLatestRaw = sessionStorage.getItem("seasonUploadLatest");
-      const uploadLatest = uploadLatestRaw ? Number(uploadLatestRaw) : null;
-      const hasUploadLatest = uploadLatest != null && Number.isFinite(uploadLatest) && years.includes(uploadLatest);
-
-      if (hasUploadLatest) {
-        const nextSeason = String(uploadLatest);
-        setSeasonYear(nextSeason);
-        writeSeasonFilter(nextSeason);
-        const params = new URLSearchParams(location.search);
-        params.set("season", nextSeason);
-        navigate({ pathname: "/", search: `?${params.toString()}` }, { replace: true });
-        sessionStorage.removeItem("seasonUploadLatest");
-        sessionStorage.removeItem("seasonUploadComplete");
-      } else if (hasUploadFlag || hasNewLatest) {
-        const nextSeason = latest != null ? String(latest) : "";
-        setSeasonYear(nextSeason);
-        writeSeasonFilter(nextSeason);
-        sessionStorage.removeItem("seasonUploadComplete");
-      } else {
-        const picked = pickSeasonFromList({ currentSeason: seasonYear, availableSeasons: years });
-        if (picked != null && picked !== seasonYear) setSeasonYear(picked);
-      }
-
-      latestSeasonRef.current = latest;
+      const picked = pickSeasonFromList({ currentSeason: seasonYear, availableSeasons: years });
+      if (picked != null && picked !== seasonYear) setSeasonYear(picked);
     })();
     return () => {
       alive = false;
@@ -309,7 +260,7 @@ export default function Home() {
         .where("[dynastyId+seasonYear]")
         .equals([dynastyId, year])
         .toArray();
-      const weeks = Array.from(new Set(games.filter(isDisplayableScheduleGame).map((g) => g.week))).sort(
+      const weeks = Array.from(new Set(games.filter(isAssignedMatchup).map((g) => g.week))).sort(
         (a, b) => a - b
       );
       setAvailableWeeks(weeks);
@@ -371,7 +322,7 @@ export default function Home() {
         .slice()
         .sort((a, b) => a.week - b.week)
         .map((g) => {
-          if (!isDisplayableScheduleGame(g)) return null;
+          if (!isAssignedMatchup(g)) return null;
           const homeId = String(g.homeTgid);
           const awayId = String(g.awayTgid);
           const homeConfId = confByTgid.get(homeId);
@@ -547,7 +498,7 @@ export default function Home() {
         <p className="kicker">Loading...</p>
       ) : !hasSeasons ? (
         <p className="kicker">
-          No seasons uploaded yet for this dynasty. Use <b>Upload New Season</b> in the sidebar.
+          No seasons imported yet for this dynasty. Use <b>Import Dynasty</b> to load your save.
         </p>
       ) : view === "table" ? (
         renderScheduleTable(groupedRows)

@@ -5,6 +5,7 @@ import { db, getActiveDynastyId } from "../db";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { getConferenceName } from "../conferences";
 import { loadConferenceLogoMap, normalizeConfKey } from "../logoService";
+import { hasCompletedMatchup } from "../gameResults";
 
 const FALLBACK_TEAM_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -320,8 +321,7 @@ useEffect(() => {
       const homeId = String(g.homeTgid ?? "");
       const awayId = String(g.awayTgid ?? "");
 
-      const hasScore = g.homeScore != null && g.awayScore != null;
-      if (!hasScore) continue;
+      if (!hasCompletedMatchup(g)) continue;
 
       const hs = Number(g.homeScore);
       const as = Number(g.awayScore);

@@ -190,11 +190,11 @@ export default function TeamsIndex() {
           </select>
         </div>
       </div>
-      {!seasonYear ? <p className="kicker">No seasons uploaded yet.</p> : null}
+      {!seasonYear ? <p className="kicker">No seasons imported yet.</p> : null}
 
       {!hasTeams ? (
         <p className="kicker">
-          No teams found yet. Import a season via <b>Upload New Season</b>.
+          No teams found yet. Use <b>Import Dynasty</b> to load your save.
         </p>
       ) : (
         <div className="confGrid">

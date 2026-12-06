@@ -214,7 +214,7 @@ export default function CoachesPollRankings() {
   if (!seasonYear) {
     return (
       <div>
-        <p className="kicker">No seasons uploaded yet.</p>
+        <p className="kicker">No seasons imported yet.</p>
       </div>
     );
   }

@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { readSeasonFilter, writeSeasonFilter } from "../seasonFilter";
 import { loadPostseasonLogoMap } from "../logoService";
+import { hasCompletedMatchup, isAssignedMatchup } from "../gameResults";
 import HeaderLogo from "../components/HeaderLogo";
 import {
   buildSeasonBowlNameMap,
@@ -235,7 +236,7 @@ useEffect(() => {
 
       const hs = g.homeScore;
       const as = g.awayScore;
-      if (hs == null || as == null) continue;
+      if (!hasCompletedMatchup(g)) continue;
 
       const isHome = String(g.homeTgid) === String(teamTgid);
       const ptsFor = isHome ? Number(hs) : Number(as);
@@ -345,8 +346,7 @@ useEffect(() => {
           l = 0,
           t = 0;
         for (const g of teamGames) {
-          const hasScore = g.homeScore != null && g.awayScore != null;
-          if (!hasScore) continue;
+          if (!hasCompletedMatchup(g)) continue;
 
           const isHome = String(g.homeTgid) === teamTgid;
           const teamScore = isHome ? g.homeScore : g.awayScore;
@@ -372,7 +372,7 @@ useEffect(() => {
           .filter((g) => String(g.homeTgid) === teamTgid || String(g.awayTgid) === teamTgid);
 
         return teamGames
-          .slice()
+          .filter(isAssignedMatchup)
           .sort((a, b) => a.week - b.week)
           .map((g) => {
             const isHome = String(g.homeTgid) === teamTgid;
@@ -559,7 +559,7 @@ useEffect(() => {
 
       {!hasSeasons ? (
         <p className="kicker">
-          This team has no games yet. Import a season via <b>Upload New Season</b>.
+          This team has no games yet. Use <b>Import Dynasty</b> to load your save.
         </p>
       ) : seasonYear === "All" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>

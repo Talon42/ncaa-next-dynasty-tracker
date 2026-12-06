@@ -1,82 +1,61 @@
-﻿import fs from "node:fs";
-import os from "node:os";
+﻿import { randomUUID } from "node:crypto";
+import fs from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
-import { extractDynastyDatabasesToTempFiles } from "./tdbExtract.js";
+import { MAX_SAVE_BYTES, SAVE_CHANGED_MESSAGE, selectSaveFilename } from "./dynastyFolder.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, "..");
+function sourcePath(storageDir, token) {
+  if (typeof token !== "string" || !/^[0-9a-f-]{36}$/.test(token)) {
+    throw new Error("Select the dynasty folder again.");
+  }
+  return path.join(storageDir, "dynasty-sources", token);
+}
 
-export const REQUIRED_TYPES = [
-  "TEAM",
-  "SCHD",
-  "TSSE",
-  "BOWL",
-  "COCH",
-  "PRLU",
-  "PLAY",
-  "PSOF",
-  "PSDE",
-  "PSKI",
-  "PSKP",
-  // Offensive line stats (not present in older saves)
-  "PSOL",
-  "AAPL",
-  "OSPA",
-];
+export async function rememberDynastyFolder(storageDir, folder) {
+  const token = randomUUID();
+  const config = sourcePath(storageDir, token);
+  await fs.mkdir(path.dirname(config), { recursive: true });
+  await fs.writeFile(config, folder, { flag: "wx" });
+  return { token, name: path.basename(folder) };
+}
 
-export function exportCsvFromDynastyFile({ dynastyFilePath, maxRows } = {}) {
-  if (!dynastyFilePath) throw new Error("Missing dynastyFilePath");
-
-  const extracted = extractDynastyDatabasesToTempFiles(dynastyFilePath);
-
-  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "dynasty-tracker-csv-"));
-
-  const args = [
-    "run",
-    "--project",
-    path.join(repoRoot, "tools", "DynastyTdbDump", "DynastyTdbDump.csproj"),
-    "--",
-    "--db",
-    extracted.db1Path,
-    "--tables",
-    REQUIRED_TYPES.join(","),
-    "--csv",
-    "--outDir",
-    outDir,
-  ];
-
-  if (Number.isFinite(Number(maxRows)) && Number(maxRows) > 0) {
-    args.push("--maxRows", String(Math.trunc(Number(maxRows))));
+export async function readDynastyFolder(storageDir, token) {
+  let folder;
+  try {
+    folder = await fs.readFile(sourcePath(storageDir, token), "utf8");
+  } catch {
+    throw new Error("The saved folder connection is unavailable. Select the dynasty folder again.");
   }
 
-  const res = spawnSync("dotnet", args, {
-    cwd: repoRoot,
-    encoding: "utf8",
-    maxBuffer: 50 * 1024 * 1024,
-  });
-
-  if (res.error) throw res.error;
-  if (res.status !== 0) {
-    throw new Error(res.stderr || `dotnet exit ${res.status}`);
-  }
-
-  const files = [];
-  for (const t of REQUIRED_TYPES) {
-    const filePath = path.join(outDir, `${t}.csv`);
-    if (!fs.existsSync(filePath)) {
-      // PSOL may not exist in older saves; keep dynasty export usable.
-      if (t === "PSOL") continue;
-      throw new Error(`Missing exported CSV: ${t}.csv`);
+  try {
+    const entries = await fs.readdir(folder, { withFileTypes: true });
+    const filename = selectSaveFilename(entries.filter((entry) => entry.isFile()).map((entry) => entry.name));
+    const savePath = path.join(folder, filename);
+    const before = await fs.stat(savePath);
+    if (!before.size || before.size > MAX_SAVE_BYTES) {
+      throw new Error("The dynasty save has an invalid size.");
     }
-    const text = fs.readFileSync(filePath, "utf8");
-    files.push({ type: t, name: `${t}.csv`, text });
-  }
 
-  return {
-    outDir,
-    extracted,
-    files,
-  };
+    const first = await fs.readFile(savePath);
+    const second = await fs.readFile(savePath);
+    const after = await fs.stat(savePath);
+    if (
+      before.size !== first.length ||
+      before.size !== after.size ||
+      before.mtimeMs !== after.mtimeMs ||
+      before.ctimeMs !== after.ctimeMs ||
+      before.ino !== after.ino ||
+      !first.equals(second)
+    ) {
+      throw new Error(SAVE_CHANGED_MESSAGE);
+    }
+    return Uint8Array.from(first);
+  } catch (error) {
+    if (["EACCES", "EPERM", "EBUSY"].includes(error.code)) {
+      throw new Error("The save is locked or inaccessible. Save in-game, close PCSX2, and try again.");
+    }
+    if (["ENOENT", "ENOTDIR"].includes(error.code)) {
+      throw new Error("The dynasty folder or save is missing. Check its location or select the folder again.");
+    }
+    throw error;
+  }
 }

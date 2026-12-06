@@ -440,11 +440,11 @@ export default function Coaches() {
         </div>
       </div>
 
-      {!seasonYear ? <p className="kicker">No seasons uploaded yet.</p> : null}
+      {!seasonYear ? <p className="kicker">No seasons imported yet.</p> : null}
 
       {!rows.length ? (
         <p className="kicker">
-          No coaches found yet. Import a season via <b>Upload New Season</b>.
+          No coaches found yet. Use <b>Import Dynasty</b> to load your save.
         </p>
       ) : (
         <>

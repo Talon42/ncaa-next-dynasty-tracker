@@ -1,4 +1,4 @@
-import { db, getActiveDynastyId, setActiveDynastyId } from "./db";
+import { db, DYNASTY_SOURCE_PREFIX, dynastySourceKey, getActiveDynastyId, setActiveDynastyId } from "./db";
 import { rebuildLatestSnapshotsForDynasty } from "./latestSnapshots";
 
 const BACKUP_FORMAT = "dynasty-tracker-backup";
@@ -13,6 +13,7 @@ const DYNASTY_TABLES = [
   "logoOverrides",
   "bowlGames",
   "coaches",
+  "coachCareerBases",
   "coachQuotes",
   "playerSeasonStats",
   "playerIdentities",
@@ -26,10 +27,13 @@ function normalizeName(name) {
   return (name ?? "").trim();
 }
 
-export async function exportDatabase() {
+export async function exportDatabase({ keepLocalSources = false } = {}) {
   const tables = {};
   for (const table of db.tables) {
     tables[table.name] = await table.toArray();
+  }
+  if (!keepLocalSources) {
+    tables.settings = tables.settings.filter((row) => !row.key.startsWith(DYNASTY_SOURCE_PREFIX));
   }
   return {
     format: BACKUP_FORMAT,
@@ -108,7 +112,7 @@ export async function getImportPreview(payload) {
   };
 }
 
-export async function importDatabase(payload) {
+export async function importDatabase(payload, { keepLocalSources = false } = {}) {
   const validation = validateBackupPayload(payload);
   if (!validation.ok) {
     throw new Error(validation.error);
@@ -169,6 +173,10 @@ export async function importDatabase(payload) {
   }
 
   await db.transaction("rw", tablesForTx, async () => {
+    await db.settings.bulkDelete([...new Set([...deleteIds, ...importedIds])].map(dynastySourceKey));
+    if (keepLocalSources && Array.isArray(settingsRows)) {
+      await db.settings.bulkPut(settingsRows.filter((row) => row.key.startsWith(DYNASTY_SOURCE_PREFIX)));
+    }
     if (deleteIds.length) {
       await db.dynasties.where("id").anyOf(deleteIds).delete();
       for (const tableName of dynTables) {

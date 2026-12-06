@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import BackBreadcrumb from "./components/BackBreadcrumb";
 import Home from "./pages/Home";
-import ImportSeason from "./pages/ImportSeason";
+import ImportDynasty from "./pages/ImportDynasty";
 import Team from "./pages/Team";
 import ConferenceStandings from "./pages/ConferenceStandings";
 import TeamsIndex from "./pages/TeamsIndex";
@@ -82,10 +82,9 @@ export default function App() {
   const [newName, setNewName] = useState("");
   const [newStartYear, setNewStartYear] = useState(2025);
   const [newErr, setNewErr] = useState("");
-  const [showImportSeason, setShowImportSeason] = useState(false);
-  const [pendingFirstDynastyId, setPendingFirstDynastyId] = useState(null);
+  const [showDynastyImport, setShowDynastyImport] = useState(false);
   const [hasAnySeasons, setHasAnySeasons] = useState(false);
-  const [activeDynastyHasSeasons, setActiveDynastyHasSeasons] = useState(false);
+  const [importRevision, setImportRevision] = useState(0);
 
   const [showDynastyActions, setShowDynastyActions] = useState(false);
   const [selectedDynasty, setSelectedDynasty] = useState(null);
@@ -122,12 +121,6 @@ export default function App() {
     setActiveId(id);
     setHasAnySeasons(gamesCount > 0);
 
-    if (id) {
-      const activeCount = await db.games.where({ dynastyId: id }).count();
-      setActiveDynastyHasSeasons(activeCount > 0);
-    } else {
-      setActiveDynastyHasSeasons(false);
-    }
   }
 
   useEffect(() => {
@@ -337,22 +330,6 @@ export default function App() {
     };
   }, [activeId, searchQuery]);
 
-  useEffect(() => {
-    if (clearingStorage) return;
-    let alive = true;
-    (async () => {
-      if (!activeId) {
-        if (alive) setActiveDynastyHasSeasons(false);
-        return;
-      }
-      const count = await db.games.where({ dynastyId: activeId }).count();
-      if (alive) setActiveDynastyHasSeasons(count > 0);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [activeId]);
-
   const activeDynasty = useMemo(
     () => (dynasties || []).find((d) => d.id === activeId) || null,
     [dynasties, activeId]
@@ -412,7 +389,7 @@ export default function App() {
     setOptimizeErr("");
     setOptimizeBusy(true);
     try {
-      const payload = await exportDatabase();
+      const payload = await exportDatabase({ keepLocalSources: true });
       db.close();
       const result = await new Promise((resolve) => {
         const req = indexedDB.deleteDatabase(db.name);
@@ -429,7 +406,7 @@ export default function App() {
       }
 
       await db.open();
-      await importDatabase(payload);
+      await importDatabase(payload, { keepLocalSources: true });
       window.location.reload();
     } catch (e) {
       setOptimizeErr(e?.message || String(e));
@@ -522,16 +499,21 @@ export default function App() {
   async function onCreateDynasty() {
     setNewErr("");
     try {
-      const d = await createDynasty({ name: newName, startYear: newStartYear });
+      await createDynasty({ name: newName, startYear: newStartYear });
       setShowNewDynasty(false);
       setNewName("");
       setNewStartYear(2025);
       await refresh();
-      setPendingFirstDynastyId(d.id);
-      setShowImportSeason(true);
+      setShowDynastyImport(true);
     } catch (e) {
       setNewErr(e?.message || String(e));
     }
+  }
+
+  async function onDynastyImported({ seasonYear }) {
+    await refresh();
+    navigate({ pathname: "/", search: `?season=${seasonYear}` });
+    setImportRevision((revision) => revision + 1);
   }
 
   const navItems = useMemo(
@@ -592,12 +574,11 @@ export default function App() {
             </button>
             <button
               className="headerUploadBtn"
-              onClick={() => setShowImportSeason(true)}
-              title="Upload New Season"
-              aria-label="Upload New Season"
+              onClick={() => setShowDynastyImport(true)}
+              title="Import Dynasty"
               disabled={!activeId}
             >
-              Upload Season <span aria-hidden="true">+</span>
+              Import Dynasty
             </button>
           </div>
           <div className="mobileTitle">NCAA Next Dynasty Tracker</div>
@@ -839,11 +820,11 @@ export default function App() {
                 {activeDynasty ? (
                   <button
                     className="primary"
-                    onClick={() => setShowImportSeason(true)}
+                    onClick={() => setShowDynastyImport(true)}
                     style={{ width: "100%" }}
                     disabled={!activeId}
                   >
-                    + Upload New Season
+                    Import Dynasty
                   </button>
                 ) : null}
 
@@ -914,7 +895,7 @@ export default function App() {
               <div className="breadcrumbRow">
                 <BackBreadcrumb />
               </div>
-              <Routes>
+              <Routes key={importRevision}>
                 <Route path="/" element={<Home />} />
                 <Route path="/teams" element={<TeamsIndex />} />
                 <Route path="/team/:tgid" element={<Team />} />
@@ -930,7 +911,7 @@ export default function App() {
                 <Route path="/standings" element={<ConferenceStandings />} />
                 <Route path="/player-awards" element={<PlayerAwards />} />
                 <Route path="/award/:awardName" element={<Award />} />
-                <Route path="/import" element={<ImportSeason />} />
+                <Route path="/import" element={<ImportDynasty key={activeId} dynasty={activeDynasty} onImported={onDynastyImported} />} />
                 <Route path="*" element={<div>Not found</div>} />
               </Routes>
             </div>
@@ -989,39 +970,13 @@ export default function App() {
         </Modal>
       )}
 
-      {/* Upload Season Modal */}
-      {showImportSeason && (
-        <Modal title="Upload New Season" maxWidth={420}>
-          <ImportSeason
-            inline
-            hideCancel={!activeDynastyHasSeasons}
-            onClose={() => {
-              setShowImportSeason(false);
-              setPendingFirstDynastyId(null);
-            }}
-            onImported={async (result) => {
-              setShowImportSeason(false);
-              if (pendingFirstDynastyId) {
-                await loadDynasty(pendingFirstDynastyId);
-                setPendingFirstDynastyId(null);
-              }
-              const importedSeasons = Array.isArray(result?.seasons) ? result.seasons : null;
-              const latestImported =
-                importedSeasons && importedSeasons.length
-                  ? Math.max(...importedSeasons.map((s) => Number(s.seasonYear)).filter(Number.isFinite))
-                  : Number.isFinite(Number(result?.seasonYear))
-                    ? Number(result.seasonYear)
-                    : null;
-
-              if (latestImported != null) {
-                const params = new URLSearchParams();
-                params.set("season", String(latestImported));
-                params.set("ts", String(Date.now()));
-                navigate({ pathname: "/", search: `?${params.toString()}` });
-              } else {
-                navigate(`/?ts=${Date.now()}`);
-              }
-            }}
+      {showDynastyImport && (
+        <Modal title="Import Dynasty" maxWidth={520}>
+          <ImportDynasty
+            key={activeId}
+            dynasty={activeDynasty}
+            onClose={() => setShowDynastyImport(false)}
+            onImported={onDynastyImported}
           />
         </Modal>
       )}

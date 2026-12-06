@@ -5,6 +5,8 @@ import { upsertTeamLogosFromSeasonTeams } from "./logoService";
 import { computeCoachCareerBases } from "./coachRecords";
 import { rebuildLatestSnapshotsForDynasty } from "./latestSnapshots";
 import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "./prlu";
+import { getDynastyImportYear } from "./dynastyProgress";
+import { countCompletedGamesByTeam, hasCompletedMatchup } from "./gameResults";
 
 const OSPA_AWARDS = new Map([
   [0, "Heisman Memorial Trophy"],
@@ -81,6 +83,11 @@ function normalizeTeamId(x) {
   return v;
 }
 
+function completedGameKey(game) {
+  const { week, homeTgid, awayTgid, homeScore, awayScore } = game;
+  return `${week}|${homeTgid}|${awayTgid}|${homeScore}|${awayScore}`;
+}
+
 function calcTeamIdFromPgid(pgid) {
   const raw = Number(pgid);
   if (!Number.isFinite(raw)) return null;
@@ -115,61 +122,62 @@ function parseCsvFileStream(file, { label, requiredColumns, onRow, onHeaders, al
   return new Promise((resolve, reject) => {
     let rowCount = 0;
     let checkedHeaders = false;
-    let done = false;
+    let settled = false;
+    const timeout = setTimeout(() => finish(new Error(`${label} parsing timed out. Try importing again.`)), 60_000);
 
-    const finish = (err) => {
-      if (done) return;
-      done = true;
-      if (err) reject(err);
+    function finish(error) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      if (error) reject(error);
       else resolve();
+    }
+
+    const checkHeaders = (fields) => {
+      if (checkedHeaders) return;
+      if (requiredColumns?.length && (!allowEmpty || fields.length)) {
+        requireColumnsLooseFromFields(fields, requiredColumns, label);
+      }
+      onHeaders?.(fields);
+      checkedHeaders = true;
     };
 
-    Papa.parse(file, {
+    const config = {
       header: true,
       skipEmptyLines: true,
       worker: true,
-      step: (results, parser) => {
-        if (results.errors?.length) {
+      chunk: (results, parser) => {
+        if (settled) {
           parser.abort();
-          finish(new Error(results.errors[0]?.message || "CSV parse error"));
           return;
         }
-
-        if (!checkedHeaders) {
-          const fields = results.meta?.fields || Object.keys(results.data || {});
-          if (requiredColumns?.length) {
-            requireColumnsLooseFromFields(fields, requiredColumns, label);
-          }
-          if (typeof onHeaders === "function") onHeaders(fields);
-          checkedHeaders = true;
+        try {
+          if (results.errors?.length) throw new Error(results.errors[0].message || "CSV parse error");
+          checkHeaders(results.meta?.fields || []);
+          for (const row of results.data) onRow(row);
+          rowCount += results.data.length;
+        } catch (error) {
+          finish(error);
+          parser.abort();
         }
-
-        rowCount += 1;
-        onRow(results.data);
       },
       complete: (results) => {
-        // If the CSV has headers but no data rows, `step` never runs; validate headers here too.
-        if (!checkedHeaders) {
-          const fields = results?.meta?.fields || [];
-          if (requiredColumns?.length && (!allowEmpty || fields.length)) {
-            requireColumnsLooseFromFields(fields, requiredColumns, label);
-          }
-          if (typeof onHeaders === "function") onHeaders(fields);
-          checkedHeaders = true;
+        if (settled) return;
+        try {
+          checkHeaders(results?.meta?.fields || []);
+          if (!rowCount && !allowEmpty) throw new Error(`${label} has no rows.`);
+          finish();
+        } catch (error) {
+          finish(error);
         }
-
-        if (!rowCount) {
-          if (allowEmpty) {
-            finish();
-            return;
-          }
-          finish(new Error(`${label} has no rows.`));
-          return;
-        }
-        finish();
       },
-      error: (err) => finish(err),
-    });
+      error: finish,
+    };
+    try {
+      Papa.parse(file, config);
+    } catch (error) {
+      finish(error);
+    }
   });
 }
 
@@ -258,6 +266,7 @@ function createPlayerStatsAccumulator({
   prluLurtByLuvl,
   existingIdentitiesByNameKey,
   identityByUid,
+  currentSeasonByPgid,
   priorSeasonByPgid,
   priorSeasonByUid,
   teamGamesByTgid,
@@ -502,6 +511,7 @@ function createPlayerStatsAccumulator({
     const seasonIdentityMapRows = [];
     const newIdentities = [];
     const identityUpdates = new Map();
+    const claimedUids = new Set();
 
     for (const entry of statsByPgid.values()) {
       const info = playByPgid.get(entry.pgid) || {};
@@ -595,7 +605,11 @@ function createPlayerStatsAccumulator({
 
       const nameKey = buildPlayerNameKey(info);
       const priorUid = priorSeasonByPgid.get(entry.pgid) || null;
-      let playerUid = null;
+      const currentUid = currentSeasonByPgid.get(entry.pgid);
+      const currentIdentity = identityByUid.get(currentUid);
+      let playerUid = currentIdentity && buildPlayerNameKey(currentIdentity) === nameKey && !claimedUids.has(currentUid)
+        ? currentUid
+        : null;
 
       const priorSeason = priorUid ? priorSeasonByUid.get(priorUid) || null : null;
       const targetYear = Number(info.classYear);
@@ -615,7 +629,7 @@ function createPlayerStatsAccumulator({
         return true;
       };
 
-      if (priorUid) {
+      if (!playerUid && priorUid && !claimedUids.has(priorUid)) {
         if (!nameKey) {
           if (isProgressionValid(priorSeason)) playerUid = priorUid;
         } else {
@@ -628,7 +642,7 @@ function createPlayerStatsAccumulator({
       }
 
       if (!playerUid && nameKey) {
-        const matches = existingIdentitiesByNameKey.get(nameKey) || [];
+        const matches = (existingIdentitiesByNameKey.get(nameKey) || []).filter((uid) => !claimedUids.has(uid));
         if (matches.length) {
           const scored = matches
             .map((uid) => {
@@ -713,6 +727,7 @@ function createPlayerStatsAccumulator({
         }
       }
 
+      claimedUids.add(playerUid);
       seasonIdentityMapRows.push({
         dynastyId,
         seasonYear,
@@ -918,21 +933,14 @@ function pickSeasonIndexFromSeyr({ seasonYear, dynastyStartYear, rowsByType, sey
 }
 
 
-export async function seasonExists({ dynastyId, seasonYear }) {
-  const count = await db.games
-    .where("[dynastyId+seasonYear]")
-    .equals([dynastyId, seasonYear])
-    .count();
-  return count > 0;
-}
-
 export async function importSeasonBatch({ dynastyId, seasonYear, files, options } = {}) {
   const dynasty = await getDynasty(dynastyId);
   if (!dynasty) throw new Error("No active dynasty selected.");
 
-  const year = Number(seasonYear);
+  const progress = options?.dynastyProgress;
+  const year = progress ? await getDynastyImportYear(dynasty, progress) : Number(seasonYear);
   if (!Number.isFinite(year)) throw new Error("Season year must be a number.");
-  if (!files?.length) throw new Error("Please select CSV files to upload.");
+  if (!files?.length) throw new Error("Import data is missing.");
 
   const runMaintenance = options?.runMaintenance !== false;
 
@@ -942,7 +950,6 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     if (t) byType[t] = f;
   }
 
-  // Mandatory set for now (and will remain mandatory)
   const requiredTypes = [
     "TEAM",
     "SCHD",
@@ -955,14 +962,13 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     "PSDE",
     "PSKI",
     "PSKP",
+    ...(progress ? ["PSOL"] : []),
     "AAPL",
     "OSPA",
   ];
   const missingTypes = requiredTypes.filter((t) => !byType[t]);
   if (missingTypes.length) {
-    throw new Error(
-      `Missing required CSV(s): ${missingTypes.join(", ")}. Required: TEAM, SCHD, TSSE, BOWL, COCH, PRLU, PLAY, PSOF, PSDE, PSKI, PSKP, AAPL, and OSPA.`
-    );
+    throw new Error(`Missing required import tables: ${missingTypes.join(", ")}.`);
   }
 
   const teamRows = [];
@@ -980,19 +986,21 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
   await parseCsvFileStream(byType.SCHD, {
     label: "SCHD",
-    requiredColumns: ["GATG", "GHTG", "GASC", "GHSC", "SEWN", "SGNM"],
+    requiredColumns: ["GATG", "GHTG", "GASC", "GHSC", "SEWN", "SGNM", ...(progress ? ["GSTA"] : [])],
     onRow: (row) => schdRows.push(row),
   });
 
   await parseCsvFileStream(byType.TSSE, {
     label: "TSSE",
     requiredColumns: ["TGID"],
+    allowEmpty: Boolean(progress),
     onRow: (row) => tsseRows.push(row),
   });
 
   await parseCsvFileStream(byType.BOWL, {
     label: "BOWL",
     requiredColumns: ["SEWN", "SGNM", "BNME"],
+    allowEmpty: Boolean(progress),
     onRow: (row) => bowlRows.push(row),
   });
 
@@ -1044,40 +1052,49 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
   const teams = teamSeasons.map((t) => ({ dynastyId, tgid: t.tgid }));
 
-  const games = schdRows.map((r) => {
-    const week = Number(String(r.SEWN ?? "").trim()); // supports 0..22
+  const teamIds = new Set(teams.map((team) => team.tgid));
+  if (progress && (teamIds.size !== teams.length || !teamSeasons.some((team) => team.tdna && team.tmna))) {
+    throw new Error("The dynasty save does not contain a valid team list.");
+  }
+  const games = schdRows.flatMap((r) => {
+    const week = Number(String(r.SEWN ?? "").trim());
     const stage = Number(String(r.SGNM ?? "").trim());
 
     const gsta = toNumberOrNull(getRowValue(r, "GSTA"));
     const awayScore = toNumberOrNull(getRowValue(r, "GASC"));
     const homeScore = toNumberOrNull(getRowValue(r, "GHSC"));
+    const homeTgid = normId(r.GHTG);
+    const awayTgid = normId(r.GATG);
+    if (progress && (homeTgid === "511" || awayTgid === "511")) return [];
+    if (progress && (!teamIds.has(homeTgid) || !teamIds.has(awayTgid) || homeTgid === awayTgid)) {
+      throw new Error("The dynasty schedule refers to an invalid matchup. Save in-game and try again.");
+    }
+    if (progress && (![0, 1, 2].includes(gsta) || awayScore == null || homeScore == null)) {
+      throw new Error("The dynasty schedule contains an invalid game result. Save in-game and try again.");
+    }
 
     // SCHD stores future (unplayed) games as 0-0. If we treat 0-0 as a real score, downstream pages
     // count those as ties. Use GSTA when present; otherwise fall back to "any non-zero score" logic.
-    const played =
-      gsta != null
+    const played = progress
+      ? gsta === 1 || gsta === 2
+      : gsta != null
         ? Number(gsta) !== 0
         : awayScore != null && homeScore != null && (Number(awayScore) !== 0 || Number(homeScore) !== 0);
 
-    return {
+    return [{
       dynastyId,
       seasonYear: year,
       week: Number.isFinite(week) ? week : 0,
       sgnm: Number.isFinite(stage) ? stage : null,
-      homeTgid: normId(r.GHTG),
-      awayTgid: normId(r.GATG),
+      homeTgid,
+      awayTgid,
       homeScore: played ? homeScore : null,
       awayScore: played ? awayScore : null,
-    };
+    }];
   });
+  if (progress && !games.length) throw new Error("The dynasty save has no assigned games.");
 
-  const teamGamesByTgid = new Map();
-  for (const g of games) {
-    const ht = String(g.homeTgid ?? "");
-    const at = String(g.awayTgid ?? "");
-    if (ht) teamGamesByTgid.set(ht, (teamGamesByTgid.get(ht) ?? 0) + 1);
-    if (at) teamGamesByTgid.set(at, (teamGamesByTgid.get(at) ?? 0) + 1);
-  }
+  const teamGamesByTgid = countCompletedGamesByTeam(games);
 
   const teamStats = tsseRows.map((r) => {
     const tgid = normId(r.TGID);
@@ -1119,17 +1136,19 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     };
   });
 
-  const bowlGames = bowlRows.map((r) => {
+  const assignedSlots = new Set(games.map((game) => `${game.week}|${game.sgnm}`));
+  const bowlGames = bowlRows.flatMap((r) => {
     const sewn = Number(String(r.SEWN ?? "").trim());
     const sgnm = Number(String(r.SGNM ?? "").trim());
 
-    return {
+    if (progress && !assignedSlots.has(`${sewn}|${sgnm}`)) return [];
+    return [{
       dynastyId,
       seasonYear: year,
       sewn: Number.isFinite(sewn) ? sewn : null,
       sgnm: Number.isFinite(sgnm) ? sgnm : null,
       bnme: String(r.BNME ?? "").trim(),
-    };
+    }];
   });
 
   const coaches = cochRows.map((r) => ({
@@ -1183,7 +1202,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   }
 
   const priorSeasonYear = year - 1;
-  const [priorSeasonRows, priorSeasonStats] = await Promise.all([
+  const [priorSeasonRows, priorSeasonStats, currentSeasonRows] = await Promise.all([
     db.playerIdentitySeasonMap
       .where("[dynastyId+seasonYear]")
       .equals([dynastyId, priorSeasonYear])
@@ -1192,6 +1211,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       .where("[dynastyId+seasonYear]")
       .equals([dynastyId, priorSeasonYear])
       .toArray(),
+    db.playerIdentitySeasonMap.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
   ]);
   const priorSeasonByPgid = new Map(
     priorSeasonRows
@@ -1211,14 +1231,20 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       .filter(Boolean)
   );
 
-  const playRowsRaw = [];
+  let playRows = [];
   await parseCsvFileStream(byType.PLAY, {
     label: "PLAY",
-    requiredColumns: ["PGID", "FirstName", "LastName", "RCHD"],
-    onRow: (row) => {
-      playRowsRaw.push(row);
-    },
+    requiredColumns: ["PGID", "FirstName", "LastName", "RCHD", ...(progress ? ["PTYP"] : [])],
+    onRow: (row) => playRows.push(row),
   });
+  if (progress) {
+    // NCAA Next can retain graduated players whose PGIDs have been reassigned to active players.
+    const activePgids = new Set(playRows.filter((row) => row.PTYP !== "3").map((row) => row.PGID));
+    playRows = playRows.filter((row) => row.PTYP !== "3" || !activePgids.has(row.PGID));
+    if (new Set(playRows.map((row) => row.PGID)).size !== playRows.length) {
+      throw new Error("The dynasty save contains conflicting roster player IDs. Save in-game and try again.");
+    }
+  }
 
   const psofRowsRaw = [];
   const psdeRowsRaw = [];
@@ -1229,6 +1255,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
   await parseCsvFileStream(byType.PSOF, {
     label: "PSOF",
+    allowEmpty: Boolean(progress),
     requiredColumns: ["PGID", "SEYR", "SGMP"],
     onHeaders: (fields) => {
       seyrHeaderByType.PSOF = findHeaderByNormalized(fields, "SEYR");
@@ -1238,6 +1265,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
   await parseCsvFileStream(byType.PSDE, {
     label: "PSDE",
+    allowEmpty: Boolean(progress),
     requiredColumns: ["PGID", "SEYR", "SGMP"],
     onHeaders: (fields) => {
       seyrHeaderByType.PSDE = findHeaderByNormalized(fields, "SEYR");
@@ -1247,6 +1275,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
   await parseCsvFileStream(byType.PSKI, {
     label: "PSKI",
+    allowEmpty: Boolean(progress),
     requiredColumns: ["PGID", "SEYR", "SGMP"],
     onHeaders: (fields) => {
       seyrHeaderByType.PSKI = findHeaderByNormalized(fields, "SEYR");
@@ -1256,6 +1285,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
   await parseCsvFileStream(byType.PSKP, {
     label: "PSKP",
+    allowEmpty: Boolean(progress),
     requiredColumns: ["PGID", "SEYR", "SGMP"],
     onHeaders: (fields) => {
       seyrHeaderByType.PSKP = findHeaderByNormalized(fields, "SEYR");
@@ -1266,6 +1296,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   if (byType.PSOL) {
     await parseCsvFileStream(byType.PSOL, {
       label: "PSOL",
+      allowEmpty: Boolean(progress),
       requiredColumns: ["PGID", "SEYR", "SGMP"],
       onHeaders: (fields) => {
         seyrHeaderByType.PSOL = findHeaderByNormalized(fields, "SEYR");
@@ -1274,7 +1305,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     });
   }
 
-  const picked = pickSeasonIndexFromSeyr({
+  const picked = progress ?? pickSeasonIndexFromSeyr({
     seasonYear: year,
     dynastyStartYear: dynasty.startYear,
     rowsByType: { PSOF: psofRowsRaw, PSDE: psdeRowsRaw, PSKI: pskiRowsRaw, PSKP: pskpRowsRaw, PSOL: psolRowsRaw },
@@ -1289,12 +1320,13 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     prluLurtByLuvl,
     existingIdentitiesByNameKey,
     identityByUid,
+    currentSeasonByPgid: new Map(currentSeasonRows.map((row) => [row.pgid, row.playerUid])),
     priorSeasonByPgid,
     priorSeasonByUid,
     teamGamesByTgid,
   });
 
-  for (const row of playRowsRaw) statsAccumulator.addPlayRow(row);
+  for (const row of playRows) statsAccumulator.addPlayRow(row);
   for (const row of psofRowsRaw) statsAccumulator.addOffenseRow(row);
   for (const row of psdeRowsRaw) statsAccumulator.addDefenseRow(row);
   for (const row of pskiRowsRaw) statsAccumulator.addKickingRow(row);
@@ -1344,7 +1376,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     requiredColumns: ["CGID", "PGID", "TTYP", "SEYR", "PPOS"],
     allowEmpty: true, // Mid-season exports may have no All-American rows yet.
     onRow: (row) => {
-      if (!shouldIncludeSeasonRow(row)) return;
+      if ((progress && !progress.honorsAvailable) || !shouldIncludeSeasonRow(row)) return;
       const lc = toLowerKeyMap(row);
       const pgid = normId(getRowValueFast(row, lc, "PGID"));
       if (!pgid) return;
@@ -1368,6 +1400,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     requiredColumns: ["PGID", "POAR", "POAT", "SEYR"],
     allowEmpty: true, // Mid-season exports may have no awards yet.
     onRow: (row) => {
+      if (progress && !progress.honorsAvailable) return;
       const lc = toLowerKeyMap(row);
       const seyr = toNumberOrNull(getRowValueFast(row, lc, "SEYR"));
       if (!Number.isFinite(seyr)) return;
@@ -1428,13 +1461,30 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     db.teamStats,
     db.bowlGames,
     db.coaches,
+    db.coachCareerBases,
     db.playerSeasonStats,
     db.playerAllAmericans2 ?? db.playerAllAmericans,
     db.playerAwards,
     db.playerIdentities,
     db.playerIdentitySeasonMap,
     db.dynasties,
+    db.latestTeamSeasons,
+    db.latestCoaches,
+    db.latestPlayerSeasons,
     async () => {
+      const d = await db.dynasties.get(dynastyId);
+      if (progress) {
+        await getDynastyImportYear(d, progress);
+        if (d.startYear !== dynasty.startYear || d.lastDynastyImport?.id !== dynasty.lastDynastyImport?.id) {
+          throw new Error("The archive changed during import. Click Import Dynasty again to refresh it.");
+        }
+        const archivedGames = await db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray();
+        const completedResults = new Set(games.filter(hasCompletedMatchup).map(completedGameKey));
+        if (archivedGames.some((game) => hasCompletedMatchup(game) && !completedResults.has(completedGameKey(game)))) {
+          throw new Error("This save is missing a previously imported game result. Check that you selected the current dynasty save.");
+        }
+      }
+
       // Overwrite ONLY this season year
       await db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
       await db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
@@ -1466,9 +1516,20 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       if (newIdentities.length) await db.playerIdentities.bulkPut(newIdentities);
       if (seasonIdentityMapRows.length) await db.playerIdentitySeasonMap.bulkPut(seasonIdentityMapRows);
 
-      // Option A currentYear advance
-      const d = await db.dynasties.get(dynastyId);
-      if (d && year >= Number(d.currentYear)) {
+      if (progress) {
+        await db.dynasties.update(dynastyId, {
+          currentYear: year,
+          lastDynastyImport: {
+            id: crypto.randomUUID(),
+            seasonYear: year,
+            week: progress.week,
+            seasonComplete: progress.seasonComplete,
+            importedAt: new Date().toISOString(),
+          },
+        });
+        await rebuildCoachCareerBases();
+        await rebuildLatestSnapshotsForDynasty({ dynastyId });
+      } else if (d && year >= Number(d.currentYear)) {
         const patch = { currentYear: year + 1 };
         if (!Number.isFinite(Number(d.startYear)) && Number.isFinite(Number(picked?.inferredStartYear))) {
           patch.startYear = Math.trunc(Number(picked.inferredStartYear));
@@ -1477,6 +1538,15 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       }
     }
   );
+
+  async function rebuildCoachCareerBases() {
+    const allCoachRows = await db.coaches.where({ dynastyId }).toArray();
+    const baseRows = computeCoachCareerBases({ dynastyId, coachRows: allCoachRows });
+    await db.transaction("rw", db.coachCareerBases, async () => {
+      await db.coachCareerBases.where({ dynastyId }).delete();
+      if (baseRows.length) await db.coachCareerBases.bulkPut(baseRows);
+    });
+  }
 
   if (runMaintenance) {
     try {
@@ -1497,39 +1567,26 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       // Pruning is optional; don't block imports.
     }
 
-    try {
-      const allCoachRows = await db.coaches.where({ dynastyId }).toArray();
-      const baseRows = computeCoachCareerBases({ dynastyId, coachRows: allCoachRows });
-      await db.transaction("rw", db.coachCareerBases, async () => {
-        await db.coachCareerBases.where({ dynastyId }).delete();
-        if (baseRows.length) await db.coachCareerBases.bulkPut(baseRows);
-      });
-    } catch {
-      // Derived; don't block imports.
+    if (!progress) {
+      try {
+        await rebuildCoachCareerBases();
+        await rebuildLatestSnapshotsForDynasty({ dynastyId });
+      } catch {
+        // Legacy CSV imports can rebuild derived records later.
+      }
     }
 
-  try {
-    await ensureCoachQuotesForSeason({
-      dynastyId,
-      coachIds: coaches.map((c) => c.ccid),
-    });
-  } catch {
-    // Coach quotes are optional; don't block imports if the file can't be read.
-  }
+    try {
+      await ensureCoachQuotesForSeason({ dynastyId, coachIds: coaches.map((c) => c.ccid) });
+    } catch {
+      // Coach quotes are optional.
+    }
 
-  // ✅ Silent logo mapping step (no UI required)
-  // If the bundled CSV doesn't exist, it does nothing.
-  try {
-    await upsertTeamLogosFromSeasonTeams({ dynastyId, seasonYear: year });
-  } catch {
-    // stay silent per your preference
-  }
-
-  try {
-    await rebuildLatestSnapshotsForDynasty({ dynastyId });
-  } catch {
-    // If snapshots fail, don't block import.
-  }
+    try {
+      await upsertTeamLogosFromSeasonTeams({ dynastyId, seasonYear: year });
+    } catch {
+      // Team logos are optional.
+    }
   }
 
   return { dynastyId, seasonYear: year, teams: teamSeasons.length, games: games.length };

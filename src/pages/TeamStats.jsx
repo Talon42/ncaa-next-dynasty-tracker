@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { db, getActiveDynastyId } from "../db";
+import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { getConferenceName } from "../conferences";
+import { hasCompletedMatchup } from "../gameResults";
 
 const FALLBACK_TEAM_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -256,7 +257,7 @@ export default function TeamStats() {
       overrideByTgid.get(String(id)) || logoByTgid.get(String(id)) || FALLBACK_TEAM_LOGO;
   }, [overrideByTgid, logoByTgid]);
 
-  // Load active dynasty + available seasons (from teamStats)
+  // Team snapshots are also available for preseason saves with no stats.
   useEffect(() => {
     let alive = true;
 
@@ -272,21 +273,13 @@ export default function TeamStats() {
         return;
       }
 
-      // This is a one-time scan per load; we only need distinct season years.
-      const statsRows = await db.teamStats.where({ dynastyId: id }).toArray();
+      const years = await getImportedSeasonYears(id);
       if (!alive) return;
-
-      const years = Array.from(
-        new Set(statsRows.map((r) => Number(r.seasonYear)).filter((n) => Number.isFinite(n)))
-      ).sort((a, b) => b - a);
 
       setAvailableYears(years);
       setSeasonYear((cur) => {
-        if (cur != null) return cur;
-        const picked = pickSeasonFromList({ availableSeasons: years });
-        if (picked == null) return years[0] ?? null;
-        const pickedNum = Number(picked);
-        return Number.isFinite(pickedNum) ? pickedNum : years[0] ?? null;
+        const picked = pickSeasonFromList({ currentSeason: cur, availableSeasons: years });
+        return picked == null ? null : Number(picked);
       });
       setLoading(false);
     })();
@@ -447,7 +440,7 @@ export default function TeamStats() {
       const hs = g.homeScore;
       const as = g.awayScore;
 
-      if (hs == null || as == null) continue;
+      if (!hasCompletedMatchup(g)) continue;
 
       ptsScoredByTgid.set(ht, (ptsScoredByTgid.get(ht) ?? 0) + Number(hs));
       ptsAllowedByTgid.set(ht, (ptsAllowedByTgid.get(ht) ?? 0) + Number(as));
@@ -682,7 +675,7 @@ export default function TeamStats() {
         <div className="muted">Loading…</div>
       ) : !hasAnyYears ? (
         <div className="muted">
-          No Team Stats imported yet. Import a season with TEAM.csv, SCHD.csv, TSSE.csv, and BOWL.csv.
+          No seasons imported yet. Use Import Dynasty to load your save.
         </div>
 	      ) : mergedRows.length === 0 ? (
 	        <div className="muted">No stats rows found for {seasonYear}.</div>

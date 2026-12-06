@@ -1,6 +1,6 @@
 # NCAA Next Dynasty Tracker
 
-A browser-based tracker for **NCAA Next** dynasties. Create multiple dynasties, import one or more seasons from game-exported CSVs, then explore schedules/results, teams, team stats, postseason, and conference standings.
+A browser-based tracker for **NCAA Next** dynasties. Create multiple dynasties, refresh from your PCSX2 dynasty save, then explore schedules/results, teams, team stats, postseason, and conference standings.
 
 All dynasty data is stored **locally** (IndexedDB via Dexie). There is no backend and no account system.
 
@@ -9,27 +9,25 @@ All dynasty data is stored **locally** (IndexedDB via Dexie). There is no backen
 - Requirements
 - Core concepts
 - Creating a dynasty
-- Uploading a season (CSV import)
+- Importing from PCSX2
 - Loading/switching dynasties
 - Navigating the UI
-- CSV requirements (important)
 - Logos (optional)
 - Pitfalls & troubleshooting
 - Development / deployment notes
 
 ## Quick start
 ### Web App (GitHub Pages)
-1. Open the app in a modern browser.
+1. Open the app in Chrome or Edge.
 2. Click **+ New Dynasty**, give it a name, and set a **Starting Year**.
-3. When prompted (or from the sidebar), click **+ Upload New Season**.
-4. Choose a **Season Year** and select the required CSVs (see CSV requirements below).
-5. After import completes, use the left sidebar to navigate.
+3. Click **Select Dynasty Folder** and choose the individual save folder inside your PCSX2 folder memory card.
+4. Save in PCSX2, then click **Import Dynasty**. Return to the same button each time you want to refresh the tracker.
 
 ### Desktop App (portable offline Windows app)
 1. Download the latest Desktop App zip release and extract it to a folder (USB is fine).
 2. Run `Dynasty Tracker.exe`.
 3. Click **+ New Dynasty** (or **Load Backup** if you already have data).
-4. Click **+ Upload New Season** and import your season CSVs.
+4. Open **Import Dynasty**, select the individual dynasty save folder, then click **Import Dynasty**.
 5. Your data is stored in a `data/` folder next to the `.exe` and persists across restarts and upgrades.
 
 ## Requirements
@@ -82,7 +80,7 @@ A dynasty is a separate "save slot" inside the app. Each dynasty has its own:
 - Resolved team logos (and future per-team overrides)
 
 ### Season
-Each import is stored under a specific season year (e.g., 2026). You can import multiple seasons per dynasty, and you can overwrite a season year (with confirmation).
+The tracker adds the season index in your save to the starting year you chose. For example, a dynasty starting in 2005 stays in 2005 through Year 1 and advances to 2006 at Year 2 preseason. Refreshing a season updates its records while keeping earlier seasons available.
 
 ### Where your data lives
 Data is stored in IndexedDB under the database name:
@@ -103,57 +101,22 @@ Data is stored in `data/` next to the executable. Deleting `data/` deletes your 
 3. Click **Create Dynasty**.
 
 Notes:
-- If this is your **first** dynasty, the app immediately prompts you to upload your first season.
-- For additional dynasties, the app creates it and then loads it as the active dynasty.
+- The app loads the new dynasty and opens **Import Dynasty** so you can connect its folder.
 - If you already have data, use **Import / Export** to load a backup. On first launch (no dynasties), the Create New Dynasty modal also includes a **Load Backup** button.
 
 ### Desktop App
 Same flow as the Web App. If you are migrating from the Web App, use **Import / Export** to import your backup file into the Desktop App.
 
-## Uploading a season (CSV import)
+## Importing from PCSX2
 
-### Web App (from the UI)
-1. Select the dynasty you want to import into (it must be **Active**).
-2. In the left sidebar under **Dynasties**, click **+ Upload New Season**.
-3. Set **Season Year** (defaults to the dynasty's current-year suggestion).
-4. Choose one import method:
-   - **Choose Files**: pick the required CSV files directly, or
-   - **Choose Folder** (single season): pick a folder containing the season CSVs
-5. Click **Import Season**.
-6. When the status reads something like `Imported 2026: 134 teams, 900 games`, the app returns you to the main views.
+1. In PCSX2, use a **folder memory card** and save in-game.
+2. In the tracker, open **Import Dynasty** for the active dynasty and click **Select Dynasty Folder**. Choose the folder containing that slot's single extensionless save file, such as `Memory Card.ps2/BASLUS-21214DDyn1`.
+3. Click **Import Dynasty**. The app shows the detected season and week plus the time of the last successful import. Each dynasty remembers its own folder on this device.
+4. Import your final postseason save before advancing to offseason or recruiting. Imports resume at the next preseason.
 
-### Desktop App (from the UI)
-Same flow as the Web App. The Desktop App is offline, so you must import from local files/folders.
+A new tracker dynasty starts with a save from in-game Year 1. For a dynasty with legacy imports, keep the existing archive and connect a save from the following season. Portable backups carry the archive and import history. After restoring a backup, select the dynasty folder again.
 
-### Getting the required CSVs (recommended)
-The easiest way to export the required CSVs is with Antdroid's NCAA DB Editor:
-- https://github.com/antdroidx/NCAA-DB-Editor
-
-Important dynasty timing:
-- Do **not** advance your dynasty past the National Championship game before exporting.
-- At the National Championship point, **close PCSX2 completely**, load the dynasty file in the DB Editor, and export the CSVs.
-- After exporting, you can resume your dynasty in PCSX2 normally.
-
-Export options in the DB Editor:
-- **Export All**: exports a full set of CSVs (safe fallback if you're missing a required file).
-- **Export to Dynasty Tracker**: exports only the Dynasty Tracker CSVs, but it may lag behind if new required files are added. If an import fails due to a missing CSV type, use **Export All** instead.
-
-Folder organization tip:
-- Keep each season's exported CSVs in its own folder named by season year (e.g., `2030/`) as a backup.
-- The DB Editor will do this season-folder layout automatically when using **Export to Dynasty Tracker**.
-
-### Bulk seasons (folder import)
-In the Import Season modal, switch to **Bulk Seasons** to select a parent folder that contains year folders (e.g., `2025/`, `2026/`). The app will detect seasons from folder paths and import them in order.
-
-### Overwriting an existing season year
-If you import a year that already exists in the active dynasty:
-- The import button becomes **Overwrite Season**
-- You will see an overwrite warning
-- You must confirm overwrite in a modal
-
-Important:
-- Overwrite **deletes and replaces** all stored records for that dynasty + season year (TEAM/SCHD/TSSE/BOWL-derived records).
-- This cannot be undone inside the app.
+If PCSX2 locks the file, save in-game, close PCSX2, and retry. A build with shared-read support can keep running while you import. Wait for any in-game save to finish before clicking **Import Dynasty**.
 
 ## Loading / switching dynasties
 In the left sidebar under **Dynasties**:
@@ -198,8 +161,7 @@ What you will see:
 - Home and away teams (with logos when available)
 - Result (score) when available from `SCHD.csv`
 
-If it says "No seasons uploaded":
-- Upload a season for the active dynasty using **+ Upload New Season**.
+If the dynasty is empty, use **Import Dynasty** to load its first save.
 
 ### Teams
 What you can do:
@@ -268,30 +230,6 @@ Standings include:
 - Conference record (W-L[-T])
 - Points For / Points Against / Point Differential
 
-## CSV requirements (important)
-
-The import step detects file types **by filename**. Make sure your files are named exactly like this (case-insensitive is fine):
-- `TEAM.csv`
-- `SCHD.csv`
-  - `TSSE.csv`
-  - `BOWL.csv`
-  - `COCH.csv`
-  - `PRLU.csv`
-  - `PLAY.csv`
-  - `PSOF.csv`
-  - `PSDE.csv`
-  - `PSKI.csv`
-  - `PSKP.csv`
-  - `AAPL.csv`
-  - `OSPA.csv`
-
-The importer reads the last 4 alphanumeric characters before `.csv` as the type code, so names like `my-export-TEAM.csv` also work as long as they still end in `TEAM.csv`.
-
-### Data consistency rules (common causes of "missing" data)
-- `TGID` values should match across `TEAM.csv`, `SCHD.csv`, and `TSSE.csv`.
-- Bowl mapping relies on (`seasonYear`, `SEWN`, `SGNM`) matching between `SCHD.csv` and `BOWL.csv`.
-- CSVs must include a header row and not be empty.
-
 ## Logos (optional but recommended)
 The app supports:
 - Team logos (mapped automatically after import)
@@ -330,21 +268,11 @@ Notes:
 - It can take a while on large dynasties, and it may fail if another app window is open (close other tabs/windows first).
 - If you want extra safety, export a backup first via **Import / Export**.
 
-### Import fails with "Missing required CSV(s)"
-- You did not select all four required files.
-- One or more filenames do not end with `TEAM.csv`, `SCHD.csv`, `TSSE.csv`, `BOWL.csv`.
+### Folder import fails
 
-### Import fails with "missing required columns"
-- Your export does not match the required headers listed above.
-- Headers are case-sensitive for the required list (e.g., it expects `TGID`, not `tgid`).
-
-### "No teams found" / "No stats found" after import
-- Ensure the import finished successfully (check the status message).
-- Verify that your CSVs are not empty and have correct headers.
-- Verify IDs are consistent across files (`TGID` matches).
-
-### Overwrite surprises
-Overwrite is intentionally destructive (season-year scoped). If you want to compare two versions of the same year, import one of them under a different season year.
+- Check that the selected folder contains a single extensionless dynasty save. Select the folder again if it moved or the browser lost access.
+- If the file is locked or changed during the read, let PCSX2 finish saving, then retry with the emulator closed.
+- If the tracker reports an older save, select a snapshot from the current season and week or later.
 
 ## Privacy
 - No accounts.

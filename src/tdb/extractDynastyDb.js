@@ -29,21 +29,19 @@ export function extractDb08ChunksFromDynastySave(saveBytes) {
   if (db1Offset + 0x0c > saveBytes.length) throw new Error("Truncated DB08 header");
 
   const db1Length = readU32LE(saveBytes, db1Offset + 8);
-  if (!db1Length) throw new Error("DB08 length is zero");
-
   const db1End = db1Offset + db1Length;
+  if (db1Length < 0x18 || db1End > saveBytes.length) throw new Error("Truncated or invalid dynasty database");
   // Use views to avoid copying the DB chunks (they can be large).
-  const db1Bytes =
-    db1End <= saveBytes.length ? saveBytes.subarray(db1Offset, db1End) : saveBytes.subarray(db1Offset);
+  const db1Bytes = saveBytes.subarray(db1Offset, db1End);
 
   // Optional DB2 immediately follows DB1 in some saves.
   let db2Bytes = null;
   const db2Offset = db1End;
   if (db2Offset + 4 <= saveBytes.length && isDb08At(saveBytes, db2Offset)) {
     const db2Length = readU32LE(saveBytes, db2Offset + 8);
-    const db2End = db2Offset + (db2Length || 0);
-    db2Bytes =
-      db2Length && db2End <= saveBytes.length ? saveBytes.subarray(db2Offset, db2End) : saveBytes.subarray(db2Offset);
+    const db2End = db2Offset + db2Length;
+    if (db2Length < 0x18 || db2End > saveBytes.length) throw new Error("Truncated or invalid offseason database");
+    db2Bytes = saveBytes.subarray(db2Offset, db2End);
   }
 
   return {

@@ -1168,7 +1168,7 @@ useEffect(() => {
       {!seasonsLoaded || loadingRows ? (
         <p className="kicker">Loading...</p>
       ) : !hasSeasons ? (
-        <p className="kicker">No seasons uploaded yet for this dynasty.</p>
+        <p className="kicker">No seasons imported yet for this dynasty.</p>
       ) : tab === "bracket" ? (
         seasonYear === "All" ? (
           <p className="kicker">Select a season to view the CFP bracket.</p>

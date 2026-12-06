@@ -833,7 +833,7 @@ export default function TeamRosters() {
       {loading || !initLoaded || (dynastyId && seasonYear != null && !seasonLoaded) ? (
         <div className="muted">Loading...</div>
       ) : !hasAnyYears ? (
-        <div className="muted">No roster data imported yet. Import a season with PLAY.csv.</div>
+        <div className="muted">No roster data imported yet. Use Import Dynasty to load your save.</div>
       ) : filteredRows.length === 0 ? (
         <div className="muted">No players found for {seasonYear}.</div>
       ) : (
