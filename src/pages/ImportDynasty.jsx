@@ -63,7 +63,7 @@ export default function ImportDynasty({ dynasty, onClose, onImported }) {
         files: files?.map(({ name, type, text }) => new File([text], name, { type })),
         options: { dynastyProgress: { ...progress, deferred } },
       });
-      setStatus("Imported " + result.seasonYear + ", " + (progress.week === 0 ? "preseason" : "week " + progress.week) + ".");
+      setStatus("Refreshing the tracker...");
       await onImported(result);
     } catch (err) {
       setStatus("");
@@ -96,7 +96,12 @@ export default function ImportDynasty({ dynasty, onClose, onImported }) {
         <p className="kicker backupError">Folder access requires the desktop app or a supported browser such as Chrome or Edge on HTTPS or localhost.</p>
       )}
       {error && <p className="kicker backupError" role="alert">{error}</p>}
-      {status && <p className="kicker" role="status">{status}</p>}
+      {status && (
+        <div role="status">
+          <div className="loadingSpinner" aria-hidden="true" />
+          <p className="kicker">{status}</p>
+        </div>
+      )}
       <div className="importActions">
         {onClose && <button onClick={onClose} disabled={busy}>Close</button>}
         <button onClick={chooseFolder} disabled={!supported || loading || busy}>Select Dynasty Folder</button>

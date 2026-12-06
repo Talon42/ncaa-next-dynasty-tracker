@@ -514,6 +514,7 @@ export default function App() {
     await refresh();
     navigate({ pathname: "/", search: `?season=${seasonYear}` });
     setImportRevision((revision) => revision + 1);
+    setShowDynastyImport(false);
   }
 
   const navItems = useMemo(
