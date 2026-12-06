@@ -9,6 +9,7 @@ import TeamsIndex from "./pages/TeamsIndex";
 import TeamStats from "./pages/TeamStats";
 import PlayerStats from "./pages/PlayerStats";
 import TeamRosters from "./pages/TeamRosters";
+import Recruiting from "./pages/Recruiting";
 import Player from "./pages/Player";
 import Postseason from "./pages/Postseason";
 import BowlResults from "./pages/BowlResults";
@@ -136,6 +137,7 @@ export default function App() {
     location.pathname === "/team-stats" ||
     location.pathname === "/player-stats" ||
     location.pathname === "/team-rosters" ||
+    location.pathname === "/recruiting" ||
     location.pathname === "/coaches" ||
     location.pathname.startsWith("/coach/");
   const isSchedulePage = location.pathname === "/";
@@ -681,6 +683,7 @@ export default function App() {
         { key: "team-stats", label: "Team Stats", title: "Team Stats", path: "/team-stats" },
         { key: "player-stats", label: "Player Stats", title: "Player Stats", path: "/player-stats" },
         { key: "team-rosters", label: "Team Rosters", title: "Team Rosters", path: "/team-rosters" },
+        { key: "recruiting", label: "In-Season Recruiting", title: "In-Season Recruiting", path: "/recruiting" },
         { key: "teams", label: "Teams", title: "Teams", path: "/teams" },
       ],
     []
@@ -1009,6 +1012,7 @@ export default function App() {
                   location.pathname === "/player-stats" ||
                   location.pathname === "/team-stats" ||
                   location.pathname === "/team-rosters" ||
+                  location.pathname === "/recruiting" ||
                   location.pathname === "/teams" ||
                   location.pathname === "/coaches" ||
                   location.pathname.startsWith("/coach/") ||
@@ -1038,6 +1042,7 @@ export default function App() {
                 <Route path="/team-stats" element={<TeamStats />} />
                 <Route path="/player-stats" element={<PlayerStats />} />
                 <Route path="/team-rosters" element={<TeamRosters />} />
+                <Route path="/recruiting" element={<Recruiting key={activeId} dynastyId={activeId} currentYear={activeDynasty?.currentYear} />} />
                 <Route path="/player/:playerUid" element={<Player />} />
                 <Route path="/coaches" element={<Coaches />} />
                 <Route path="/coaches-poll" element={<CoachesPollRankings />} />

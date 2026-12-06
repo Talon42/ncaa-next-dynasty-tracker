@@ -7,6 +7,7 @@ const ACTIVE_KEY = "activeDynastyId";
 const DYNASTY_TABLES = [
   "teams",
   "teamSeasons",
+  "recruits",
   "games",
   "teamStats",
   "teamLogos",

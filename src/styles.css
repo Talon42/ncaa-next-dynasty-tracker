@@ -2106,6 +2106,75 @@ table tr:first-child th {
   z-index: 9999;
 }
 
+.recruitingPage .playerStatsFilters {
+  margin-bottom: 12px;
+}
+
+.recruitingPage .statsTableWrap {
+  overflow-x: auto;
+}
+
+.recruitingTable {
+  table-layout: auto;
+}
+
+.recruitingTable th:first-child,
+.recruitingTable td:first-child {
+  width: auto;
+  min-width: 140px;
+}
+
+.recruitingTable .recruitName {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.recruitingTable .recruitName:hover,
+.recruitingTable .recruitName:focus-visible {
+  text-decoration: underline;
+}
+
+.recruitStars {
+  color: #f4c75c;
+  white-space: nowrap;
+}
+
+.recruitPagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.recruitProfile {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  margin: auto;
+  color: inherit;
+}
+
+.recruitProfile::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.recruitProfile header {
+  text-align: center;
+}
+
+.recruitProfile header h2 {
+  margin: 0 0 8px;
+}
+
+.recruitProfile header .recruitStars {
+  font-size: 1.45em;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

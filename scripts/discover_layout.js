@@ -2,6 +2,7 @@
 import { readTableLayout } from "../src/tdb/decodeWithLayout.js";
 import { extractDb08ChunksFromDynastySave } from "../src/tdb/extractDynastyDb.js";
 import { parseDb08TableDirectory, sliceDb08TableBytes } from "../src/tdb/db08.js";
+import { RECRUIT_FIELDS } from "../src/recruiting.js";
 
 const dynastyFile = process.env.DYNASTY_FILE || process.argv[2];
 if (!dynastyFile) {
@@ -14,6 +15,7 @@ const { byName } = parseDb08TableDirectory(db1Bytes);
 const tables = {
   SEAI: ["SEYR", "SEWN", "SERW", "SEOW"],
   MOIN: ["MTYP", "MCSA"],
+  MRCT: RECRUIT_FIELDS,
 };
 const dataTables = ["TEAM", "SCHD", "TSSE", "BOWL", "COCH", "PRLU", "PLAY", "PSOF", "PSDE", "PSKI", "PSKP", "PSOL", "AAPL", "OSPA"];
 for (const name of [...Object.keys(tables), ...dataTables]) {

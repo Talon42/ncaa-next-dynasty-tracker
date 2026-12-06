@@ -38,6 +38,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   const files = [];
   for (const tableName of Object.keys(layout.tables)) {
     if (tableName === "SEAI" || tableName === "MOIN") continue;
+    if (tableName === "MRCT" && !byName.has(tableName)) continue;
     const rows = decode(tableName);
     const fields = layout.tables[tableName].map((Name) => ({ Name }));
     const extraColumns = tableName === "PLAY" ? ["FirstName", "LastName"] : [];

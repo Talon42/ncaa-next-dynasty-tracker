@@ -680,6 +680,10 @@ db.version(21)
     );
   });
 
+db.version(22).stores({
+  recruits: "[dynastyId+seasonYear+prid],[dynastyId+seasonYear],dynastyId",
+});
+
 const ACTIVE_KEY = "activeDynastyId";
 
 export async function listDynasties() {
@@ -744,6 +748,7 @@ export async function deleteDynasty(id) {
     db.settings.delete(dynastySourceKey(id)),
     db.teams.where("dynastyId").equals(id).delete(),
     db.teamSeasons.where("dynastyId").equals(id).delete(),
+    db.recruits.where("dynastyId").equals(id).delete(),
     db.games.where("dynastyId").equals(id).delete(),
     db.teamStats.where("dynastyId").equals(id).delete(),
     db.teamLogos.where("dynastyId").equals(id).delete(),

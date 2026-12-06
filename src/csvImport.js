@@ -9,6 +9,7 @@ import { getDynastyImportPlan } from "./dynastyProgress";
 import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonGameResult, isSeniorBowlPlayerId, isSeniorBowlTeam, withBowlMetadata } from "./gameResults";
 import { buildSeasonBowlNameMap } from "./postseasonMeta";
 import { calcTeamIdFromPgid } from "./playerRosterIds";
+import { loadRecruitNames, readRecruitInterest, RECRUIT_FIELDS } from "./recruiting";
 
 const OSPA_AWARDS = new Map([
   [0, "Heisman Memorial Trophy"],
@@ -1093,6 +1094,39 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   const bowlRows = [];
   const cochRowsRaw = [];
   const prluRowsRaw = [];
+  const recruits = [];
+
+  if (byType.MRCT) {
+    const names = await loadRecruitNames();
+    const prospectIds = new Set();
+    await parseCsvFileStream(byType.MRCT, {
+      label: "MRCT",
+      requiredColumns: RECRUIT_FIELDS,
+      allowEmpty: true,
+      onRow: (row) => {
+        const number = (field) => toNumberOrNull(getRowValue(row, field));
+        const prid = number("PRID");
+        if (!Number.isInteger(prid) || prid < 0 || prospectIds.has(prid)) {
+          throw new Error("MRCT contains an invalid or duplicate recruit ID.");
+        }
+        prospectIds.add(prid);
+        recruits.push({
+          dynastyId,
+          seasonYear: year,
+          prid,
+          firstName: names[number("FSPN")]?.[0] || "",
+          lastName: names[number("LSPN")]?.[1] || "",
+          position: number("PPOS"),
+          hometownId: number("RCHD"),
+          stateId: number("STID"),
+          overall: number("POVR"),
+          stage: number("MSTG"),
+          committed: number("RCCM") === 1,
+          interestedTeams: readRecruitInterest(number),
+        });
+      },
+    });
+  }
 
   await parseCsvFileStream(byType.TEAM, {
     label: "TEAM",
@@ -1542,6 +1576,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   await db.transaction(
     "rw",
     db.teamSeasons,
+    db.recruits,
     db.games,
     db.teams,
     db.teamStats,
@@ -1566,6 +1601,10 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
       // Replace the reviewed season. Retained history below is merged into previous snapshots.
       await db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+      if (byType.MRCT) {
+        await db.recruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+        await db.recruits.bulkPut(recruits);
+      }
       await db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
       await db.teamStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
       await db.bowlGames.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();

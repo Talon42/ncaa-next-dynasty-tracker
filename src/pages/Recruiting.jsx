@@ -1,0 +1,191 @@
+import { useEffect, useRef, useState } from "react";
+import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviationService";
+import { db, getImportedSeasonYears } from "../db";
+import { loadHometownLookup } from "../hometownService";
+import { positionLabel } from "../playerStatsUtils";
+import { recruitStageLabel, recruitStars } from "../recruiting";
+import { pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
+
+const PAGE_SIZE = 50;
+
+function Stars({ count }) {
+  return count == null ? "—" : (
+    <span className="recruitStars" aria-label={`${count} out of 5 stars`} role="img">
+      {"★".repeat(count)}
+    </span>
+  );
+}
+
+function RecruitProfile({ recruit, onClose }) {
+  const dialog = useRef(null);
+
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  function dismiss() {
+    dialog.current.close();
+    onClose();
+  }
+
+  return (
+    <dialog className="card recruitProfile" ref={dialog} aria-labelledby="recruit-profile-name"
+      onCancel={(event) => { event.preventDefault(); dismiss(); }}>
+      <header>
+        <h2 id="recruit-profile-name">{recruit.name}</h2>
+        <p className="kicker">{[recruit.positionName, recruit.city, recruit.state].filter(Boolean).join(" · ")}</p>
+        <Stars count={recruit.stars} />
+        <p>{recruit.committed ? recruit.commitment : `${recruit.stageName} · ${recruit.commitment}`}</p>
+      </header>
+      <h3>Interested Teams</h3>
+      {recruit.schools.length === 0 ? <p className="muted">No teams listed.</p> : (
+        <table className="table">
+          <thead><tr><th scope="col">Team</th><th scope="col">Interest Score</th></tr></thead>
+          <tbody>
+            {recruit.schools.map(({ tgid, name, score }, index) => (
+              <tr key={`${tgid}-${index}`}><td>{name}</td><td>{score ?? "—"}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div className="importActions"><button type="button" onClick={dismiss}>Close</button></div>
+    </dialog>
+  );
+}
+
+export default function Recruiting({ dynastyId, currentYear }) {
+  const [years, setYears] = useState([]);
+  const [season, setSeason] = useState(null);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState(null);
+
+  useEffect(() => {
+    if (!dynastyId) return;
+    let active = true;
+    getImportedSeasonYears(dynastyId).then((availableSeasons) => {
+      if (!active) return;
+      setYears(availableSeasons);
+      setSeason(pickSeasonFromList({ availableSeasons, fallbackSeason: currentYear }));
+      if (!availableSeasons.length) setData({ rows: [] });
+    }).catch(() => {
+      if (active) setError("Could not load recruiting seasons.");
+    });
+    return () => { active = false; };
+  }, [dynastyId, currentYear]);
+
+  useEffect(() => {
+    if (!dynastyId || !season) return;
+    let active = true;
+    const seasonKey = [dynastyId, Number(season)];
+    Promise.all([
+      db.recruits.where("[dynastyId+seasonYear]").equals(seasonKey).toArray(),
+      db.teamSeasons.where("[dynastyId+seasonYear]").equals(seasonKey).toArray(),
+      loadHometownLookup(),
+      loadTeamAbbreviationIndex(),
+    ]).then(([recruits, teams, hometowns, abbreviations]) => {
+      if (!active) return;
+      const teamById = new Map(teams.map((team) => [team.tgid, {
+        name: team.tdna || team.tmna,
+        abbreviation: matchTeamAbbreviation(team.tdna, abbreviations) || team.tmab || team.tdna,
+      }]));
+      const rows = recruits.map((recruit) => {
+        const schools = recruit.interestedTeams.map(({ tgid, score }) => {
+          const team = teamById.get(tgid);
+          return { tgid, score, name: team?.name || `Team ${tgid}`, abbreviation: team?.abbreviation || tgid };
+        });
+        return {
+          ...recruit,
+          name: [recruit.firstName, recruit.lastName].filter(Boolean).join(" ") || `Recruit #${recruit.prid}`,
+          positionName: recruit.position == null ? "" : positionLabel(recruit.position),
+          city: hometowns.cityByIndex.get(recruit.hometownId),
+          state: hometowns.stateById.get(recruit.stateId),
+          stars: recruitStars(recruit.overall),
+          stageName: recruitStageLabel(recruit),
+          commitment: recruit.committed ? `Committed${schools[0] ? ` to ${schools[0].name}` : ""}` : "Uncommitted",
+          schools,
+        };
+      });
+      rows.sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0) || a.name.localeCompare(b.name) || a.prid - b.prid);
+      setData({ rows });
+    }).catch(() => {
+      if (active) setError("Could not load recruits for this season.");
+    });
+    return () => { active = false; };
+  }, [dynastyId, season]);
+
+  const term = search.trim().toLowerCase();
+  const rows = data?.rows ?? [];
+  const filtered = term ? rows.filter((row) => (
+    [row.name, row.positionName, row.city, row.state].some((value) => value?.toLowerCase().includes(term))
+  )) : rows;
+  const start = page * PAGE_SIZE;
+  const displayed = filtered.slice(start, start + PAGE_SIZE);
+
+  return (
+    <div className="recruitingPage">
+      <h2>In-Season Recruiting</h2>
+      {years.length > 0 && (
+        <div className="playerStatsFilters flexRowWrap">
+          <select aria-label="Season" value={season ?? ""} onChange={(event) => {
+            const year = event.target.value;
+            writeSeasonFilter(year);
+            setData(null);
+            setError("");
+            setSeason(year);
+            setPage(0);
+          }}>
+            {years.map((year) => <option key={year} value={year}>{year}</option>)}
+          </select>
+          <input type="search" aria-label="Find recruits" placeholder="Find recruits" value={search}
+            onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
+        </div>
+      )}
+      {error ? <p role="alert">{error}</p> : !dynastyId || (data && !rows.length) ? (
+        <p className="muted">No recruits imported for this season. Use Refresh Dynasty to load an in-season save.</p>
+      ) : !data ? <p className="muted" role="status">Loading recruits…</p> : !filtered.length ? (
+        <p className="muted">No recruits match your search.</p>
+      ) : (
+        <>
+          <div className="tableWrap statsTableWrap">
+            <table className="table statsTable playerStatsTable teamRostersTable recruitingTable">
+              <thead><tr>
+                {["Name", "Pos", "Hometown", "State", "Caliber", "Interested Teams", "Stage", "Commitment"].map((label) => (
+                  <th key={label} scope="col" className={label === "Name" ? "playerStatsNameCol" : undefined}>{label}</th>
+                ))}
+              </tr></thead>
+              <tbody>
+                {displayed.map((recruit) => (
+                  <tr key={recruit.prid}>
+                    <td data-label="Name" className="playerStatsNameCol">
+                      <button type="button" className="tableLink recruitName" onClick={() => setSelected(recruit)}>
+                        {recruit.name}
+                      </button>
+                    </td>
+                    <td data-label="Pos">{recruit.positionName || "—"}</td>
+                    <td data-label="Hometown">{recruit.city || "—"}</td>
+                    <td data-label="State">{recruit.state || "—"}</td>
+                    <td data-label="Caliber"><Stars count={recruit.stars} /></td>
+                    <td data-label="Interested Teams">{recruit.schools.slice(0, 3).map((team) => team.abbreviation).join(", ") || "—"}</td>
+                    <td data-label="Stage">{recruit.stageName}</td>
+                    <td data-label="Commitment">{recruit.commitment}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="recruitPagination">
+            <span className="kicker" role="status">{start + 1}–{start + displayed.length} of {filtered.length} recruits</span>
+            <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+            <button type="button" disabled={start + PAGE_SIZE >= filtered.length} onClick={() => setPage(page + 1)}>Next</button>
+          </div>
+        </>
+      )}
+      {selected && <RecruitProfile recruit={selected} onClose={() => setSelected(null)} />}
+    </div>
+  );
+}
