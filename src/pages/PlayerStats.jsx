@@ -757,7 +757,7 @@ export default function PlayerStats() {
   const headerScope = useMemo(() => {
     if (teamFilter !== "All") return teamNameByTgid.get(teamFilter) || `TGID ${teamFilter}`;
     if (confFilter !== "All") return confFilter;
-    return "All Conferences";
+    return "NCAA";
   }, [teamFilter, confFilter, teamNameByTgid]);
   const tabLabel = tab === "Returns" ? "Returning" : tab;
   const headerStatLabel =
