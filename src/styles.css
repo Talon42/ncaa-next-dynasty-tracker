@@ -2223,8 +2223,8 @@ table tr:first-child th {
 
 .recruitProfile .recruitCommittedTeamLogo {
   display: block;
-  width: 48px;
-  height: 48px;
+  width: 96px;
+  height: 96px;
   margin: 10px auto 6px;
 }
 
