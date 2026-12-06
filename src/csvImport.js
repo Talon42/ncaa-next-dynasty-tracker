@@ -1057,6 +1057,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
   const teams = [];
   const prospects = [];
   const recruitingById = new Map();
+  const inSeasonIds = new Set();
   const transferTeamById = new Map();
 
   async function readTable(name, fields, onRow) {
@@ -1064,7 +1065,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
     await parseCsvFileStream(byType[name], {
       label: name,
       requiredColumns: fields,
-      allowEmpty: name === "TRAN",
+      allowEmpty: name === "TRAN" || name === "RCWK",
       onRow: (row) => onRow(
         (field) => String(getRowValue(row, field) ?? "").trim(),
         (field) => toNumberOrNull(getRowValue(row, field)),
@@ -1085,6 +1086,10 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
       committedTeamId: recruitingTeamId(number("PTCM")),
       interestedTeams: readRecruitInterest(number, { offseason: true }),
     });
+  });
+  await readTable("RCWK", OFFSEASON_RECRUIT_TABLES.RCWK, (_, number) => {
+    // Week zero records are commitments carried forward from the in-season board.
+    if (number("RCWK") === 0) inSeasonIds.add(number("PRID"));
   });
   if (byType.TRAN) {
     await readTable("TRAN", TRANSFER_FIELDS, (_, number) => {
@@ -1115,6 +1120,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
       hometownId: number("RCHD"),
       stateId: number("STID"),
       stars: stars >= 1 && stars <= 5 ? stars : null,
+      inSeason: !transfer && inSeasonIds.has(prid),
       transfer,
       transferFrom: transfer ? transferTeamById.get(prid) ?? null : null,
       committed: recruiting.committedTeamId != null,
@@ -1123,7 +1129,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
   });
   if (prospectIds.size !== recruitingById.size) throw new Error("RCPT and RCPR have mismatched recruit IDs.");
 
-  await db.transaction("rw", db.recruits, db.dynasties, async () => {
+  await db.transaction("rw", db.offseasonRecruits, db.dynasties, async () => {
     const current = await db.dynasties.get(dynastyId);
     if (!current || current.startYear !== dynasty.startYear || current.archiveRevision !== dynasty.archiveRevision) {
       throw new Error("The dynasty changed during import. Click Refresh Dynasty again.");
@@ -1132,8 +1138,8 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
     if (offseasonRecruiting[year]?.week > week) {
       throw new Error("This save is from an earlier offseason recruiting week than the tracker has archived.");
     }
-    await db.recruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
-    await db.recruits.bulkPut(prospects);
+    await db.offseasonRecruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+    await db.offseasonRecruits.bulkPut(prospects);
     offseasonRecruiting[year] = { week, teams };
     await db.dynasties.update(dynastyId, { offseasonRecruiting });
   });
@@ -1699,7 +1705,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
       // Replace the reviewed season. Retained history below is merged into previous snapshots.
       await db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
-      if (byType.MRCT && !d.offseasonRecruiting?.[year]) {
+      if (byType.MRCT) {
         await db.recruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
         await db.recruits.bulkPut(recruits);
       }

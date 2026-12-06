@@ -13,6 +13,7 @@ export const OFFSEASON_RECRUIT_TABLES = {
   RCPT: ["PRID", "PFNA", "PLNA", "PPOS", "RATH", "PHGT", "PWGT", "PTEN", "RCHD", "STID", "RCCB"],
   RCPR: ["PRID", "PTCM", ...interestSlots.flatMap((slot) => [`PT${slot}`, `PS${slot}`])],
   RCYR: ["SEYR", "SEWN"],
+  RCWK: ["PRID", "RCWK"],
 };
 export const TRANSFER_FIELDS = ["PGID", "PTID"];
 

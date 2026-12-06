@@ -14,13 +14,17 @@ export function readTableLayout(tableBytes) {
   const fieldCount = view.getUint8(0x1c);
   const recordDataOffset = TABLE_HEADER_SIZE + FIELD_DESCRIPTOR_SIZE * fieldCount;
   const storedRecordBytes = tableBytes.length - recordDataOffset;
+  const fullRecordBytes = recordSizeBytes * capacity;
   const compactEmpty = recordCount === 0 && storedRecordBytes === 0;
+  // The offseason prospect table can append a 16-byte index after its records.
+  const indexed = view.getUint8(0x1d) === 1 && storedRecordBytes === fullRecordBytes + 16
+    && readAscii4(tableBytes, recordDataOffset + fullRecordBytes) === "ITDX";
   if (
     !recordSizeBytes ||
     !fieldCount ||
     recordCount > capacity ||
     recordDataOffset > tableBytes.length ||
-    (!compactEmpty && storedRecordBytes !== recordSizeBytes * capacity)
+    (!compactEmpty && !indexed && storedRecordBytes !== fullRecordBytes)
   ) {
     throw new Error("Invalid or truncated table data");
   }

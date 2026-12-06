@@ -684,6 +684,10 @@ db.version(22).stores({
   recruits: "[dynastyId+seasonYear+prid],[dynastyId+seasonYear],dynastyId",
 });
 
+db.version(23).stores({
+  offseasonRecruits: "[dynastyId+seasonYear+prid],[dynastyId+seasonYear],dynastyId",
+});
+
 const ACTIVE_KEY = "activeDynastyId";
 
 export async function listDynasties() {
@@ -749,6 +753,7 @@ export async function deleteDynasty(id) {
     db.teams.where("dynastyId").equals(id).delete(),
     db.teamSeasons.where("dynastyId").equals(id).delete(),
     db.recruits.where("dynastyId").equals(id).delete(),
+    db.offseasonRecruits.where("dynastyId").equals(id).delete(),
     db.games.where("dynastyId").equals(id).delete(),
     db.teamStats.where("dynastyId").equals(id).delete(),
     db.teamLogos.where("dynastyId").equals(id).delete(),

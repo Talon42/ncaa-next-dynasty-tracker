@@ -44,6 +44,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
         toCsv("TEAM", decode("TEAM"), layout.tables.TEAM),
         toCsv("RCPT", prospects, layout.offseasonTables.RCPT),
         toCsv("RCPR", decodeOffseason("RCPR"), layout.offseasonTables.RCPR),
+        toCsv("RCWK", decodeOffseason("RCWK"), layout.offseasonTables.RCWK),
       ];
       if (byName.has("TRAN")) files.push(toCsv("TRAN", decode("TRAN"), layout.tables.TRAN));
       return { progress: { ...progress, recruitingWeek: offseasonYear.SEWN }, files };

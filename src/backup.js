@@ -8,6 +8,7 @@ const DYNASTY_TABLES = [
   "teams",
   "teamSeasons",
   "recruits",
+  "offseasonRecruits",
   "games",
   "teamStats",
   "teamLogos",

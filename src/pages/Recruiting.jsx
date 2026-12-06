@@ -84,7 +84,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [prospectType, setProspectType] = useState("all");
+  const [boardFilter, setBoardFilter] = useState("all");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState(null);
   const offseason = offseasonRecruiting?.[season];
@@ -98,7 +98,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
         .sort((a, b) => b - a);
       setYears(availableSeasons);
       setSeason(pickSeasonFromList({ availableSeasons, fallbackSeason: currentYear }));
-      if (!availableSeasons.length) setData({ rows: [] });
+      if (!availableSeasons.length) setData({ inSeasonRows: [], offseasonRows: [] });
     }).catch(() => {
       if (active) setError("Could not load recruiting seasons.");
     });
@@ -111,20 +111,21 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
     const seasonKey = [dynastyId, Number(season)];
     Promise.all([
       db.recruits.where("[dynastyId+seasonYear]").equals(seasonKey).toArray(),
+      offseason ? db.offseasonRecruits.where("[dynastyId+seasonYear]").equals(seasonKey).toArray() : [],
       db.teamSeasons.where("[dynastyId+seasonYear]").equals(seasonKey).toArray(),
       loadHometownLookup(),
       loadTeamAbbreviationIndex(),
-    ]).then(([recruits, teams, hometowns, abbreviations]) => {
+    ]).then(([recruits, offseasonRecruits, teams, hometowns, abbreviations]) => {
       if (!active) return;
       const recruitingTeams = offseason?.teams ?? teams;
       const teamById = new Map(recruitingTeams.map((team) => [team.tgid, {
         name: team.tdna || team.tmna,
         abbreviation: matchTeamAbbreviation(team.tdna, abbreviations) || team.tmab || team.tdna,
       }]));
-      const board = !offseason && recruits.some((recruit) => recruit.interestedTeams.length || recruit.committed)
+      const board = recruits.some((recruit) => recruit.interestedTeams.length || recruit.committed)
         ? recruits.filter((recruit) => recruit.interestedTeams.length || recruit.committed)
         : recruits;
-      const rows = board.map((recruit) => {
+      function decorate(recruit, stageName) {
         const schools = recruit.interestedTeams.map(({ tgid, score }) => {
           const team = teamById.get(tgid);
           return { tgid, score, name: team?.name || `Team ${tgid}`, abbreviation: team?.abbreviation || tgid };
@@ -142,14 +143,20 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           city: hometowns.cityByIndex.get(recruit.hometownId),
           state: hometowns.stateById.get(recruit.stateId),
           stars: recruit.stars ?? recruitStars(recruit.overall),
-          stageName: offseason ? "Offseason" : recruitStageLabel(recruit),
+          stageName,
           commitment: recruit.committed ? `Committed${committedTeamName ? ` to ${committedTeamName}` : ""}` : "Uncommitted",
           transferFromName: teamById.get(recruit.transferFrom)?.name,
           schools,
         };
-      });
-      rows.sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0) || a.name.localeCompare(b.name) || a.prid - b.prid);
-      setData({ rows });
+      }
+      const sortRows = (a, b) => (b.stars ?? 0) - (a.stars ?? 0) || a.name.localeCompare(b.name) || a.prid - b.prid;
+      const offseasonRows = offseasonRecruits.map((recruit) =>
+        decorate(recruit, recruit.inSeason ? recruitStageLabel(recruit) : "Offseason")
+      ).sort(sortRows);
+      const inSeasonRows = board.length
+        ? board.map((recruit) => decorate(recruit, recruitStageLabel(recruit))).sort(sortRows)
+        : offseasonRows.filter((recruit) => recruit.inSeason);
+      setData({ inSeasonRows, offseasonRows });
     }).catch(() => {
       if (active) setError("Could not load recruits for this season.");
     });
@@ -157,19 +164,25 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
   }, [dynastyId, season, offseason]);
 
   const term = search.trim().toLowerCase();
-  const rows = data?.rows ?? [];
-  const filtered = rows.filter((row) => {
-    const matchesType = !offseason || prospectType === "all" || Boolean(row.transfer) === (prospectType === "transfers");
-    return matchesType && (!term || [row.name, row.positionName, row.city, row.state, row.transferFromName]
-      .some((value) => value?.toLowerCase().includes(term)));
-  });
+  const inSeasonRows = data?.inSeasonRows ?? [];
+  const offseasonRows = data?.offseasonRows ?? [];
+  const rowsByFilter = {
+    all: offseason ? offseasonRows : inSeasonRows,
+    "in-season": inSeasonRows,
+    postseason: offseasonRows.filter((recruit) => !recruit.inSeason && !recruit.transfer),
+    transfers: offseasonRows.filter((recruit) => recruit.transfer),
+  };
+  const rows = rowsByFilter[boardFilter];
+  const filtered = term ? rows.filter((row) =>
+    [row.name, row.positionName, row.city, row.state, row.transferFromName].some((value) => value?.toLowerCase().includes(term))
+  ) : rows;
   const start = page * PAGE_SIZE;
   const displayed = filtered.slice(start, start + PAGE_SIZE);
 
   return (
     <div className="recruitingPage">
       <h2>Recruiting</h2>
-      {offseason && <p className="kicker">Offseason · Week {offseason.week}</p>}
+      {offseason && boardFilter !== "in-season" && <p className="kicker">Offseason · Week {offseason.week}</p>}
       {years.length > 0 && (
         <div className="playerStatsFilters flexRowWrap">
           <select aria-label="Season" value={season ?? ""} onChange={(event) => {
@@ -178,29 +191,30 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
             setData(null);
             setError("");
             setSeason(year);
-            setProspectType("all");
+            setBoardFilter("all");
             setPage(0);
           }}>
             {years.map((year) => <option key={year} value={year}>{year}</option>)}
           </select>
-          {offseason && (
-            <select aria-label="Prospect type" value={prospectType} onChange={(event) => {
-              setProspectType(event.target.value);
-              setPage(0);
-            }}>
-              <option value="all">All Prospects</option>
-              <option value="recruits">Recruits</option>
-              <option value="transfers">Transfers</option>
-            </select>
-          )}
+          <select aria-label="Recruiting board" value={boardFilter} onChange={(event) => {
+            setBoardFilter(event.target.value);
+            setPage(0);
+          }}>
+            <option value="all">All Prospects</option>
+            <option value="in-season">In Season</option>
+            <option value="postseason">Postseason</option>
+            <option value="transfers">Transfers</option>
+          </select>
           <input type="search" aria-label="Find recruits" placeholder="Find recruits" value={search}
             onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
         </div>
       )}
-      {error ? <p role="alert">{error}</p> : !dynastyId || (data && !rows.length) ? (
+      {error ? <p role="alert">{error}</p> : !dynastyId || (data && !inSeasonRows.length && !offseasonRows.length) ? (
         <p className="muted">No recruits imported for this season. Use Refresh Dynasty to load your save.</p>
+      ) : data && !offseason && (boardFilter === "postseason" || boardFilter === "transfers") ? (
+        <p className="muted">Refresh Dynasty during offseason recruiting to load this board.</p>
       ) : !data ? <p className="muted" role="status">Loading recruits…</p> : !filtered.length ? (
-        <p className="muted">No recruits match your search.</p>
+        <p className="muted">{term ? "No recruits match your search." : "No recruits on this board."}</p>
       ) : (
         <>
           <div className="tableWrap statsTableWrap">
