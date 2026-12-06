@@ -2124,6 +2124,20 @@ table tr:first-child th {
   min-width: 3.5rem;
 }
 
+.recruitingTable .recruitSortButton {
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 .recruitingTable .recruitName {
   padding: 0;
   border: 0;

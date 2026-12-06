@@ -10,6 +10,29 @@ import { pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 
 const PAGE_SIZE = 50;
 const FULL_INTEREST_SCORE = 2100; // Committed recruits use this score in the sampled saves.
+const RECRUIT_SORT_COLUMNS = [
+  ["rank", "Rank"], ["name", "Name"], ["position", "Pos"], ["height", "Height"],
+  ["weight", "Weight"], ["caliber", "Caliber"], ["tendency", "Tendency"],
+  ["hometown", "Hometown"], ["state", "State"], ["interestedTeams", "Interested Teams"],
+  ["stage", "Stage"], ["commitment", "Commitment"],
+];
+
+function recruitSortValue(recruit, key) {
+  return ({
+    rank: recruit.rank,
+    name: recruit.name,
+    position: recruit.positionName,
+    height: recruit.height,
+    weight: recruit.weight,
+    caliber: recruit.stars,
+    tendency: recruit.tendency,
+    hometown: recruit.city,
+    state: recruit.state,
+    interestedTeams: recruit.committed ? "" : recruit.schools.map((team) => team.abbreviation).join(", "),
+    stage: recruit.stageName,
+    commitment: recruit.commitment,
+  })[key];
+}
 
 function Stars({ count }) {
   return count == null ? "—" : (
@@ -85,6 +108,8 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [boardFilter, setBoardFilter] = useState("all");
+  const [sortKey, setSortKey] = useState("rank");
+  const [sortDir, setSortDir] = useState("asc");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState(null);
   const offseason = offseasonRecruiting?.[season];
@@ -173,9 +198,30 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
     transfers: offseasonRows.filter((recruit) => recruit.transfer),
   };
   const rows = rowsByFilter[boardFilter].map((row, index) => ({ ...row, rank: index + 1 }));
-  const filtered = term ? rows.filter((row) =>
+  const direction = sortDir === "desc" ? -1 : 1;
+  const sortedRows = [...rows].sort((a, b) => {
+    const first = recruitSortValue(a, sortKey);
+    const second = recruitSortValue(b, sortKey);
+    if (first == null && second == null) return 0;
+    if (first == null) return 1;
+    if (second == null) return -1;
+    const primary = typeof first === "number" && typeof second === "number"
+      ? first - second
+      : String(first).localeCompare(String(second), undefined, { numeric: true, sensitivity: "base" });
+    return primary * direction;
+  });
+  function clickSort(nextKey) {
+    if (sortKey === nextKey) {
+      setSortDir((current) => current === "asc" ? "desc" : "asc");
+    } else {
+      setSortKey(nextKey);
+      setSortDir(["rank", "name", "position", "tendency", "hometown", "state", "interestedTeams", "stage", "commitment"].includes(nextKey) ? "asc" : "desc");
+    }
+    setPage(0);
+  }
+  const filtered = term ? sortedRows.filter((row) =>
     [row.name, row.positionName, row.city, row.state, row.transferFromName].some((value) => value?.toLowerCase().includes(term))
-  ) : rows;
+  ) : sortedRows;
   const start = page * PAGE_SIZE;
   const displayed = filtered.slice(start, start + PAGE_SIZE);
 
@@ -220,8 +266,14 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           <div className="tableWrap statsTableWrap">
             <table className="table statsTable playerStatsTable teamRostersTable recruitingTable">
               <thead><tr>
-                {["Rank", "Name", "Pos", "Height", "Weight", "Caliber", "Tendency", "Hometown", "State", "Interested Teams", "Stage", "Commitment"].map((label) => (
-                  <th key={label} scope="col" className={label === "Name" ? "playerStatsNameCol" : undefined}>{label}</th>
+                {RECRUIT_SORT_COLUMNS.map(([key, label]) => (
+                  <th key={key} scope="col" className={label === "Name" ? "playerStatsNameCol" : undefined}
+                    aria-sort={sortKey === key ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+                    <button type="button" className="recruitSortButton" onClick={() => clickSort(key)}
+                      aria-label={`Sort by ${label}${sortKey === key ? `, ${sortDir === "asc" ? "ascending" : "descending"}` : ""}`}>
+                      {label}{sortKey === key ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </button>
+                  </th>
                 ))}
               </tr></thead>
               <tbody>
