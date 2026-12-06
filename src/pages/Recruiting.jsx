@@ -149,7 +149,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           schools,
         };
       }
-      const sortRows = (a, b) => (b.stars ?? 0) - (a.stars ?? 0) || a.name.localeCompare(b.name) || a.prid - b.prid;
+      const sortRows = (a, b) => (b.overall ?? -1) - (a.overall ?? -1) || a.name.localeCompare(b.name) || a.prid - b.prid;
       const offseasonRows = offseasonRecruits.map((recruit) =>
         decorate(recruit, recruit.inSeason ? recruitStageLabel(recruit) : "Offseason")
       ).sort(sortRows);
@@ -172,7 +172,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
     postseason: offseasonRows.filter((recruit) => !recruit.inSeason && !recruit.transfer),
     transfers: offseasonRows.filter((recruit) => recruit.transfer),
   };
-  const rows = rowsByFilter[boardFilter];
+  const rows = rowsByFilter[boardFilter].map((row, index) => ({ ...row, rank: index + 1 }));
   const filtered = term ? rows.filter((row) =>
     [row.name, row.positionName, row.city, row.state, row.transferFromName].some((value) => value?.toLowerCase().includes(term))
   ) : rows;
@@ -220,13 +220,14 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           <div className="tableWrap statsTableWrap">
             <table className="table statsTable playerStatsTable teamRostersTable recruitingTable">
               <thead><tr>
-                {["Name", "Pos", "Height", "Weight", "Caliber", "Tendency", "Hometown", "State", "Interested Teams", "Stage", "Commitment"].map((label) => (
+                {["Rank", "Name", "Pos", "Height", "Weight", "Caliber", "Tendency", "Hometown", "State", "Interested Teams", "Stage", "Commitment"].map((label) => (
                   <th key={label} scope="col" className={label === "Name" ? "playerStatsNameCol" : undefined}>{label}</th>
                 ))}
               </tr></thead>
               <tbody>
                 {displayed.map((recruit) => (
                   <tr key={recruit.prid}>
+                    <td data-label="Rank">{recruit.rank}</td>
                     <td data-label="Name" className="playerStatsNameCol">
                       <button type="button" className="tableLink recruitName" onClick={() => setSelected(recruit)}>
                         {recruit.name}

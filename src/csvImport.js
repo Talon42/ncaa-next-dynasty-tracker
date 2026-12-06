@@ -1113,6 +1113,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
       firstName: value("PFNA"),
       lastName: value("PLNA"),
       position: number("PPOS"),
+      overall: number("POVR"),
       athlete: number("RATH") === 1,
       pten: number("PTEN"),
       height: number("PHGT"),
