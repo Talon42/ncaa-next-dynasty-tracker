@@ -4,6 +4,7 @@ import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviatio
 import HeaderLogo from "../components/HeaderLogo";
 import { db, getActiveDynastyId } from "../db";
 import { getConferenceName } from "../conferences";
+import { isSeniorBowlTeam } from "../gameResults";
 import { loadConferenceLogoMap, normalizeConfKey, loadTeamLogo, loadTeamLogos } from "../logoService";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { POSITION_LABELS, classLabel, positionLabel } from "../playerStatsUtils";
@@ -466,9 +467,9 @@ export default function TeamRosters() {
 
       if (!alive) return;
 
-      setRows(statsRows);
-      setBaseRows(baseStatsRows);
-      setTeamSeasons(seasonTeams);
+      setRows(statsRows.filter((row) => !isSeniorBowlTeam(row.tgid)));
+      setBaseRows(baseStatsRows.filter((row) => !isSeniorBowlTeam(row.tgid)));
+      setTeamSeasons(seasonTeams.filter((team) => !isSeniorBowlTeam(team.tgid)));
       setSeasonLoaded(true);
     })();
 

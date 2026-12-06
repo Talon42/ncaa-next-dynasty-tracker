@@ -2,11 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
-import {
-  buildSeasonBowlNameMap,
-  createPostseasonLogoResolver,
-  getSeasonBowlName,
-} from "../postseasonMeta";
+import { createPostseasonLogoResolver } from "../postseasonMeta";
+import { loadDynastyGames } from "../dynastyGames";
+import { hasSeasonGameResult } from "../gameResults";
 
 const FALLBACK_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -88,12 +86,11 @@ export default function CoachesPollRankings() {
     }
 
     (async () => {
-      const [teamSeasons, teamLogoRows, overrideRows, games, bowlRows] = await Promise.all([
+      const [teamSeasons, teamLogoRows, overrideRows, games] = await Promise.all([
         db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
         loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
-        db.games.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
-        db.bowlGames.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
+        loadDynastyGames(dynastyId, seasonYear),
       ]);
 
       const baseLogoByTgid = new Map(teamLogoRows.map((r) => [String(r.tgid), r.url]));
@@ -103,8 +100,7 @@ export default function CoachesPollRankings() {
 
       const recordByTgid = new Map();
       for (const g of games) {
-        const hasScore = g.homeScore != null && g.awayScore != null;
-        if (!hasScore) continue;
+        if (!hasSeasonGameResult(g)) continue;
         const home = String(g.homeTgid);
         const away = String(g.awayTgid);
         const hs = Number(g.homeScore);
@@ -130,12 +126,11 @@ export default function CoachesPollRankings() {
         }
       }
 
-      const bowlByKey = buildSeasonBowlNameMap(bowlRows);
       const postseasonLogoFor = createPostseasonLogoResolver(postseasonLogoMap);
       const bowlByTgid = new Map();
       for (const g of games) {
-        const bowlNameRaw = getSeasonBowlName(bowlByKey, Number(g.seasonYear), Number(g.week), g.sgnm);
-        if (!bowlNameRaw) continue;
+        const bowlNameRaw = g.bowlName;
+        if (!bowlNameRaw || g.isExhibition) continue;
         const bowlName = /^nat championship$/i.test(bowlNameRaw)
           ? "CFP - National Championship"
           : bowlNameRaw;

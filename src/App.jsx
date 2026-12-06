@@ -19,6 +19,7 @@ import PlayerAwards from "./pages/PlayerAwards";
 import Award from "./pages/Award";
 import { writePreviousRoute } from "./previousRoute";
 import { positionLabel } from "./playerStatsUtils";
+import { isSeniorBowlTeam } from "./gameResults";
 import { importSeasonBatch } from "./csvImport";
 import {
   canSelectDynastyFolder,
@@ -255,6 +256,7 @@ export default function App() {
 
         const playerLatestByUid = new Map();
         for (const p of playerRows) {
+          if (isSeniorBowlTeam(p.tgid)) continue;
           const uid = String(p.playerUid ?? "").trim() || `pgid:${String(p.pgid ?? "").trim()}`;
           if (!uid) continue;
           playerLatestByUid.set(uid, { ...p });

@@ -4,7 +4,8 @@ import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
 import { loadTeamLogos } from "../logoService";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { getConferenceName } from "../conferences";
-import { hasCompletedMatchup } from "../gameResults";
+import { hasSeasonGameResult, isSeniorBowlTeam } from "../gameResults";
+import { loadDynastyGames } from "../dynastyGames";
 
 const FALLBACK_TEAM_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -348,16 +349,16 @@ export default function TeamStats() {
       const [ts, st, gm, ps] = await Promise.all([
         db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
         db.teamStats.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
-        db.games.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
+        loadDynastyGames(dynastyId, seasonYear),
         db.playerSeasonStats.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
       ]);
 
       if (!alive) return;
 
       setTeamSeasons(ts);
-      setTeamStats(st);
+      setTeamStats(st.filter((row) => !isSeniorBowlTeam(row.tgid)));
       setGames(gm);
-      setPlayerSeasonStats(ps);
+      setPlayerSeasonStats(ps.filter((row) => !isSeniorBowlTeam(row.tgid)));
       setLoading(false);
     })();
 
@@ -441,7 +442,7 @@ export default function TeamStats() {
       const hs = g.homeScore;
       const as = g.awayScore;
 
-      if (!hasCompletedMatchup(g)) continue;
+      if (!hasSeasonGameResult(g)) continue;
 
       ptsScoredByTgid.set(ht, (ptsScoredByTgid.get(ht) ?? 0) + Number(hs));
       ptsAllowedByTgid.set(ht, (ptsAllowedByTgid.get(ht) ?? 0) + Number(as));

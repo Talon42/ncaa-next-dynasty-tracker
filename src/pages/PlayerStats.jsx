@@ -4,7 +4,8 @@ import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviatio
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
 import { loadTeamLogos } from "../logoService";
 import { getConferenceName } from "../conferences";
-import { countCompletedGamesByTeam } from "../gameResults";
+import { countCompletedGamesByTeam, isSeniorBowlTeam } from "../gameResults";
+import { loadDynastyGames } from "../dynastyGames";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import {
   ONE_DECIMAL_KEYS,
@@ -409,13 +410,13 @@ export default function PlayerStats() {
       const [statsRows, seasonTeams, seasonGames] = await Promise.all([
         statsQuery.toArray(),
         db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
-        db.games.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
+        loadDynastyGames(dynastyId, seasonYear),
       ]);
 
       if (!alive) return;
 
-      setRows(statsRows);
-      setTeamSeasons(seasonTeams);
+      setRows(statsRows.filter((row) => !isSeniorBowlTeam(row.tgid)));
+      setTeamSeasons(seasonTeams.filter((team) => !isSeniorBowlTeam(team.tgid)));
       setGames(seasonGames);
       setSeasonLoaded(true);
       setLoading(false);

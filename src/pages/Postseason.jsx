@@ -6,6 +6,7 @@ import { pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { loadConferenceLogoMap, loadPostseasonLogoMap, normalizeConfKey, loadTeamLogos } from "../logoService";
 import { readCachedViewPreference, readViewFromSearch, readViewPreference, writeViewPreference } from "../viewPreference";
 import { buildRunningRecords, formatRecord } from "../runningRecords";
+import { identifyBowlGames } from "../gameResults";
 
 const FALLBACK_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -793,18 +794,13 @@ useEffect(() => {
       const coachNameFor = (season, tgid) =>
         coachNameByKey.get(`${season}|${tgid}`) || "-";
 
-      const bowlByKey = new Map();
-      for (const r of bowlRows) {
-        if (r.sewn == null || r.sgnm == null) continue;
-        if (!String(r.bnme ?? "").trim()) continue;
-        bowlByKey.set(`${r.seasonYear ?? ""}|${r.sewn}|${r.sgnm}`, String(r.bnme).trim());
-      }
+      const games = identifyBowlGames(gamesRaw, bowlRows);
 
       const postseasonLogoFor = createPostseasonLogoResolver(postseasonLogoMap);
 
       const runningBySeason = new Map();
       const gamesBySeason = new Map();
-      for (const g of gamesRaw) {
+      for (const g of games) {
         const seasonKey = String(g.seasonYear);
         if (!gamesBySeason.has(seasonKey)) gamesBySeason.set(seasonKey, []);
         gamesBySeason.get(seasonKey).push(g);
@@ -818,10 +814,10 @@ useEffect(() => {
         runningBySeason.set(seasonKey, buildRunningRecords({ games: seasonGames, confByTgid }));
       }
 
-      const postseasonGames = gamesRaw
-        .filter((g) => bowlByKey.has(`${g.seasonYear}|${g.week}|${g.sgnm}`))
+      const postseasonGames = games
+        .filter((g) => g.bowlName)
         .map((g) => {
-          const bowlNameRaw = bowlByKey.get(`${g.seasonYear}|${g.week}|${g.sgnm}`) || "";
+          const bowlNameRaw = g.bowlName;
           const bowlName = /^nat championship$/i.test(bowlNameRaw)
             ? "National Championship"
             : bowlNameRaw;

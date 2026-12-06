@@ -6,7 +6,8 @@ import { computeCoachCareerBases } from "./coachRecords";
 import { rebuildLatestSnapshotsForDynasty } from "./latestSnapshots";
 import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "./prlu";
 import { getDynastyImportYear } from "./dynastyProgress";
-import { countCompletedGamesByTeam, hasCompletedMatchup } from "./gameResults";
+import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonGameResult, isSeniorBowlTeam, withBowlMetadata } from "./gameResults";
+import { buildSeasonBowlNameMap } from "./postseasonMeta";
 import { PLAYER_IDS_PER_TEAM } from "./playerRosterIds";
 
 const OSPA_AWARDS = new Map([
@@ -94,6 +95,11 @@ function calcTeamIdFromPgid(pgid) {
   if (!Number.isFinite(raw)) return null;
   const tgid = Math.floor(raw / PLAYER_IDS_PER_TEAM);
   return tgid > 0 ? String(tgid) : null;
+}
+
+function isSeniorBowlPlayer(row) {
+  return isSeniorBowlTeam(calcTeamIdFromPgid(getRowValue(row, "PGID"))) ||
+    isSeniorBowlTeam(row.TGID ?? row.tgid);
 }
 
 function toNumberOrNull(v) {
@@ -1053,6 +1059,14 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
   const teams = teamSeasons.map((t) => ({ dynastyId, tgid: t.tgid }));
 
+  const bowlGames = bowlRows.map((row) => ({
+    dynastyId,
+    seasonYear: year,
+    sewn: toNumberOrNull(row.SEWN),
+    sgnm: toNumberOrNull(row.SGNM),
+    bnme: String(row.BNME ?? "").trim(),
+  }));
+  const bowlByKey = buildSeasonBowlNameMap(bowlGames);
   const teamIds = new Set(teams.map((team) => team.tgid));
   if (progress && (teamIds.size !== teams.length || !teamSeasons.some((team) => team.tdna && team.tmna))) {
     throw new Error("The dynasty save does not contain a valid team list.");
@@ -1066,14 +1080,6 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     const homeScore = toNumberOrNull(getRowValue(r, "GHSC"));
     const homeTgid = normId(r.GHTG);
     const awayTgid = normId(r.GATG);
-    if (progress && (homeTgid === "511" || awayTgid === "511")) return [];
-    if (progress && (!teamIds.has(homeTgid) || !teamIds.has(awayTgid) || homeTgid === awayTgid)) {
-      throw new Error("The dynasty schedule refers to an invalid matchup. Save in-game and try again.");
-    }
-    if (progress && (![0, 1, 2].includes(gsta) || awayScore == null || homeScore == null)) {
-      throw new Error("The dynasty schedule contains an invalid game result. Save in-game and try again.");
-    }
-
     // SCHD stores future (unplayed) games as 0-0. If we treat 0-0 as a real score, downstream pages
     // count those as ties. Use GSTA when present; otherwise fall back to "any non-zero score" logic.
     const played = progress
@@ -1082,7 +1088,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         ? Number(gsta) !== 0
         : awayScore != null && homeScore != null && (Number(awayScore) !== 0 || Number(homeScore) !== 0);
 
-    return [{
+    const game = withBowlMetadata({
       dynastyId,
       seasonYear: year,
       week: Number.isFinite(week) ? week : 0,
@@ -1091,13 +1097,24 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       awayTgid,
       homeScore: played ? homeScore : null,
       awayScore: played ? awayScore : null,
-    }];
+    }, bowlByKey);
+    if (progress) {
+      if (!game.isExhibition && (homeTgid === "511" || awayTgid === "511")) return [];
+      if (![0, 1, 2].includes(gsta) || awayScore == null || homeScore == null) {
+        throw new Error("The dynasty schedule contains an invalid game result. Save in-game and try again.");
+      }
+      if (game.isExhibition && !played) return [];
+      if (!game.isExhibition && (!teamIds.has(homeTgid) || !teamIds.has(awayTgid) || homeTgid === awayTgid)) {
+        throw new Error("The dynasty schedule refers to an invalid matchup. Save in-game and try again.");
+      }
+    }
+    return [game];
   });
   if (progress && !games.length) throw new Error("The dynasty save has no assigned games.");
 
   const teamGamesByTgid = countCompletedGamesByTeam(games);
 
-  const teamStats = tsseRows.map((r) => {
+  const teamStats = tsseRows.filter((row) => !isSeniorBowlTeam(row.TGID)).map((r) => {
     const tgid = normId(r.TGID);
 
     // Copy every TSSE column except TGID into a stats object
@@ -1138,19 +1155,17 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   });
 
   const assignedSlots = new Set(games.map((game) => `${game.week}|${game.sgnm}`));
-  const bowlGames = bowlRows.flatMap((r) => {
-    const sewn = Number(String(r.SEWN ?? "").trim());
-    const sgnm = Number(String(r.SGNM ?? "").trim());
-
-    if (progress && !assignedSlots.has(`${sewn}|${sgnm}`)) return [];
-    return [{
+  const importedBowls = progress ? bowlGames.filter((bowl) => assignedSlots.has(`${bowl.sewn}|${bowl.sgnm}`)) : bowlGames;
+  const seniorBowl = games.find((game) => game.isExhibition && game.homeScore != null && game.awayScore != null);
+  if (seniorBowl && !importedBowls.some((bowl) => bowl.sewn === seniorBowl.week && bowl.sgnm === seniorBowl.sgnm)) {
+    importedBowls.push({
       dynastyId,
       seasonYear: year,
-      sewn: Number.isFinite(sewn) ? sewn : null,
-      sgnm: Number.isFinite(sgnm) ? sgnm : null,
-      bnme: String(r.BNME ?? "").trim(),
-    }];
-  });
+      sewn: seniorBowl.week,
+      sgnm: seniorBowl.sgnm,
+      bnme: seniorBowl.bowlName,
+    });
+  }
 
   const coaches = cochRows.map((r) => ({
     dynastyId,
@@ -1306,13 +1321,42 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     });
   }
 
+  const statRowsByType = {
+    PSOF: psofRowsRaw,
+    PSDE: psdeRowsRaw,
+    PSKI: pskiRowsRaw,
+    PSKP: pskpRowsRaw,
+    PSOL: psolRowsRaw,
+  };
   const picked = progress ?? pickSeasonIndexFromSeyr({
     seasonYear: year,
     dynastyStartYear: dynasty.startYear,
-    rowsByType: { PSOF: psofRowsRaw, PSDE: psdeRowsRaw, PSKI: pskiRowsRaw, PSKP: pskpRowsRaw, PSOL: psolRowsRaw },
+    rowsByType: statRowsByType,
     seyrHeaderByType,
   });
   const seasonIndex = picked.seasonIndex;
+
+  if (seniorBowl) {
+    const names = {};
+    if (byType.PLGA) {
+      await parseCsvFileStream(byType.PLGA, {
+        label: "PLGA",
+        requiredColumns: ["PGID", "PFNA", "PLNA"],
+        allowEmpty: true,
+        onRow: (row) => {
+          const pgid = normId(getRowValue(row, "PGID"));
+          if (pgid) names[pgid] = `${getRowValue(row, "PFNA") ?? ""} ${getRowValue(row, "PLNA") ?? ""}`.trim();
+        },
+      });
+    }
+
+    const tables = Object.fromEntries(Object.entries(statRowsByType).map(([table, rows]) => [
+      table,
+      rows.filter((row) => isSeniorBowlPlayer(row) && toNumberOrNull(getRowValue(row, "SEYR")) === seasonIndex)
+        .map((row) => toLowerKeyMap(row)),
+    ]));
+    if (Object.values(tables).some((rows) => rows.length)) seniorBowl.playerBoxScore = { names, tables };
+  }
 
   const statsAccumulator = createPlayerStatsAccumulator({
     dynastyId,
@@ -1327,12 +1371,17 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     teamGamesByTgid,
   });
 
-  for (const row of playRows) statsAccumulator.addPlayRow(row);
-  for (const row of psofRowsRaw) statsAccumulator.addOffenseRow(row);
-  for (const row of psdeRowsRaw) statsAccumulator.addDefenseRow(row);
-  for (const row of pskiRowsRaw) statsAccumulator.addKickingRow(row);
-  for (const row of pskpRowsRaw) statsAccumulator.addReturnRow(row);
-  for (const row of psolRowsRaw) statsAccumulator.addOffensiveLineRow(row);
+  for (const row of playRows) if (!isSeniorBowlPlayer(row)) statsAccumulator.addPlayRow(row);
+  const addStatsByType = {
+    PSOF: statsAccumulator.addOffenseRow,
+    PSDE: statsAccumulator.addDefenseRow,
+    PSKI: statsAccumulator.addKickingRow,
+    PSKP: statsAccumulator.addReturnRow,
+    PSOL: statsAccumulator.addOffensiveLineRow,
+  };
+  for (const [table, rows] of Object.entries(statRowsByType)) {
+    for (const row of rows) if (!isSeniorBowlPlayer(row)) addStatsByType[table](row);
+  }
 
   const { playerSeasonStats, seasonIdentityMapRows, newIdentities, identityUpdates } =
     statsAccumulator.finalize();
@@ -1480,8 +1529,13 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
           throw new Error("The archive changed during import. Click Refresh Dynasty again to refresh it.");
         }
         const archivedGames = await db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray();
-        const completedResults = new Set(games.filter(hasCompletedMatchup).map(completedGameKey));
-        if (archivedGames.some((game) => hasCompletedMatchup(game) && !completedResults.has(completedGameKey(game)))) {
+        const archivedBowls = await db.bowlGames.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray();
+        const archivedBowlByKey = buildSeasonBowlNameMap(archivedBowls);
+        const completedResults = new Set(games.filter(hasSeasonGameResult).map(completedGameKey));
+        if (archivedGames.some((game) => {
+          const archivedGame = withBowlMetadata(game, archivedBowlByKey);
+          return hasSeasonGameResult(archivedGame) && !completedResults.has(completedGameKey(archivedGame));
+        })) {
           throw new Error("This save is missing a previously imported game result. Check that you selected the current dynasty save.");
         }
       }
@@ -1508,7 +1562,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       await db.teamSeasons.bulkPut(teamSeasons);
       await db.games.bulkPut(games);
       await db.teamStats.bulkPut(teamStats);
-      await db.bowlGames.bulkPut(bowlGames);
+      await db.bowlGames.bulkPut(importedBowls);
       await db.coaches.bulkPut(coaches);
       await db.playerSeasonStats.bulkPut(playerSeasonStats);
       if (allAmericanRows.length) await (db.playerAllAmericans2 ?? db.playerAllAmericans).bulkPut(allAmericanRows);
@@ -1524,7 +1578,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
             id: crypto.randomUUID(),
             seasonYear: year,
             week: progress.week,
-            seasonComplete: progress.seasonComplete,
+            seasonComplete: games.some(hasCompletedNationalChampionship),
             importedAt: new Date().toISOString(),
           },
         });

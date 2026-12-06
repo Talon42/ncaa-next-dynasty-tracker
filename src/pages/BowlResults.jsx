@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
+import { loadDynastyGames } from "../dynastyGames";
+import SeniorBowlStats from "../components/SeniorBowlStats";
 
 const FALLBACK_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -121,12 +123,11 @@ export default function BowlResults() {
     setLoadingRows(true);
     (async () => {
       try {
-        const [gamesRaw, teamSeasonRows, teamLogoRows, overrideRows, bowlRows] = await Promise.all([
-          db.games.where({ dynastyId }).toArray(),
+        const [games, teamSeasonRows, teamLogoRows, overrideRows] = await Promise.all([
+          loadDynastyGames(dynastyId),
           db.teamSeasons.where({ dynastyId }).toArray(),
           loadTeamLogos(dynastyId),
           db.logoOverrides.where({ dynastyId }).toArray(),
-          db.bowlGames.where({ dynastyId }).toArray(),
         ]);
 
         if (!alive) return;
@@ -141,24 +142,12 @@ export default function BowlResults() {
       const logoFor = (tgid) =>
         overrideByTgid.get(tgid) || baseLogoByTgid.get(tgid) || FALLBACK_LOGO;
 
-      const bowlByKey = new Map();
-      for (const r of bowlRows) {
-        if (r.seasonYear == null || r.sewn == null || r.sgnm == null) continue;
-        if (!String(r.bnme ?? "").trim()) continue;
-        bowlByKey.set(`${r.seasonYear}|${r.sewn}|${r.sgnm}`, String(r.bnme).trim());
-      }
-
       const normalizedTarget = normalizeBowlName(bowlName);
       const postseasonLogoFor = createPostseasonLogoResolver(postseasonLogoMap);
 
-      const filtered = gamesRaw
-        .filter((g) => bowlByKey.has(`${g.seasonYear}|${g.week}|${g.sgnm}`))
-        .map((g) => {
-          const bnme = bowlByKey.get(`${g.seasonYear}|${g.week}|${g.sgnm}`) || "";
-          return { game: g, bnme };
-        })
-        .filter(({ bnme }) => normalizeBowlName(bnme) === normalizedTarget)
-        .map(({ game, bnme }) => {
+      const filtered = games
+        .filter((game) => normalizeBowlName(game.bowlName) === normalizedTarget)
+        .map((game) => {
           const homeName = nameByKey.get(`${game.seasonYear}|${game.homeTgid}`) || `TGID ${game.homeTgid}`;
           const awayName = nameByKey.get(`${game.seasonYear}|${game.awayTgid}`) || `TGID ${game.awayTgid}`;
           const hasScore = game.homeScore != null && game.awayScore != null;
@@ -193,7 +182,7 @@ export default function BowlResults() {
             rightLogo,
             result:
               game.homeScore != null && game.awayScore != null ? `${leftScore} - ${rightScore}` : "—",
-            bnme,
+            playerBoxScore: game.playerBoxScore,
           };
         })
         .sort((a, b) => {
@@ -308,6 +297,9 @@ export default function BowlResults() {
           </table>
         </div>
       )}
+      {!loadingRows && rows.filter((row) => row.playerBoxScore).map((row) => (
+        <SeniorBowlStats key={`${row.seasonYear}|${row.week}`} game={row} />
+      ))}
     </div>
   );
 }

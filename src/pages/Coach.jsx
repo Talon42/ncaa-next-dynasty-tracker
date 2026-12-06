@@ -5,11 +5,8 @@ import { db, getActiveDynastyId } from "../db";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
 import HeaderLogo from "../components/HeaderLogo";
 import { buildTeamSeasonWinLossMap, computeCoachCareerRecord } from "../coachRecords";
-import {
-  buildSeasonBowlNameMap,
-  createPostseasonLogoResolver,
-  getSeasonBowlName,
-} from "../postseasonMeta";
+import { identifyBowlGames } from "../gameResults";
+import { createPostseasonLogoResolver } from "../postseasonMeta";
 
 const FALLBACK_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -245,7 +242,7 @@ export default function Coach() {
         return;
       }
 
-      const [teamSeasons, teamLogoRows, overrideRows, bowlRows, games] = await Promise.all([
+      const [teamSeasons, teamLogoRows, overrideRows, bowlRows, savedGames] = await Promise.all([
         db.teamSeasons.where({ dynastyId }).toArray(),
         loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
@@ -253,6 +250,7 @@ export default function Coach() {
         db.games.where({ dynastyId }).toArray(),
       ]);
 
+      const games = identifyBowlGames(savedGames, bowlRows);
       const teamSeasonWinLossByKey = buildTeamSeasonWinLossMap(games);
       const baseRow = await db.coachCareerBases.get([dynastyId, coachId]);
       const fallbackBaseSeasonYear = await (async () => {
@@ -321,9 +319,6 @@ export default function Coach() {
         teamSeasons.map((t) => [`${t.seasonYear}|${t.tgid}`, String(t.cgid ?? "")])
       );
 
-      const bowlByKey = buildSeasonBowlNameMap(bowlRows);
-      const bowlNameFor = (seasonYearValue, sewnValue, sgnmValue) =>
-        getSeasonBowlName(bowlByKey, seasonYearValue, sewnValue, sgnmValue);
       const postseasonLogoFor = createPostseasonLogoResolver(postseasonLogoMap);
 
       const seasonTgidByYear = new Map(
@@ -332,6 +327,7 @@ export default function Coach() {
 
       const postseasonByYear = new Map();
       for (const g of games) {
+        if (g.isExhibition) continue;
         const seasonYear = Number(g.seasonYear);
         const coachTgid = seasonTgidByYear.get(seasonYear);
         if (!coachTgid) continue;
@@ -340,7 +336,7 @@ export default function Coach() {
         const isAway = String(g.awayTgid);
         if (coachTgid !== isHome && coachTgid !== isAway) continue;
 
-        const bowlNameRaw = bowlNameFor(seasonYear, Number(g.week), g.sgnm);
+        const bowlNameRaw = g.bowlName;
         if (!bowlNameRaw) continue;
         const bowlName = /^nat championship$/i.test(bowlNameRaw)
           ? "CFP - National Championship"

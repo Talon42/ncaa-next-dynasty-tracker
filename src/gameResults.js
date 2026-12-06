@@ -1,3 +1,5 @@
+import { buildSeasonBowlNameMap, getSeasonBowlName, isNationalChampionshipBowl, isSeniorBowl } from "./postseasonMeta";
+
 export function isAssignedMatchup({ homeTgid, awayTgid }) {
   const home = String(homeTgid ?? "");
   const away = String(awayTgid ?? "");
@@ -8,10 +10,41 @@ export function hasCompletedMatchup(game) {
   return isAssignedMatchup(game) && game.homeScore != null && game.awayScore != null;
 }
 
+// NCAA Next reserves these TGIDs for the American and National Seniors squads.
+export function isSeniorBowlTeam(tgid) {
+  const id = String(tgid).trim();
+  return id === "245" || id === "246";
+}
+
+export function withBowlMetadata(game, bowlByKey) {
+  const bowlName = getSeasonBowlName(bowlByKey, game.seasonYear, game.week, game.sgnm);
+  const seniorBowl = isSeniorBowl(bowlName) ||
+    (isSeniorBowlTeam(game.homeTgid) && isSeniorBowlTeam(game.awayTgid));
+  if (seniorBowl) return { ...game, bowlName: bowlName || "Senior Bowl", isExhibition: true };
+  return bowlName ? { ...game, bowlName } : game;
+}
+
+export function identifyBowlGames(games, bowls) {
+  const bowlByKey = buildSeasonBowlNameMap(bowls);
+  return games.map((game) => withBowlMetadata(game, bowlByKey));
+}
+
+export function hasSeasonGameResult(game) {
+  return !game.isExhibition && hasCompletedMatchup(game);
+}
+
+export function hasCompletedNationalChampionship(game) {
+  const homeScore = Number(game.homeScore);
+  const awayScore = Number(game.awayScore);
+  return isNationalChampionshipBowl(game.bowlName) &&
+    hasSeasonGameResult(game) &&
+    Number.isFinite(homeScore) && Number.isFinite(awayScore) && homeScore !== awayScore;
+}
+
 export function countCompletedGamesByTeam(games) {
   const counts = new Map();
   for (const game of games) {
-    if (!hasCompletedMatchup(game)) continue;
+    if (!hasSeasonGameResult(game)) continue;
     const home = String(game.homeTgid);
     const away = String(game.awayTgid);
     counts.set(home, (counts.get(home) ?? 0) + 1);

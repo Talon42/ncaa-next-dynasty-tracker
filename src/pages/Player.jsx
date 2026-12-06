@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
+import { getCompletedChampionshipSeasons } from "../dynastyGames";
+import { isSeniorBowlTeam } from "../gameResults";
 import { formatHometownLabel, loadHometownLookup } from "../hometownService";
 import { archetypeLabelFromPposAndPten } from "../archetype";
 import { getConferenceName } from "../conferences";
@@ -138,13 +140,11 @@ function valueForStat(row, key, group) {
 }
 
 function seasonGpFromRow(row) {
-  const gpOff = Number(row.gpOff);
-  const gpDef = Number(row.gpDef);
-  const gpSpec = Number(row.gpSpec);
-  const gpOl = Number(row.gpOl);
-  const values = [gpOff, gpDef, gpSpec, gpOl].filter((n) => Number.isFinite(n));
-  if (!values.length) return 0;
-  return Math.max(...values);
+  const values = [row.gpOff, row.gpDef, row.gpSpec, row.gpOl]
+    .filter((value) => value != null)
+    .map(Number)
+    .filter(Number.isFinite);
+  return values.length ? Math.max(0, ...values) : Math.max(0, sumOrZero(row.gp));
 }
 
 function formatHeight(value) {
@@ -403,6 +403,7 @@ export default function Player() {
   const location = useLocation();
   const [dynastyId, setDynastyId] = useState(null);
   const [playerRows, setPlayerRows] = useState([]);
+  const [completedSeasons, setCompletedSeasons] = useState(new Set());
   const [identity, setIdentity] = useState(null);
   const [loading, setLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -479,6 +480,7 @@ export default function Player() {
     (async () => {
       if (!dynastyId || !playerUid) {
         setPlayerRows([]);
+        setCompletedSeasons(new Set());
         setIdentity(null);
         setLoading(true);
         setHasLoaded(false);
@@ -493,8 +495,13 @@ export default function Player() {
 
       if (!alive) return;
 
-      statsRows.sort((a, b) => Number(a.seasonYear) - Number(b.seasonYear));
-      setPlayerRows(statsRows);
+      const seasonStats = statsRows.filter((row) => !isSeniorBowlTeam(row.tgid));
+      const completed = await getCompletedChampionshipSeasons(dynastyId, seasonStats.map((row) => Number(row.seasonYear)));
+      if (!alive) return;
+
+      seasonStats.sort((a, b) => Number(a.seasonYear) - Number(b.seasonYear));
+      setPlayerRows(seasonStats);
+      setCompletedSeasons(completed);
       setIdentity(identityRow ?? null);
       setHasLoaded(true);
       setLoading(false);
@@ -809,6 +816,8 @@ export default function Player() {
     // OL players should always see the OL tab, even if there are no counting stats for a season.
     if (isOffensiveLinePos(latestRow?.position)) {
       result.set("Offensive Line", true);
+    } else if (![...result.values()].some(Boolean)) {
+      result.set(defaultTabForPosition(latestRow?.position), true);
     }
     return result;
   }, [playerRows, latestRow?.position]);
@@ -1040,6 +1049,7 @@ export default function Player() {
   }, [tab]);
   const isDefenseTab = tab === "Defense";
   const isKickingTab = tab === "Kicking";
+  const seasonNoteGroups = isDefenseTab ? [3, 4, 3, 3] : isKickingTab ? [4, 3] : null;
   const defenseDividerClass = (idx) => {
     if (!isDefenseTab) return "";
     if (idx === 0 || idx === 3 || idx === 7 || idx === 10) return " tableGroupDivider";
@@ -1084,6 +1094,7 @@ export default function Player() {
             .toArray();
           const maxByKey = new Map(activeDefs.map((def) => [def.key, null]));
           for (const row of rows) {
+            if (isSeniorBowlTeam(row.tgid)) continue;
             for (const def of activeDefs) {
               const value = valueForStat(row, def.key, tab);
               if (!Number.isFinite(value)) continue;
@@ -1110,30 +1121,23 @@ export default function Player() {
         const defs = defsByGroup.get(group) || [];
         return defs.length ? rowHasStatsForTab(row, defs, group) : false;
       });
+      const seasonGp = seasonGpFromRow(row);
       return {
         row,
         hasStats: rowHasStatsForTab(row, activeDefs, tab),
-        hasAnyStats,
-        seasonGp: hasAnyStats ? seasonGpFromRow(row) : 0,
+        seasonGp,
+        showSeasonNote: !hasAnyStats && seasonGp === 0 && completedSeasons.has(Number(row.seasonYear)),
       };
     });
-  }, [activeDefs, defsByGroup, playerRows, tab]);
+  }, [activeDefs, completedSeasons, defsByGroup, playerRows, tab]);
 
-  const careerGp = useMemo(() => {
-    const groups = Array.from(defsByGroup.keys());
-    let total = 0;
-    for (const row of playerRows) {
-      const hasAnyStats = groups.some((group) => {
-        const defs = defsByGroup.get(group) || [];
-        return defs.length ? rowHasStatsForTab(row, defs, group) : false;
-      });
-      if (hasAnyStats) total += seasonGpFromRow(row);
-    }
-    return total;
-  }, [defsByGroup, playerRows]);
+  const careerGp = useMemo(
+    () => playerRows.reduce((total, row) => total + seasonGpFromRow(row), 0),
+    [playerRows]
+  );
+  const careerAwaitingFirstGame = careerGp === 0 && playerRows.some((row) => !completedSeasons.has(Number(row.seasonYear)));
 
   const teamTotals = useMemo(() => {
-    const groups = Array.from(defsByGroup.keys());
     const totalsByTeam = new Map();
     const seasonMeta = new Map();
 
@@ -1154,21 +1158,14 @@ export default function Player() {
     const result = [];
     for (const [tgid, entry] of totalsByTeam.entries()) {
       const totals = computeTotals(entry.rows);
-      let gpTotal = 0;
-      for (const row of entry.rows) {
-        const hasAnyStats = groups.some((group) => {
-          const defs = defsByGroup.get(group) || [];
-          return defs.length ? rowHasStatsForTab(row, defs, group) : false;
-        });
-        if (hasAnyStats) gpTotal += seasonGpFromRow(row);
-      }
+      const gpTotal = entry.rows.reduce((total, row) => total + seasonGpFromRow(row), 0);
       const meta = seasonMeta.get(tgid) || { firstSeason: 0, lastSeason: 0 };
       result.push({ tgid, totals, gpTotal, firstSeason: meta.firstSeason, lastSeason: meta.lastSeason });
     }
 
     result.sort((a, b) => a.firstSeason - b.firstSeason);
     return result;
-  }, [defsByGroup, playerRows]);
+  }, [playerRows]);
 
   const teamTotalsForTab = useMemo(() => {
     if (!activeDefs.length) return [];
@@ -1749,8 +1746,7 @@ export default function Player() {
               )}
             </thead>
             <tbody>
-              {seasonRowsForTab.map(({ row, hasStats, hasAnyStats, seasonGp }) => {
-                const gp = hasAnyStats ? seasonGp : 0;
+              {seasonRowsForTab.map(({ row, hasStats, seasonGp, showSeasonNote }) => {
                 const redshirtYear = Number(row.redshirt) === 1;
                 const yearLabel = row.classYear != null ? classLabel(row.classYear) : "";
                 const yearText = yearLabel
@@ -1802,87 +1798,37 @@ export default function Player() {
                       )}
                     </td>
                     <td>{yearText}</td>
-                    {hasStats ? (
+                    {showSeasonNote ? (
                       <>
-                        <td className="centerCol">{Number.isFinite(gp) && gp > 0 ? gp : ""}</td>
-                        {activeDefs.map((c, idx) => (
+                        {seasonNoteGroups && <td className="centerCol"></td>}
+                        {(seasonNoteGroups ?? [activeDefs.length + 1]).map((span, index) => (
                           <td
-                            key={c.key}
-                            className={`statCol ${playerSeasonPriorityClass(c.key)}${
-                              (() => {
-                                const value = valueForStat(row, c.key, tab);
-                                const leaders = leadersBySeason.get(String(row.seasonYear));
-                                const leaderValue = leaders?.get(c.key);
-                                const isLeader =
-                                  Number.isFinite(value) &&
-                                  Number.isFinite(leaderValue) &&
-                                  leaderValue > 0 &&
-                                  value === leaderValue;
-                                return `${isLeader ? " playerStatLeader" : ""}${defenseDividerClass(idx)}${kickingDividerClass(idx)}`;
-                              })()
-                            }`}
+                            key={index}
+                            className={seasonNoteGroups ? "playerSeasonNoteCell tableGroupDivider" : "playerSeasonNoteCell"}
+                            colSpan={span}
                           >
-                            {formatStat(valueForStat(row, c.key, tab), c.key)}
+                            <div className="playerSeasonNote">
+                              <span>{redshirtYear ? "Redshirt Year" : "Did Not Play"}</span>
+                            </div>
                           </td>
                         ))}
                       </>
-                    ) : !hasAnyStats ? (
-                      isDefenseTab ? (
-                        <>
-                          <td className="centerCol"></td>
-                          <td className="playerSeasonNoteCell tableGroupDivider" colSpan={3}>
-                            <div className="playerSeasonNote">
-                              <span>{redshirtYear ? "Redshirt Year" : "Did Not Play"}</span>
-                            </div>
-                          </td>
-                          <td className="playerSeasonNoteCell tableGroupDivider" colSpan={4}>
-                            <div className="playerSeasonNote">
-                              <span>{redshirtYear ? "Redshirt Year" : "Did Not Play"}</span>
-                            </div>
-                          </td>
-                          <td className="playerSeasonNoteCell tableGroupDivider" colSpan={3}>
-                            <div className="playerSeasonNote">
-                              <span>{redshirtYear ? "Redshirt Year" : "Did Not Play"}</span>
-                            </div>
-                          </td>
-                          <td className="playerSeasonNoteCell tableGroupDivider" colSpan={3}>
-                            <div className="playerSeasonNote">
-                              <span>{redshirtYear ? "Redshirt Year" : "Did Not Play"}</span>
-                            </div>
-                          </td>
-                        </>
-                      ) : isKickingTab ? (
-                        <>
-                          <td className="centerCol"></td>
-                          <td className="playerSeasonNoteCell tableGroupDivider" colSpan={4}>
-                            <div className="playerSeasonNote">
-                              <span>{redshirtYear ? "Redshirt Year" : "Did Not Play"}</span>
-                            </div>
-                          </td>
-                          <td className="playerSeasonNoteCell tableGroupDivider" colSpan={3}>
-                            <div className="playerSeasonNote">
-                              <span>{redshirtYear ? "Redshirt Year" : "Did Not Play"}</span>
-                            </div>
-                          </td>
-                        </>
-                      ) : (
-                        <td className="playerSeasonNoteCell" colSpan={activeDefs.length + 1}>
-                          <div className="playerSeasonNote">
-                            <span>{redshirtYear ? "Redshirt Year" : "Did Not Play"}</span>
-                          </div>
-                        </td>
-                      )
                     ) : (
                       <>
-                        <td className="centerCol">{Number.isFinite(gp) && gp > 0 ? gp : ""}</td>
-                        {activeDefs.map((c, idx) => (
-                          <td
-                            key={c.key}
-                            className={`statCol ${playerSeasonPriorityClass(c.key)}${defenseDividerClass(idx)}${kickingDividerClass(idx)}`}
-                          >
-                            0
-                          </td>
-                        ))}
+                        <td className="centerCol">{seasonGp > 0 ? seasonGp : "-"}</td>
+                        {activeDefs.map((c, idx) => {
+                          const value = hasStats ? valueForStat(row, c.key, tab) : 0;
+                          const leaderValue = leadersBySeason.get(String(row.seasonYear))?.get(c.key);
+                          const isLeader = Number.isFinite(leaderValue) && leaderValue > 0 && value === leaderValue;
+                          return (
+                            <td
+                              key={c.key}
+                              className={`statCol ${playerSeasonPriorityClass(c.key)}${isLeader ? " playerStatLeader" : ""}${defenseDividerClass(idx)}${kickingDividerClass(idx)}`}
+                            >
+                              {hasStats ? formatStat(value, c.key) : 0}
+                            </td>
+                          );
+                        })}
                       </>
                     )}
                   </tr>
@@ -1926,7 +1872,7 @@ export default function Player() {
                       </Link>
                     </td>
                     <td></td>
-                    <td className="centerCol">{Number.isFinite(teamGp) && teamGp > 0 ? teamGp : ""}</td>
+                    <td className="centerCol">{teamGp > 0 ? teamGp : "-"}</td>
                     {activeDefs.map((c, idx) => {
                       const value = ONE_DECIMAL_KEYS.has(c.key)
                         ? derivedValue(team.totals, c.key, teamGp)
@@ -1947,7 +1893,7 @@ export default function Player() {
                 <td>Career</td>
                 <td></td>
                 <td></td>
-                <td className="centerCol">{Number.isFinite(careerGp) && careerGp > 0 ? careerGp : ""}</td>
+                <td className="centerCol">{careerGp > 0 ? careerGp : "-"}</td>
                 {activeDefs.map((c, idx) => {
                   const value = ONE_DECIMAL_KEYS.has(c.key)
                     ? derivedValue(careerTotals, c.key, careerGp)
@@ -1957,7 +1903,7 @@ export default function Player() {
                       key={c.key}
                       className={`statCol ${playerSeasonPriorityClass(c.key)}${defenseDividerClass(idx)}${kickingDividerClass(idx)}`}
                     >
-                      {formatStat(value, c.key)}
+                      {careerAwaitingFirstGame && value == null ? 0 : formatStat(value, c.key)}
                     </td>
                   );
                 })}

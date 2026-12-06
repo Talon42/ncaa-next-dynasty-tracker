@@ -5,7 +5,8 @@ import { db, getActiveDynastyId } from "../db";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { getConferenceName } from "../conferences";
 import { loadConferenceLogoMap, normalizeConfKey, loadTeamLogos } from "../logoService";
-import { hasCompletedMatchup } from "../gameResults";
+import { hasSeasonGameResult } from "../gameResults";
+import { loadDynastyGames } from "../dynastyGames";
 
 const FALLBACK_TEAM_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -242,10 +243,7 @@ useEffect(() => {
 
     (async () => {
       const yearNum = Number(season);
-      const games = await db.games
-        .where("[dynastyId+seasonYear]")
-        .equals([dynastyId, yearNum])
-        .toArray();
+      const games = await loadDynastyGames(dynastyId, yearNum);
       if (!alive) return;
       setGamesForSeason(games);
     })();
@@ -321,7 +319,7 @@ useEffect(() => {
       const homeId = String(g.homeTgid ?? "");
       const awayId = String(g.awayTgid ?? "");
 
-      if (!hasCompletedMatchup(g)) continue;
+      if (!hasSeasonGameResult(g)) continue;
 
       const hs = Number(g.homeScore);
       const as = Number(g.awayScore);

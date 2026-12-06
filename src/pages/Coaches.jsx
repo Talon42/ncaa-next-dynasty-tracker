@@ -4,6 +4,7 @@ import { db, getActiveDynastyId } from "../db";
 import { loadTeamLogos } from "../logoService";
 import { getConferenceName } from "../conferences";
 import { buildTeamSeasonWinLossMap, computeCoachCareerRecord } from "../coachRecords";
+import { loadDynastyGames } from "../dynastyGames";
 import { buildRunningRecords, formatRecord } from "../runningRecords";
 
 const FALLBACK_LOGO =
@@ -90,7 +91,7 @@ export default function Coaches() {
       const [coaches, allCoachRows, games, baseRows, teamSeasonsAll, teamLogoRows, overrideRows] = await Promise.all([
         db.coaches.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
         db.coaches.where({ dynastyId }).toArray(),
-        db.games.where({ dynastyId }).toArray(),
+        loadDynastyGames(dynastyId),
         db.coachCareerBases.where({ dynastyId }).toArray(),
         db.teamSeasons.where({ dynastyId }).toArray(),
         loadTeamLogos(dynastyId),

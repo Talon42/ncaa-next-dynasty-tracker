@@ -1,4 +1,4 @@
-import { hasCompletedMatchup } from "./gameResults";
+import { hasSeasonGameResult } from "./gameResults";
 
 export function formatRecord({ w, l, t }) {
   if (!Number.isFinite(w) || !Number.isFinite(l)) return "-";
@@ -21,7 +21,7 @@ export function buildRunningRecords({ games, confByTgid }) {
 
     const weekGames = games.filter((g) => Number(g.week) === week);
     for (const g of weekGames) {
-      if (!hasCompletedMatchup(g)) continue;
+      if (!hasSeasonGameResult(g)) continue;
 
       const homeId = String(g.homeTgid);
       const awayId = String(g.awayTgid);

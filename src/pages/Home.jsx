@@ -6,6 +6,7 @@ import { getConferenceName } from "../conferences";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { buildRunningRecords, formatRecord } from "../runningRecords";
 import { isAssignedMatchup } from "../gameResults";
+import { loadDynastyGames } from "../dynastyGames";
 import { readCachedViewPreference, readViewFromSearch, readViewPreference, writeViewPreference } from "../viewPreference";
 
 const FALLBACK_LOGO =
@@ -283,7 +284,7 @@ export default function Home() {
       const year = Number(seasonYear);
 
       const [gamesRaw, teamSeasonRows, teamLogoRows, overrideRows] = await Promise.all([
-        db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
+        loadDynastyGames(dynastyId, year),
         db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
         loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),

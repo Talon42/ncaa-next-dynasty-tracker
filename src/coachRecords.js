@@ -1,4 +1,4 @@
-import { hasCompletedMatchup } from "./gameResults";
+import { hasSeasonGameResult } from "./gameResults";
 
 function toIntOrZero(v) {
   const n = Number(v);
@@ -14,7 +14,7 @@ export function buildTeamSeasonWinLossMap(games) {
 
     const hs = g.homeScore;
     const as = g.awayScore;
-    if (!hasCompletedMatchup(g)) continue;
+    if (!hasSeasonGameResult(g)) continue;
 
     const homeKey = `${seasonYear}|${String(g.homeTgid ?? "")}`;
     const awayKey = `${seasonYear}|${String(g.awayTgid ?? "")}`;

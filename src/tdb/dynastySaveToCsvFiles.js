@@ -26,7 +26,6 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   const progress = {
     seasonIndex: season.SEYR,
     week: season.SEWN,
-    seasonComplete: season.SEWN >= season.SEOW,
     honorsAvailable: season.SEWN > season.SERW,
   };
   if (db2Bytes || mode.MCSA === 8 || mode.MCSA === 10) {
@@ -39,6 +38,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   const files = [];
   for (const tableName of Object.keys(layout.tables)) {
     if (tableName === "SEAI" || tableName === "MOIN") continue;
+    if (tableName === "PLGA" && !byName.has(tableName)) continue;
     const rows = decode(tableName);
     const fields = layout.tables[tableName].map((Name) => ({ Name }));
     const extraColumns = tableName === "PLAY" ? ["FirstName", "LastName"] : [];

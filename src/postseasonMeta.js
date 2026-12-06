@@ -6,6 +6,15 @@ export function normalizeBowlName(name) {
     .toLowerCase();
 }
 
+export function isNationalChampionshipBowl(name) {
+  const normalized = normalizeBowlName(name);
+  return /^(?:(?:cfp|bcs|college football playoff)\s*(?:-\s*)?)?nat(?:ional)?\.? championship(?: game)?$/.test(normalized);
+}
+
+export function isSeniorBowl(name) {
+  return /\bsenior bowl\b/.test(normalizeBowlName(name));
+}
+
 export function createPostseasonLogoResolver(map) {
   return (name) => {
     if (!name) return "";

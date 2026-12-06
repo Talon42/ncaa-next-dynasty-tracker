@@ -3,13 +3,9 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { readSeasonFilter, writeSeasonFilter } from "../seasonFilter";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
-import { hasCompletedMatchup, isAssignedMatchup } from "../gameResults";
+import { hasSeasonGameResult, identifyBowlGames, isAssignedMatchup } from "../gameResults";
 import HeaderLogo from "../components/HeaderLogo";
-import {
-  buildSeasonBowlNameMap,
-  createPostseasonLogoResolver,
-  getSeasonBowlName,
-} from "../postseasonMeta";
+import { createPostseasonLogoResolver } from "../postseasonMeta";
 
 const FALLBACK_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -196,8 +192,12 @@ useEffect(() => {
   let alive = true;
 
   (async () => {
-    const games = await fetchTeamGamesAllSeasons(dynastyId, teamTgid);
+    const [savedGames, bowlRows] = await Promise.all([
+      fetchTeamGamesAllSeasons(dynastyId, teamTgid),
+      db.bowlGames.where({ dynastyId }).toArray(),
+    ]);
     if (!alive) return;
+    const games = identifyBowlGames(savedGames, bowlRows);
 
     // Sort once for deterministic behavior (season desc, week asc)
     games.sort((a, b) => {
@@ -236,7 +236,7 @@ useEffect(() => {
 
       const hs = g.homeScore;
       const as = g.awayScore;
-      if (!hasCompletedMatchup(g)) continue;
+      if (!hasSeasonGameResult(g)) continue;
 
       const isHome = String(g.homeTgid) === String(teamTgid);
       const ptsFor = isHome ? Number(hs) : Number(as);
@@ -275,11 +275,10 @@ useEffect(() => {
 
     (async () => {
       const latestYear = availableSeasons[0];
-      const [teamSeasonsAll, teamLogoRows, overrideRows, bowlRows] = await Promise.all([
+      const [teamSeasonsAll, teamLogoRows, overrideRows] = await Promise.all([
         db.teamSeasons.where({ dynastyId }).toArray(),
         loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
-        db.bowlGames.where({ dynastyId }).toArray(),
       ]);
 
       const latestTeamYear = teamSeasonsAll.reduce((acc, t) => {
@@ -301,9 +300,6 @@ useEffect(() => {
       const logoFor = (id) =>
         overrideByTgid.get(String(id)) || baseLogoByTgid.get(String(id)) || FALLBACK_LOGO;
 
-      const bowlByKey = buildSeasonBowlNameMap(bowlRows);
-      const bowlNameFor = (seasonYearValue, sewnValue, sgnmValue) =>
-        getSeasonBowlName(bowlByKey, seasonYearValue, sewnValue, sgnmValue);
       const postseasonLogoFor = createPostseasonLogoResolver(postseasonLogoMap);
 
       // Prefer the most recent season's name for the header (if available)
@@ -346,7 +342,7 @@ useEffect(() => {
           l = 0,
           t = 0;
         for (const g of teamGames) {
-          if (!hasCompletedMatchup(g)) continue;
+          if (!hasSeasonGameResult(g)) continue;
 
           const isHome = String(g.homeTgid) === teamTgid;
           const teamScore = isHome ? g.homeScore : g.awayScore;
@@ -377,7 +373,7 @@ useEffect(() => {
           .map((g) => {
             const isHome = String(g.homeTgid) === teamTgid;
             const oppTgid = String(isHome ? g.awayTgid : g.homeTgid);
-            const bowlNameRaw = bowlNameFor(year, Number(g.week), g.sgnm);
+            const bowlNameRaw = g.bowlName;
             const bowlName = /^nat championship$/i.test(bowlNameRaw)
               ? "National Championship"
               : bowlNameRaw;

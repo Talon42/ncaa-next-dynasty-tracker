@@ -1,5 +1,8 @@
 ﻿import { db } from "./db";
 
+import { loadDynastyGames } from "./dynastyGames";
+import { hasCompletedNationalChampionship } from "./gameResults";
+
 // Checks progression against the archived seasons. The importer repeats this inside its write transaction.
 export async function getDynastyImportYear(dynasty, progress) {
   if (!dynasty) throw new Error("This dynasty is no longer available.");
@@ -12,7 +15,7 @@ export async function getDynastyImportYear(dynasty, progress) {
   const latest = await db.teamSeasons.where("dynastyId").equals(dynasty.id).last();
   const previous = dynasty.lastDynastyImport;
   if (progress.deferred) {
-    const archived = previous?.seasonYear === year && previous.seasonComplete;
+    const archived = (await loadDynastyGames(dynasty.id, year)).some(hasCompletedNationalChampionship);
     const explanation = archived
       ? "The completed " + year + " season is already archived."
       : "The tracker cannot confirm a final " + year + " archive. If you have a save from the end of that season, import it before advancing.";
