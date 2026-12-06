@@ -36,6 +36,8 @@ import {
   validateBackupPayload,
 } from "./backup";
 
+const DEFAULT_DYNASTY_START_YEAR = 2026;
+
 function Modal({ title, children, maxWidth = 560 }) {
   return (
     <div className="modalOverlay">
@@ -80,7 +82,7 @@ export default function App() {
 
   const [showNewDynasty, setShowNewDynasty] = useState(false);
   const [newName, setNewName] = useState("");
-  const [newStartYear, setNewStartYear] = useState(2025);
+  const [newStartYear, setNewStartYear] = useState(DEFAULT_DYNASTY_START_YEAR);
   const [newErr, setNewErr] = useState("");
   const [showDynastyImport, setShowDynastyImport] = useState(false);
   const [hasAnySeasons, setHasAnySeasons] = useState(false);
@@ -502,7 +504,7 @@ export default function App() {
       await createDynasty({ name: newName, startYear: newStartYear });
       setShowNewDynasty(false);
       setNewName("");
-      setNewStartYear(2025);
+      setNewStartYear(DEFAULT_DYNASTY_START_YEAR);
       await refresh();
       setShowDynastyImport(true);
     } catch (e) {
