@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import ProfileLink from "../components/ProfileLink";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
 import { getConferenceName } from "../conferences";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
@@ -921,13 +922,13 @@ export default function PlayerAwards() {
                               />
                             ) : null}
                             {x.uid ? (
-                              <Link
+                              <ProfileLink
                                 className="tableLink"
                                 to={`/player/${x.uid}`}
                                 state={{ seasonYear: seasonYear ?? x.rowSeasonYear }}
                               >
                                 {x.playerName || "Unknown"}
-                              </Link>
+                              </ProfileLink>
                             ) : (
                               <span>{x.playerName || "Unknown"}</span>
                             )}
@@ -1012,9 +1013,9 @@ export default function PlayerAwards() {
                         <div className="awardShowcasePlayerRow">
                           <div className="awardShowcasePlayer">
                             {x.uid ? (
-                              <Link to={`/player/${x.uid}`} state={{ seasonYear: seasonYear ?? x.rowSeasonYear }}>
+                              <ProfileLink to={`/player/${x.uid}`} state={{ seasonYear: seasonYear ?? x.rowSeasonYear }}>
                                 {x.playerName || "Unknown"}
-                              </Link>
+                              </ProfileLink>
                             ) : (
                               <span>{x.playerName || "Unknown"}</span>
                             )}
@@ -1120,7 +1121,7 @@ export default function PlayerAwards() {
                           <tr key={`${typeLabel}|${x.row.pgid}|${x.row.cgid}|${x.row.ttyp}|${x.uid || "na"}`}>
                             <td>
                               {x.uid ? (
-                                <Link className="tableLink" to={`/player/${x.uid}`} state={{ seasonYear }}>
+                                <ProfileLink className="tableLink" to={`/player/${x.uid}`} state={{ seasonYear }}>
                                   <span className="tableLogoLabel">
                                     {x.teamLogoUrl ? (
                                       <img
@@ -1133,7 +1134,7 @@ export default function PlayerAwards() {
                                     ) : null}
                                     <span>{x.playerName || "Unknown"}</span>
                                   </span>
-                                </Link>
+                                </ProfileLink>
                               ) : (
                                 <span className="tableLogoLabel">
                                   {x.teamLogoUrl ? (

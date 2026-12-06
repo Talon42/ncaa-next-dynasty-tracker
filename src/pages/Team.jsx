@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
+import ProfileLink from "../components/ProfileLink";
 import { db, getActiveDynastyId } from "../db";
 import { readSeasonFilter, writeSeasonFilter } from "../seasonFilter";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
@@ -512,9 +513,9 @@ useEffect(() => {
         <div className="kicker" style={{ textAlign: "center", marginBottom: 6 }}>
           {seasonYear === "All" ? "Current Coach: " : "Coach: "}
           {coachId ? (
-            <Link to={`/coach/${coachId}`} style={{ color: "inherit", textDecoration: "none" }}>
+            <ProfileLink to={`/coach/${coachId}`} style={{ color: "inherit", textDecoration: "none" }}>
               {coachName}
-            </Link>
+            </ProfileLink>
           ) : (
             coachName
           )}

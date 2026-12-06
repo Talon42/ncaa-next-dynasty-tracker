@@ -2154,7 +2154,7 @@ table tr:first-child th {
 .recruitInterestedTeamLogos {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   vertical-align: middle;
 }
 
@@ -2190,6 +2190,45 @@ table tr:first-child th {
   overflow: auto;
   margin: auto;
   color: inherit;
+}
+
+.profilePageModal {
+  width: min(1500px, calc(100% - 32px));
+  max-width: 1500px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  color: inherit;
+}
+
+.profilePageModal::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.profilePageModalToolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  height: 36px;
+  margin-bottom: -36px;
+  pointer-events: none;
+}
+
+.profilePageModalClose {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.94);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
 .recruitProfile::backdrop {

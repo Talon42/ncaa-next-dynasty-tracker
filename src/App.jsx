@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import BackBreadcrumb from "./components/BackBreadcrumb";
+import ProfilePageModal from "./components/ProfilePageModal";
 import Home from "./pages/Home";
 import Team from "./pages/Team";
 import ConferenceStandings from "./pages/ConferenceStandings";
@@ -131,16 +132,18 @@ function CreateDynastySplash({ onCreate }) {
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
+  const backgroundLocation = location.state?.backgroundLocation;
+  const pageLocation = backgroundLocation || location;
 
   // widen the routed card on TeamsIndex and Team Stats
   const isTeamsPage =
-    location.pathname === "/team-stats" ||
-    location.pathname === "/player-stats" ||
-    location.pathname === "/team-rosters" ||
-    location.pathname === "/recruiting" ||
-    location.pathname === "/coaches" ||
-    location.pathname.startsWith("/coach/");
-  const isSchedulePage = location.pathname === "/";
+    pageLocation.pathname === "/team-stats" ||
+    pageLocation.pathname === "/player-stats" ||
+    pageLocation.pathname === "/team-rosters" ||
+    pageLocation.pathname === "/recruiting" ||
+    pageLocation.pathname === "/coaches" ||
+    pageLocation.pathname.startsWith("/coach/");
+  const isSchedulePage = pageLocation.pathname === "/";
 
   // `null` means "still loading", `[]` means "loaded, none exist".
   const [dynasties, setDynasties] = useState(null);
@@ -255,13 +258,14 @@ export default function App() {
   }, [mobileDrawerOpen]);
 
   useEffect(() => {
+    if (backgroundLocation) return;
     const next = `${location.pathname}${location.search}`;
     const prev = lastRouteRef.current;
     if (prev && prev !== next) {
       writePreviousRoute(prev);
     }
     lastRouteRef.current = next;
-  }, [location.pathname, location.search]);
+  }, [location.pathname, location.search, backgroundLocation]);
 
   useEffect(() => {
     if (clearingStorage) return;
@@ -694,8 +698,8 @@ export default function App() {
   }
 
   function isNavActive(item) {
-    if (item.path === "/") return location.pathname === "/";
-    return location.pathname === item.path;
+    if (item.path === "/") return pageLocation.pathname === "/";
+    return pageLocation.pathname === item.path;
   }
 
   function handleNavClick(item) {
@@ -896,7 +900,8 @@ export default function App() {
                       href="#"
                       onClick={(e) => {
                         e.preventDefault();
-                        navigate(r.href);
+                        const isProfile = r.type === "Player" || r.type === "Coach";
+                        navigate(r.href, isProfile && !backgroundLocation ? { state: { backgroundLocation: pageLocation } } : undefined);
                       }}
                       title={`${r.type}: ${r.label}`}
                     >
@@ -1008,23 +1013,23 @@ export default function App() {
                   "routedCard",
                   isTeamsPage ? "cardWide" : "",
                   isSchedulePage ? "cardSchedule" : "",
-                  location.pathname.startsWith("/player/") ? "cardPlayer" : "",
-                  location.pathname === "/player-stats" ||
-                  location.pathname === "/team-stats" ||
-                  location.pathname === "/team-rosters" ||
-                  location.pathname === "/recruiting" ||
-                  location.pathname === "/teams" ||
-                  location.pathname === "/coaches" ||
-                  location.pathname.startsWith("/coach/") ||
-                  location.pathname === "/postseason" ||
-                  location.pathname === "/player-awards" ||
-                  location.pathname.startsWith("/award/")
+                  pageLocation.pathname.startsWith("/player/") ? "cardPlayer" : "",
+                  pageLocation.pathname === "/player-stats" ||
+                  pageLocation.pathname === "/team-stats" ||
+                  pageLocation.pathname === "/team-rosters" ||
+                  pageLocation.pathname === "/recruiting" ||
+                  pageLocation.pathname === "/teams" ||
+                  pageLocation.pathname === "/coaches" ||
+                  pageLocation.pathname.startsWith("/coach/") ||
+                  pageLocation.pathname === "/postseason" ||
+                  pageLocation.pathname === "/player-awards" ||
+                  pageLocation.pathname.startsWith("/award/")
                     ? "cardStatsWide"
                     : "",
-                  location.pathname === "/coaches-poll" ? "pollRankingsCard" : "",
-                  location.pathname === "/standings" ||
-                  location.pathname === "/coaches-poll" ||
-                  location.pathname.startsWith("/postseason/bowl")
+                  pageLocation.pathname === "/coaches-poll" ? "pollRankingsCard" : "",
+                  pageLocation.pathname === "/standings" ||
+                  pageLocation.pathname === "/coaches-poll" ||
+                  pageLocation.pathname.startsWith("/postseason/bowl")
                     ? "cardFixedMax"
                     : "",
                 ]
@@ -1035,7 +1040,7 @@ export default function App() {
                 <BackBreadcrumb />
               </div>
               <DynastyArchiveCoverage coverage={activeDynasty?.seasonCoverage} />
-              <Routes key={importRevision}>
+              <Routes key={importRevision} location={pageLocation}>
                 <Route path="/" element={<Home />} />
                 <Route path="/teams" element={<TeamsIndex />} />
                 <Route path="/team/:tgid" element={<Team />} />
@@ -1057,6 +1062,12 @@ export default function App() {
                 <Route path="*" element={<div>Not found</div>} />
               </Routes>
             </div>
+          )}
+          {backgroundLocation && (
+            <Routes location={location} key={`profile-modal-${importRevision}`}>
+              <Route path="/player/:playerUid" element={<ProfilePageModal title="Player profile"><Player /></ProfilePageModal>} />
+              <Route path="/coach/:ccid" element={<ProfilePageModal title="Coach profile"><Coach /></ProfilePageModal>} />
+            </Routes>
           )}
           </main>
           </div>

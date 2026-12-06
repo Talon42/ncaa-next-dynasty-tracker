@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviationService";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
 import { loadTeamLogos } from "../logoService";
+import ProfileLink from "../components/ProfileLink";
 import { getConferenceName } from "../conferences";
 import { countCompletedGamesByTeam, isSeniorBowlTeam } from "../gameResults";
 import { loadDynastyGames } from "../dynastyGames";
@@ -1360,13 +1361,13 @@ export default function PlayerStats() {
                           </Link>
                         ) : null}
                         {r.playerUid ? (
-                          <Link
+                          <ProfileLink
                             to={`/player/${r.playerUid}`}
                             state={{ seasonYear }}
                             style={{ color: "inherit", textDecoration: "none" }}
                           >
                             {r.playerNameBase || r.playerName}
-                          </Link>
+                          </ProfileLink>
                         ) : (
                           <span>{r.playerNameBase || r.playerName}</span>
                         )}

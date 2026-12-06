@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import ProfileLink from "../components/ProfileLink";
 import { db, getActiveDynastyId } from "../db";
 import { loadTeamLogos } from "../logoService";
 import { getConferenceName } from "../conferences";
@@ -545,9 +546,9 @@ export default function Coaches() {
                 {sortedRows.map((r) => (
                   <tr key={`${r.ccid}-${r.tgid}`}>
                     <td data-label="Coach">
-                      <Link to={`/coach/${r.ccid}`} style={{ color: "inherit", textDecoration: "none" }}>
+                      <ProfileLink to={`/coach/${r.ccid}`} style={{ color: "inherit", textDecoration: "none" }}>
                         {r.name || `Coach ${r.ccid}`}
-                      </Link>
+                      </ProfileLink>
                     </td>
                     <td data-label="Team" className="dividerAfter">
                       {r.isNotHired ? (

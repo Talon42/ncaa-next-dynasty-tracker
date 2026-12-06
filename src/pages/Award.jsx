@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import HeaderLogo from "../components/HeaderLogo";
+import ProfileLink from "../components/ProfileLink";
 import { db, getActiveDynastyId } from "../db";
 import { loadAwardLogoMap, loadTeamLogos } from "../logoService";
 import { isSeniorBowlPlayerId } from "../gameResults";
@@ -261,9 +262,9 @@ export default function Award() {
                         />
                       ) : null}
                       {x.uid ? (
-                        <Link className="tableLink" to={`/player/${x.uid}`} state={{ seasonYear: x.rowSeasonYear }}>
+                        <ProfileLink className="tableLink" to={`/player/${x.uid}`} state={{ seasonYear: x.rowSeasonYear }}>
                           {x.playerName || "Unknown"}
-                        </Link>
+                        </ProfileLink>
                       ) : (
                         <span>{x.playerName || "Unknown"}</span>
                       )}

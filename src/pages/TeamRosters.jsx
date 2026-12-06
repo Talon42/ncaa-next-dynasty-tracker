@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviationService";
 import HeaderLogo from "../components/HeaderLogo";
+import ProfileLink from "../components/ProfileLink";
 import { db, getActiveDynastyId } from "../db";
 import { getConferenceName } from "../conferences";
 import { isSeniorBowlTeam } from "../gameResults";
@@ -913,7 +914,7 @@ export default function TeamRosters() {
                     </td>
                     <td data-label="NAME" className="playerStatsNameCol">
                       {r.playerUid ? (
-                        <Link to={`/player/${r.playerUid}`} className="tableLink">
+                        <ProfileLink to={`/player/${r.playerUid}`} className="tableLink">
                           <span className="rosterNameCell">
                             {showTeamLogo && r.logoUrl ? (
                               <img
@@ -934,7 +935,7 @@ export default function TeamRosters() {
                               </span>
                             ) : null}
                           </span>
-                        </Link>
+                        </ProfileLink>
                       ) : (
                         <span className="rosterNameCell">
                           {showTeamLogo && r.logoUrl ? (
