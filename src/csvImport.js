@@ -7,7 +7,7 @@ import { rebuildLatestSnapshotsForDynasty } from "./latestSnapshots";
 import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "./prlu";
 import { getDynastyImportPlan, getDynastySaveYear } from "./dynastyProgress";
 import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonGameResult, isSeniorBowlPlayerId, isSeniorBowlTeam, withBowlMetadata } from "./gameResults";
-import { buildSeasonBowlNameMap } from "./postseasonMeta";
+import { buildSeasonBowlNameMap, getCfpRound } from "./postseasonMeta";
 import { calcTeamIdFromPgid } from "./playerRosterIds";
 import { loadRecruitLookups, OFFSEASON_RECRUIT_TABLES, readRecruitInterest, RECRUIT_FIELDS, recruitingTeamId, TRANSFER_FIELDS } from "./recruiting";
 import { decodeWeight } from "./playerMeasurements";
@@ -1353,7 +1353,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       awayScore: played ? awayScore : null,
     }, bowlByKey);
     if (progress) {
-      const isDiscoveredCfpSlot = /^cfp\b|^college football playoff\b/i.test(String(game.bowlName ?? "")) &&
+      const isDiscoveredCfpSlot = getCfpRound(game) != null &&
         ((homeTgid === "511" && teamIds.has(awayTgid)) || (awayTgid === "511" && teamIds.has(homeTgid)));
       if (!game.isExhibition && (homeTgid === "511" || awayTgid === "511") && !isDiscoveredCfpSlot) return [];
       if (![0, 1, 2].includes(gsta) || awayScore == null || homeScore == null) {

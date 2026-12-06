@@ -7,7 +7,7 @@ import { loadConferenceLogoMap, loadPostseasonLogoMap, normalizeConfKey, loadTea
 import { readCachedViewPreference, readViewFromSearch, readViewPreference, writeViewPreference } from "../viewPreference";
 import { buildRunningRecords, formatRecord } from "../runningRecords";
 import { identifyBowlGames } from "../gameResults";
-import { createPostseasonLogoResolver } from "../postseasonMeta";
+import { createPostseasonLogoResolver, getCfpRound } from "../postseasonMeta";
 import MatchupTeamLink from "../components/MatchupTeamLink";
 
 const FALLBACK_LOGO =
@@ -41,25 +41,7 @@ function TeamCell({ name, logoUrl, showFallback = true }) {
 
 function playoffRoundForGame(game) {
   if (game?.isExhibition) return null;
-  const name = String(game?.bowlName ?? "");
-  const lower = name.toLowerCase();
-  const week = Number(game?.week);
-  const isCfp = /^cfp\b/i.test(name) || /^college football playoff\b/i.test(name);
-
-  // Prefer the saved round label because some saves expose CFP matchups in a
-  // different schedule week than the usual postseason calendar.
-  if (lower.includes("national championship")) return "National Championship";
-  if (/\bround\s*1\b/.test(lower)) return "CFP - Round 1";
-  if (/quarterfinal/.test(lower)) return "CFP - Quarterfinals";
-  if (/semifinal/.test(lower)) return "CFP - Semifinals";
-
-  if (week === 22 && isCfp) return "National Championship";
-  if (week === 21 && isCfp) return "CFP - Semifinals";
-  // NCAA Next exports commonly schedule CFP quarterfinal bowls in week 19 (and some variants use week 20).
-  if ((week === 19 || week === 20) && isCfp) return "CFP - Quarterfinals";
-  if (week === 18 && isCfp) return "CFP - Round 1";
-
-  return null;
+  return getCfpRound(game);
 }
 
 export default function Postseason() {

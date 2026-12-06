@@ -13,6 +13,31 @@ export function isNationalChampionshipBowl(name) {
   return /^(?:(?:cfp|bcs|college football playoff)\s*(?:-\s*)?)?nat(?:ional)?\.? championship(?: game)?$/.test(normalized);
 }
 
+export function getCfpRound({ bowlName, week } = {}) {
+  const name = normalizeBowlName(bowlName);
+  const scheduleWeek = Number(week);
+  const isCfpLabel = /^(?:cfp|college football playoff)\b/.test(name);
+
+  if (/nat(?:ional)?\.? championship/.test(name)) return "National Championship";
+  if (/\bround\s*1\b/.test(name)) return "CFP - Round 1";
+  if (/quarterfinal/.test(name)) return "CFP - Quarterfinals";
+  if (/semifinal/.test(name)) return "CFP - Semifinals";
+
+  // NCAA Next schedules the CFP quarterfinals in the traditional New Year's
+  // bowls and the semifinals in the Peach and Fiesta Bowls.
+  if ((scheduleWeek === 19 || scheduleWeek === 20) && /\b(orange|rose|cotton|sugar) bowl\b/.test(name)) {
+    return "CFP - Quarterfinals";
+  }
+  if (scheduleWeek === 21 && /\b(peach|fiesta) bowl\b/.test(name)) return "CFP - Semifinals";
+
+  if (!isCfpLabel) return null;
+  if (scheduleWeek === 22) return "National Championship";
+  if (scheduleWeek === 21) return "CFP - Semifinals";
+  if (scheduleWeek === 19 || scheduleWeek === 20) return "CFP - Quarterfinals";
+  if (scheduleWeek === 18) return "CFP - Round 1";
+  return null;
+}
+
 export function isSeniorBowl(name) {
   return /\bsenior bowl\b/.test(normalizeBowlName(name));
 }
