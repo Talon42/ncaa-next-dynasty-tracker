@@ -79,9 +79,17 @@ function RecruitProfile({ recruit, onClose }) {
     onClose();
   }
 
+  function closeOnBackdrop(event) {
+    if (event.target !== dialog.current) return;
+    const bounds = dialog.current.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
+      dismiss();
+    }
+  }
+
   return (
     <dialog className="card recruitProfile" ref={dialog} aria-labelledby="recruit-profile-name"
-      onCancel={(event) => { event.preventDefault(); dismiss(); }}>
+      onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={closeOnBackdrop}>
       <header>
         <h2 id="recruit-profile-name">{recruit.name}</h2>
         <p className="kicker">{[recruit.positionName, recruit.tendency, recruit.city, recruit.state].filter(Boolean).join(" · ")}</p>
