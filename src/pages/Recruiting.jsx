@@ -239,7 +239,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
                     <td data-label="Tendency">{recruit.tendency || "—"}</td>
                     <td data-label="Hometown">{recruit.city || "—"}</td>
                     <td data-label="State">{recruit.state || "—"}</td>
-                    <td data-label="Interested Teams">{recruit.schools.slice(0, 3).map((team) => team.abbreviation).join(", ") || "—"}</td>
+                    <td data-label="Interested Teams">{recruit.committed ? "—" : recruit.schools.slice(0, 3).map((team) => team.abbreviation).join(", ") || "—"}</td>
                     <td data-label="Stage">{recruit.stageName}</td>
                     <td data-label="Commitment">{recruit.commitment}</td>
                   </tr>
