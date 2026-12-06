@@ -2193,7 +2193,21 @@ table tr:first-child th {
   width: 45%;
 }
 
+.recruitInterestStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recruitProfile .recruitInterestLogo {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+}
+
 .recruitInterestBar {
+  flex: 1;
+  min-width: 0;
   height: 10px;
   overflow: hidden;
   border-radius: 999px;
@@ -2205,6 +2219,13 @@ table tr:first-child th {
   height: 100%;
   border-radius: inherit;
   background: hsl(calc(var(--interest) * 125) 72% 48%);
+}
+
+.recruitProfile .recruitCommittedTeamLogo {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 10px auto 6px;
 }
 
 @keyframes spin {

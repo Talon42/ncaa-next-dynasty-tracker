@@ -3,6 +3,7 @@ import { archetypeLabelFromPposAndPten } from "../archetype";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviationService";
 import { db, getImportedSeasonYears } from "../db";
 import { loadHometownLookup } from "../hometownService";
+import { loadTeamLogos } from "../logoService";
 import { formatHeight, formatWeight } from "../playerMeasurements";
 import { positionLabel } from "../playerStatsUtils";
 import { recruitStageLabel, recruitStars } from "../recruiting";
@@ -80,6 +81,10 @@ function RecruitProfile({ recruit, onClose }) {
         )}
         <Stars count={recruit.stars} />
         {recruit.transfer && <p className="kicker">{recruit.transferFromName ? `Transfer from ${recruit.transferFromName}` : "Transfer"}</p>}
+        {recruit.committed && recruit.committedTeamLogoUrl && (
+          <img className="teamLogo recruitCommittedTeamLogo" src={recruit.committedTeamLogoUrl} alt=""
+            aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+        )}
         <p>{recruit.committed ? recruit.commitment : `${recruit.stageName} · ${recruit.commitment}`}</p>
       </header>
       <h3>Interested Teams</h3>
@@ -87,10 +92,16 @@ function RecruitProfile({ recruit, onClose }) {
         <table className="table">
           <thead><tr><th scope="col">Team</th><th scope="col">Interest</th></tr></thead>
           <tbody>
-            {recruit.schools.map(({ tgid, name, score }, index) => (
+            {recruit.schools.map(({ tgid, name, score, logoUrl }, index) => (
               <tr key={`${tgid}-${index}`}>
                 <td>{name}</td>
-                <td className="recruitInterestCell"><InterestBar score={score} team={name} /></td>
+                <td className="recruitInterestCell">
+                  <div className="recruitInterestStatus">
+                    {logoUrl && <img className="teamLogo recruitInterestLogo" src={logoUrl} alt="" aria-hidden="true"
+                      onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+                    <InterestBar score={score} team={name} />
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -138,14 +149,19 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
       db.recruits.where("[dynastyId+seasonYear]").equals(seasonKey).toArray(),
       offseason ? db.offseasonRecruits.where("[dynastyId+seasonYear]").equals(seasonKey).toArray() : [],
       db.teamSeasons.where("[dynastyId+seasonYear]").equals(seasonKey).toArray(),
+      loadTeamLogos(dynastyId),
+      db.logoOverrides.where({ dynastyId }).toArray(),
       loadHometownLookup(),
       loadTeamAbbreviationIndex(),
-    ]).then(([recruits, offseasonRecruits, teams, hometowns, abbreviations]) => {
+    ]).then(([recruits, offseasonRecruits, teams, teamLogoRows, overrideRows, hometowns, abbreviations]) => {
       if (!active) return;
       const recruitingTeams = offseason?.teams ?? teams;
+      const logoByTgid = new Map(teamLogoRows.map((row) => [String(row.tgid), row.url]));
+      const overrideByTgid = new Map(overrideRows.map((row) => [String(row.tgid), row.url]));
       const teamById = new Map(recruitingTeams.map((team) => [team.tgid, {
         name: team.tdna || team.tmna,
         abbreviation: matchTeamAbbreviation(team.tdna, abbreviations) || team.tmab || team.tdna,
+        logoUrl: overrideByTgid.get(String(team.tgid)) || logoByTgid.get(String(team.tgid)) || "",
       }]));
       const board = recruits.some((recruit) => recruit.interestedTeams.length || recruit.committed)
         ? recruits.filter((recruit) => recruit.interestedTeams.length || recruit.committed)
@@ -153,11 +169,16 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
       function decorate(recruit, stageName) {
         const schools = recruit.interestedTeams.map(({ tgid, score }) => {
           const team = teamById.get(tgid);
-          return { tgid, score, name: team?.name || `Team ${tgid}`, abbreviation: team?.abbreviation || tgid };
+          return {
+            tgid,
+            score,
+            name: team?.name || `Team ${tgid}`,
+            abbreviation: team?.abbreviation || tgid,
+            logoUrl: team?.logoUrl || "",
+          };
         });
-        const committedTeamName = recruit.committedTeamId
-          ? teamById.get(recruit.committedTeamId)?.name || `Team ${recruit.committedTeamId}`
-          : schools[0]?.name;
+        const committedTeam = recruit.committedTeamId ? teamById.get(recruit.committedTeamId) : schools[0];
+        const committedTeamName = committedTeam?.name || (recruit.committedTeamId ? `Team ${recruit.committedTeamId}` : null);
         return {
           ...recruit,
           name: [recruit.firstName, recruit.lastName].filter(Boolean).join(" ") || `Recruit #${recruit.prid}`,
@@ -170,6 +191,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           stars: recruit.stars ?? recruitStars(recruit.overall),
           stageName,
           commitment: recruit.committed ? `Committed${committedTeamName ? ` to ${committedTeamName}` : ""}` : "Uncommitted",
+          committedTeamLogoUrl: committedTeam?.logoUrl || "",
           transferFromName: teamById.get(recruit.transferFrom)?.name,
           schools,
         };
