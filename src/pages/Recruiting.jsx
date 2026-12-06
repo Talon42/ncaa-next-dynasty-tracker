@@ -43,6 +43,15 @@ function Stars({ count }) {
   );
 }
 
+function InterestedTeamLogo({ team }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !team.logoUrl) {
+    return <span className="recruitInterestedTeamFallback" title={team.name}>{team.abbreviation}</span>;
+  }
+  return <img className="recruitInterestedTeamLogo" src={team.logoUrl} alt={team.name} title={team.name}
+    loading="lazy" onError={() => setFailed(true)} />;
+}
+
 function InterestBar({ score, team }) {
   if (!Number.isFinite(score)) return <span className="muted">Unavailable</span>;
 
@@ -94,11 +103,15 @@ function RecruitProfile({ recruit, onClose }) {
           <tbody>
             {recruit.schools.map(({ tgid, name, score, logoUrl }, index) => (
               <tr key={`${tgid}-${index}`}>
-                <td>{name}</td>
-                <td className="recruitInterestCell">
-                  <div className="recruitInterestStatus">
+                <td>
+                  <div className="recruitInterestTeam">
                     {logoUrl && <img className="teamLogo recruitInterestLogo" src={logoUrl} alt="" aria-hidden="true"
                       onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+                    <span>{name}</span>
+                  </div>
+                </td>
+                <td className="recruitInterestCell">
+                  <div className="recruitInterestStatus">
                     <InterestBar score={score} team={name} />
                   </div>
                 </td>
@@ -314,7 +327,15 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
                     <td data-label="Tendency">{recruit.tendency || "—"}</td>
                     <td data-label="Hometown">{recruit.city || "—"}</td>
                     <td data-label="State">{recruit.state || "—"}</td>
-                    <td data-label="Interested Teams">{recruit.committed ? "—" : recruit.schools.slice(0, 3).map((team) => team.abbreviation).join(", ") || "—"}</td>
+                    <td data-label="Interested Teams">
+                      {recruit.committed || !recruit.schools.length ? "—" : (
+                        <span className="recruitInterestedTeamLogos">
+                          {recruit.schools.slice(0, 3).map((team) => (
+                            <InterestedTeamLogo key={team.tgid} team={team} />
+                          ))}
+                        </span>
+                      )}
+                    </td>
                     <td data-label="Stage">{recruit.stageName}</td>
                     <td data-label="Commitment">{recruit.commitment}</td>
                   </tr>
