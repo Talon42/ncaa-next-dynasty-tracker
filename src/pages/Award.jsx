@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import HeaderLogo from "../components/HeaderLogo";
 import { db, getActiveDynastyId } from "../db";
-import { loadAwardLogoMap } from "../logoService";
+import { loadAwardLogoMap, loadTeamLogos } from "../logoService";
 import { awardStatsForPlayerRow } from "../awardWinnerStats";
 
 function normalizeSeasonValue(value) {
@@ -73,7 +73,7 @@ export default function Award() {
 
       const [allAwards, logos, overrides] = await Promise.all([
         db.playerAwards.where("dynastyId").equals(dynastyId).toArray(),
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
       ]);
 

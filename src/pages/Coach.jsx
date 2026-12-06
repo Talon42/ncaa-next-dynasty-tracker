@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getOrCreateCoachQuote } from "../coachQuotes";
 import { db, getActiveDynastyId } from "../db";
-import { loadPostseasonLogoMap } from "../logoService";
+import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
 import HeaderLogo from "../components/HeaderLogo";
 import { buildTeamSeasonWinLossMap, computeCoachCareerRecord } from "../coachRecords";
 import {
@@ -247,7 +247,7 @@ export default function Coach() {
 
       const [teamSeasons, teamLogoRows, overrideRows, bowlRows, games] = await Promise.all([
         db.teamSeasons.where({ dynastyId }).toArray(),
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
         db.bowlGames.where({ dynastyId }).toArray(),
         db.games.where({ dynastyId }).toArray(),

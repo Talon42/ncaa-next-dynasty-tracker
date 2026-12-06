@@ -8,6 +8,28 @@ const POSTSEASON_CSV_PATH = `${import.meta.env.BASE_URL}logos/postseason.csv`;
 const AWARD_CSV_PATH = `${import.meta.env.BASE_URL}logos/award_logos.csv`;
 const LOGO_INDEX_PATH = `${import.meta.env.BASE_URL}logos/index.json`;
 const CSV_HASH_KEY = "logosCsvHashV2";
+const NCAA_LIGHT_TEAM_LOGO = /^https:\/\/www\.ncaa\.com\/sites\/default\/files\/images\/logos\/schools\/bgl\/([a-z0-9-]+)\.svg$/;
+const whiteInteriorLogos = import.meta.glob("./assets/team-logo-interiors/*.png", {
+  eager: true,
+  query: "?url&no-inline",
+  import: "default",
+});
+
+function resolveTeamLogo(row) {
+  const match = row?.url?.match(NCAA_LIGHT_TEAM_LOGO);
+  const url = match && whiteInteriorLogos[`./assets/team-logo-interiors/${match[1]}.png`];
+  return url ? { ...row, url } : row;
+}
+
+// Resolve bundled variants only for display. IndexedDB and backups retain source URLs.
+export async function loadTeamLogos(dynastyId) {
+  const rows = await db.teamLogos.where({ dynastyId }).toArray();
+  return rows.map(resolveTeamLogo);
+}
+
+export async function loadTeamLogo(dynastyId, tgid) {
+  return resolveTeamLogo(await db.teamLogos.get([dynastyId, tgid]));
+}
 
 /** Normalize a team display name to a stable key */
 export function toNameKey(name) {

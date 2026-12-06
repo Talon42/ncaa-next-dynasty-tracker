@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { readSeasonFilter, writeSeasonFilter } from "../seasonFilter";
-import { loadPostseasonLogoMap } from "../logoService";
+import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
 import { hasCompletedMatchup, isAssignedMatchup } from "../gameResults";
 import HeaderLogo from "../components/HeaderLogo";
 import {
@@ -277,7 +277,7 @@ useEffect(() => {
       const latestYear = availableSeasons[0];
       const [teamSeasonsAll, teamLogoRows, overrideRows, bowlRows] = await Promise.all([
         db.teamSeasons.where({ dynastyId }).toArray(),
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
         db.bowlGames.where({ dynastyId }).toArray(),
       ]);

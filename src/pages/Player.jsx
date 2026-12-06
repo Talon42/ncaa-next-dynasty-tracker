@@ -4,7 +4,7 @@ import { db, getActiveDynastyId } from "../db";
 import { formatHometownLabel, loadHometownLookup } from "../hometownService";
 import { archetypeLabelFromPposAndPten } from "../archetype";
 import { getConferenceName } from "../conferences";
-import { loadAwardLogoMap, loadConferenceLogoMap, normalizeConfKey } from "../logoService";
+import { loadAwardLogoMap, loadConferenceLogoMap, normalizeConfKey, loadTeamLogo, loadTeamLogos } from "../logoService";
 import { pickTeamAccentColor } from "../teamColorService";
 import { PLAYER_IDS_PER_TEAM } from "../playerRosterIds";
 import HeaderLogo from "../components/HeaderLogo";
@@ -561,7 +561,7 @@ export default function Player() {
 
       const [teams, logos, overrides] = await Promise.all([
         db.teamSeasons.where({ dynastyId }).toArray(),
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
       ]);
 
@@ -672,7 +672,7 @@ export default function Player() {
       }
 
       const [logoRow, overrideRow, teamRows] = await Promise.all([
-        db.teamLogos.get([dynastyId, tgid]),
+        loadTeamLogo(dynastyId, tgid),
         db.logoOverrides.get([dynastyId, tgid]),
         db.teamSeasons.where({ dynastyId, tgid }).toArray(),
       ]);

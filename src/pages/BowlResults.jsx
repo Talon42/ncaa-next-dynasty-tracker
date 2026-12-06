@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
-import { loadPostseasonLogoMap } from "../logoService";
+import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
 
 const FALLBACK_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -124,7 +124,7 @@ export default function BowlResults() {
         const [gamesRaw, teamSeasonRows, teamLogoRows, overrideRows, bowlRows] = await Promise.all([
           db.games.where({ dynastyId }).toArray(),
           db.teamSeasons.where({ dynastyId }).toArray(),
-          db.teamLogos.where({ dynastyId }).toArray(),
+          loadTeamLogos(dynastyId),
           db.logoOverrides.where({ dynastyId }).toArray(),
           db.bowlGames.where({ dynastyId }).toArray(),
         ]);

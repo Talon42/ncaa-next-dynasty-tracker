@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
-import { loadPostseasonLogoMap } from "../logoService";
+import { loadPostseasonLogoMap, loadTeamLogos } from "../logoService";
 import {
   buildSeasonBowlNameMap,
   createPostseasonLogoResolver,
@@ -90,7 +90,7 @@ export default function CoachesPollRankings() {
     (async () => {
       const [teamSeasons, teamLogoRows, overrideRows, games, bowlRows] = await Promise.all([
         db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
         db.games.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
         db.bowlGames.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),

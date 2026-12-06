@@ -4,7 +4,7 @@ import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviatio
 import HeaderLogo from "../components/HeaderLogo";
 import { db, getActiveDynastyId } from "../db";
 import { getConferenceName } from "../conferences";
-import { loadConferenceLogoMap, normalizeConfKey } from "../logoService";
+import { loadConferenceLogoMap, normalizeConfKey, loadTeamLogo, loadTeamLogos } from "../logoService";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { POSITION_LABELS, classLabel, positionLabel } from "../playerStatsUtils";
 
@@ -261,7 +261,7 @@ export default function TeamRosters() {
         firstMatch((key) =>
           db.teamSeasons.where("[dynastyId+seasonYear+tgid]").equals([dynastyId, seasonYear, key]).first()
         ),
-        firstMatch((key) => db.teamLogos.where("[dynastyId+tgid]").equals([dynastyId, key]).first()),
+        firstMatch((key) => loadTeamLogo(dynastyId, key)),
         firstMatch((key) => db.logoOverrides.where("[dynastyId+tgid]").equals([dynastyId, key]).first()),
       ]);
 
@@ -377,7 +377,7 @@ export default function TeamRosters() {
 
     (async () => {
       const [teamLogoRows, overrideRows] = await Promise.all([
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
       ]);
 

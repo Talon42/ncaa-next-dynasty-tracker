@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
+import { loadTeamLogos } from "../logoService";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { getConferenceName } from "../conferences";
 import { hasCompletedMatchup } from "../gameResults";
@@ -313,7 +314,7 @@ export default function TeamStats() {
 
     (async () => {
       const [teamLogoRows, overrideRows] = await Promise.all([
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
       ]);
 

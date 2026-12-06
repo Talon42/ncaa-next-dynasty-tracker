@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { getConferenceName } from "../conferences";
 import { pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
-import { loadConferenceLogoMap, loadPostseasonLogoMap, normalizeConfKey } from "../logoService";
+import { loadConferenceLogoMap, loadPostseasonLogoMap, normalizeConfKey, loadTeamLogos } from "../logoService";
 import { readCachedViewPreference, readViewFromSearch, readViewPreference, writeViewPreference } from "../viewPreference";
 import { buildRunningRecords, formatRecord } from "../runningRecords";
 
@@ -761,7 +761,7 @@ useEffect(() => {
           isAllSeasons
             ? db.teamSeasons.where({ dynastyId }).toArray()
             : db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
-          db.teamLogos.where({ dynastyId }).toArray(),
+          loadTeamLogos(dynastyId),
           db.logoOverrides.where({ dynastyId }).toArray(),
           isAllSeasons
             ? db.bowlGames.where({ dynastyId }).toArray()

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { getConferenceName } from "../conferences";
-import { loadConferenceLogoMap, normalizeConfKey } from "../logoService";
+import { loadConferenceLogoMap, normalizeConfKey, loadTeamLogos } from "../logoService";
 
 const FALLBACK_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -105,7 +105,7 @@ export default function TeamsIndex() {
     (async () => {
       const [latestTeams, teamLogoRows, overrideRows] = await Promise.all([
         db.latestTeamSeasons.where({ dynastyId }).toArray(),
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
       ]);
 

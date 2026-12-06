@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviationService";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
+import { loadTeamLogos } from "../logoService";
 import { getConferenceName } from "../conferences";
 import { countCompletedGamesByTeam } from "../gameResults";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
@@ -436,7 +437,7 @@ export default function PlayerStats() {
 
     (async () => {
       const [teamLogoRows, overrideRows] = await Promise.all([
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
       ]);
 

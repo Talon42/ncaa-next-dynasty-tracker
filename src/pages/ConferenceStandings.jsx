@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { getConferenceName } from "../conferences";
-import { loadConferenceLogoMap, normalizeConfKey } from "../logoService";
+import { loadConferenceLogoMap, normalizeConfKey, loadTeamLogos } from "../logoService";
 import { hasCompletedMatchup } from "../gameResults";
 
 const FALLBACK_TEAM_LOGO =
@@ -269,7 +269,7 @@ useEffect(() => {
 
     (async () => {
       const [teamLogoRows, overrideRows] = await Promise.all([
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
       ]);
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
+import { loadTeamLogos } from "../logoService";
 import { getConferenceName } from "../conferences";
 import { buildTeamSeasonWinLossMap, computeCoachCareerRecord } from "../coachRecords";
 import { buildRunningRecords, formatRecord } from "../runningRecords";
@@ -92,7 +93,7 @@ export default function Coaches() {
         db.games.where({ dynastyId }).toArray(),
         db.coachCareerBases.where({ dynastyId }).toArray(),
         db.teamSeasons.where({ dynastyId }).toArray(),
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
       ]);
 

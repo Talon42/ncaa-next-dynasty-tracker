@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
+import { loadTeamLogos } from "../logoService";
 import { getConferenceName } from "../conferences";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 import { buildRunningRecords, formatRecord } from "../runningRecords";
@@ -284,7 +285,7 @@ export default function Home() {
       const [gamesRaw, teamSeasonRows, teamLogoRows, overrideRows] = await Promise.all([
         db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
         db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
       ]);
 

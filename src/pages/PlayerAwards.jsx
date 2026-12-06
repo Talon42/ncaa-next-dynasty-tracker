@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../db";
 import { getConferenceName } from "../conferences";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
-import { loadAwardLogoMap } from "../logoService";
+import { loadAwardLogoMap, loadTeamLogos } from "../logoService";
 import { positionLabel, classLabel } from "../playerStatsUtils";
 import { readViewFromSearch, readViewPreference, writeViewPreference } from "../viewPreference";
 import { awardStatsForPlayerRow } from "../awardWinnerStats";
@@ -328,7 +328,7 @@ export default function PlayerAwards() {
         wantsAllAmericans
           ? (db.playerAllAmericans2 ?? db.playerAllAmericans).where("dynastyId").equals(dynastyId).toArray()
           : Promise.resolve([]),
-        db.teamLogos.where({ dynastyId }).toArray(),
+        loadTeamLogos(dynastyId),
         db.logoOverrides.where({ dynastyId }).toArray(),
       ]);
 
