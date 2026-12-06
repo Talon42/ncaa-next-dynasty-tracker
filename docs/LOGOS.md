@@ -19,6 +19,6 @@ Notes:
 
 ## NCAA team logos on dark backgrounds
 
-The bundled NCAA light-background team catalog has local PNG variants for logos with enclosed transparency. The app fills those interiors with white and keeps the exterior transparent. Logo overrides still use their configured images.
+The app displays a bundled PNG with a white interior and transparent exterior for the NCAA BYU catalog URL. All other team logos display from their configured URLs.
 
-After updating the NCAA team logo CSV, regenerate the variants with `python scripts/generate_team_logo_interiors.py` in a Python environment with Pillow and PyMuPDF installed.
+For future transparency fixes, edit and review each logo individually, then register its bundled asset against the exact catalog URL in `src/logoService.js`.

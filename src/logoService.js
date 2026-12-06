@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { db } from "./db";
 import { normalizeBowlName } from "./postseasonMeta";
+import byuLogoUrl from "./assets/team-logo-interiors/byu.png?url&no-inline";
 
 const CSV_PATH = `${import.meta.env.BASE_URL}logos/ncaa_team_logos.csv`;
 const CONF_CSV_PATH = `${import.meta.env.BASE_URL}logos/conference_logos.csv`;
@@ -8,17 +9,10 @@ const POSTSEASON_CSV_PATH = `${import.meta.env.BASE_URL}logos/postseason.csv`;
 const AWARD_CSV_PATH = `${import.meta.env.BASE_URL}logos/award_logos.csv`;
 const LOGO_INDEX_PATH = `${import.meta.env.BASE_URL}logos/index.json`;
 const CSV_HASH_KEY = "logosCsvHashV2";
-const NCAA_LIGHT_TEAM_LOGO = /^https:\/\/www\.ncaa\.com\/sites\/default\/files\/images\/logos\/schools\/bgl\/([a-z0-9-]+)\.svg$/;
-const whiteInteriorLogos = import.meta.glob("./assets/team-logo-interiors/*.png", {
-  eager: true,
-  query: "?url&no-inline",
-  import: "default",
-});
+const NCAA_BYU_LOGO_URL = "https://www.ncaa.com/sites/default/files/images/logos/schools/bgl/byu.svg";
 
 function resolveTeamLogo(row) {
-  const match = row?.url?.match(NCAA_LIGHT_TEAM_LOGO);
-  const url = match && whiteInteriorLogos[`./assets/team-logo-interiors/${match[1]}.png`];
-  return url ? { ...row, url } : row;
+  return row?.url === NCAA_BYU_LOGO_URL ? { ...row, url: byuLogoUrl } : row;
 }
 
 // Resolve bundled variants only for display. IndexedDB and backups retain source URLs.
