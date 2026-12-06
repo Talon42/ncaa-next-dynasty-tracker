@@ -106,11 +106,17 @@ function DynastyArchiveCoverage({ coverage }) {
   );
 }
 
-function Modal({ title, children, maxWidth = 560 }) {
+function Modal({ title, children, maxWidth = 560, onClose, canClose = true }) {
   return (
-    <div className="modalOverlay">
-      <div className="card" style={{ width: "100%", maxWidth }}>
-        <h2 style={{ margin: 0, marginBottom: 8, textAlign: "center" }}>{title}</h2>
+    <div className="modalOverlay" onClick={(event) => {
+      if (canClose && event.target === event.currentTarget) onClose?.();
+    }}>
+      <div className="card modalCard" style={{ width: "100%", maxWidth }}>
+        <div className="modalHeader">
+          <span aria-hidden="true" />
+          <h2>{title}</h2>
+          {canClose ? <button type="button" className="modalIconClose" onClick={onClose} aria-label="Close modal">×</button> : <span />}
+        </div>
         <div style={{ marginTop: 4 }}>{children}</div>
       </div>
     </div>
@@ -1076,7 +1082,7 @@ export default function App() {
 
       {/* New Dynasty Modal */}
       {showNewDynasty && (
-        <Modal title="Create New Dynasty" maxWidth={420}>
+        <Modal title="Create New Dynasty" maxWidth={420} onClose={() => setShowNewDynasty(false)}>
           <div className="importModal">
             <label className="importField">
               <span>Dynasty Name</span>
@@ -1124,7 +1130,12 @@ export default function App() {
       )}
 
       {dynastyRefresh && (
-        <Modal title="Refresh Dynasty" maxWidth={380}>
+        <Modal title="Refresh Dynasty" maxWidth={380}
+          canClose={Boolean(dynastyRefresh.error || dynastyRefresh.preview)}
+          onClose={() => {
+            if (dynastyRefresh.preview) dynastyRefresh.resolve(false);
+            else setDynastyRefresh(null);
+          }}>
           <div className="importModal">
             <div>
               <strong>{activeDynasty?.name}</strong>
@@ -1134,7 +1145,6 @@ export default function App() {
               <>
                 <p className="kicker backupError" role="alert">{dynastyRefresh.error}</p>
                 <div className="importActions">
-                  <button onClick={() => setDynastyRefresh(null)}>Close</button>
                   {activeDynasty && folderAccessSupported && (
                     <button onClick={() => {
                       setDynastyRefresh(null);
@@ -1159,7 +1169,7 @@ export default function App() {
 
       {/* Dynasty Options Modal */}
       {showDynastyActions && selectedDynasty && (
-        <Modal title="Dynasty Options">
+        <Modal title="Dynasty Options" canClose={!selectingFolder} onClose={() => setShowDynastyActions(false)}>
           <p className="kicker">
             Selected: <b>{selectedDynasty.name}</b>
           </p>
@@ -1190,7 +1200,6 @@ export default function App() {
           )}
 
           <div className="importActions">
-            <button onClick={() => setShowDynastyActions(false)} disabled={selectingFolder}>Close</button>
             {configuringActiveDynasty ? (
               <button
                 onClick={changeDynastyFolder}
@@ -1212,7 +1221,7 @@ export default function App() {
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && selectedDynasty && (
-        <Modal title="Confirm Delete">
+        <Modal title="Confirm Delete" onClose={() => setShowDeleteConfirm(false)}>
           <p>
             Delete dynasty <b>{selectedDynasty.name}</b>?
           </p>
@@ -1242,16 +1251,13 @@ export default function App() {
       )}
 
       {deleteBlocked && (
-        <Modal title="Unable to Clear Storage" maxWidth={520}>
+        <Modal title="Unable to Clear Storage" maxWidth={520} onClose={() => setDeleteBlocked(false)}>
           <p>
             The database could not be deleted because another tab or window is still using it.
           </p>
           <p className="kicker">
             Please close other tabs for this app and try deleting the dynasty again.
           </p>
-          <div className="importActions">
-            <button onClick={() => setDeleteBlocked(false)}>Close</button>
-          </div>
         </Modal>
       )}
 
@@ -1268,22 +1274,22 @@ export default function App() {
       )}
 
       {optimizeBlocked && (
-        <Modal title="Unable to Optimize" maxWidth={520}>
+        <Modal title="Unable to Optimize" maxWidth={520} onClose={() => setOptimizeBlocked(false)}>
           <p>
             The database could not be rebuilt because another tab or window is still using it.
           </p>
           <p className="kicker">
             Close other tabs for this app and try again.
           </p>
-          <div className="importActions">
-            <button onClick={() => setOptimizeBlocked(false)}>Close</button>
-          </div>
         </Modal>
       )}
 
       {/* Backup Modal */}
       {showBackupModal && (
-        <Modal title="Import / Export">
+        <Modal title="Import / Export" onClose={() => {
+          setShowBackupModal(false);
+          resetImportState();
+        }}>
           <div className="importModal backupModal">
             <div className="backupSection">
               <h3 style={{ marginTop: 0 }}>Export Database</h3>
@@ -1347,14 +1353,6 @@ export default function App() {
 
               <div className="importActions">
                 <button
-                  onClick={() => {
-                    setShowBackupModal(false);
-                    resetImportState();
-                  }}
-                >
-                  Close
-                </button>
-                <button
                   className="primary"
                   onClick={onImportDatabase}
                   disabled={!importPayload || importBusy}
@@ -1369,7 +1367,7 @@ export default function App() {
       )}
 
       {showOptimizeModal && (
-        <Modal title="Optimize Database" maxWidth={520}>
+        <Modal title="Optimize Database" maxWidth={520} onClose={() => setShowOptimizeModal(false)}>
           <div className="importModal backupModal">
             <div className="backupSection">
               <p className="kicker importDescription">
@@ -1380,7 +1378,6 @@ export default function App() {
               </p>
               {optimizeErr ? <div className="kicker backupError">{optimizeErr}</div> : null}
               <div className="importActions">
-                <button onClick={() => setShowOptimizeModal(false)}>Close</button>
                 <button
                   className="danger"
                   onClick={() => {

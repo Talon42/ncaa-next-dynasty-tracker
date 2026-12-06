@@ -2106,6 +2106,47 @@ table tr:first-child th {
   z-index: 9999;
 }
 
+.modalCard {
+  position: relative;
+}
+
+.modalHeader {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.modalHeader h2 {
+  margin: 0;
+  text-align: center;
+}
+
+.modalIconClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.94);
+  color: inherit;
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.recruitProfileClose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+}
+
 .recruitingPage .playerStatsFilters {
   margin-bottom: 12px;
 }
@@ -2229,15 +2270,6 @@ table tr:first-child th {
 }
 
 .profilePageModalClose {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: rgba(20, 20, 20, 0.94);
-  font-size: 1.35rem;
-  line-height: 1;
-  cursor: pointer;
   pointer-events: auto;
 }
 

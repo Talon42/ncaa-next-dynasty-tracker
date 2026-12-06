@@ -27,7 +27,7 @@ export default function ProfilePageModal({ children, title }) {
     <dialog className="card profilePageModal" ref={dialog} aria-label={title}
       onCancel={(event) => { event.preventDefault(); close(); }} onClick={closeOnBackdrop}>
       <div className="profilePageModalToolbar">
-        <button type="button" className="profilePageModalClose" onClick={close} aria-label="Close profile">×</button>
+        <button type="button" className="modalIconClose profilePageModalClose" onClick={close} aria-label="Close profile">×</button>
       </div>
       {children}
     </dialog>
