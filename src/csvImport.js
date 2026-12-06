@@ -1307,7 +1307,6 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       return Number.isFinite(n) ? n : null;
     })(),
     tcrk: toNumberOrNull(r.TCRK ?? r.tcrk),
-    tcfp: toNumberOrNull(r.TCFP ?? r.tcfp),
     ocap: toNumberOrNull(r.OCAP ?? r.ocap),
     dcap: toNumberOrNull(r.DCAP ?? r.dcap),
   }));
@@ -1354,11 +1353,13 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       awayScore: played ? awayScore : null,
     }, bowlByKey);
     if (progress) {
-      if (!game.isExhibition && (homeTgid === "511" || awayTgid === "511")) return [];
+      const isDiscoveredCfpSlot = /^cfp\b|^college football playoff\b/i.test(String(game.bowlName ?? "")) &&
+        ((homeTgid === "511" && teamIds.has(awayTgid)) || (awayTgid === "511" && teamIds.has(homeTgid)));
+      if (!game.isExhibition && (homeTgid === "511" || awayTgid === "511") && !isDiscoveredCfpSlot) return [];
       if (![0, 1, 2].includes(gsta) || awayScore == null || homeScore == null) {
         throw new Error("The dynasty schedule contains an invalid game result. Save in-game and try again.");
       }
-      if (!game.isExhibition && (!teamIds.has(homeTgid) || !teamIds.has(awayTgid) || homeTgid === awayTgid)) {
+      if (!game.isExhibition && !isDiscoveredCfpSlot && (!teamIds.has(homeTgid) || !teamIds.has(awayTgid) || homeTgid === awayTgid)) {
         throw new Error("The dynasty schedule refers to an invalid matchup. Save in-game and try again.");
       }
     }
