@@ -2173,13 +2173,6 @@ table tr:first-child th {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
 
-.recruitProfileClose {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 1;
-}
-
 .recruitingPage .playerStatsFilters {
   margin-bottom: 12px;
 }
@@ -2276,24 +2269,9 @@ table tr:first-child th {
   margin-top: 12px;
 }
 
-.viewportCenteredModal {
-  position: fixed;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
-  overflow: auto;
-  margin: 0;
-}
-
-.recruitProfile {
-  width: min(560px, calc(100vw - 32px));
+.recruitProfileContent {
+  width: 100%;
   color: inherit;
-}
-
-.recruitProfileExpanded {
-  width: min(1500px, calc(100vw - 32px));
-  max-width: 1500px;
 }
 
 .recruitClassLink {
@@ -2324,8 +2302,8 @@ table tr:first-child th {
   position: fixed;
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
-  width: min(1040px, calc(100vw - 48px));
-  max-width: 1040px;
+  width: min(var(--profile-modal-width, 1040px), calc(100vw - var(--profile-modal-gutter, 48px)));
+  max-width: var(--profile-modal-width, 1040px);
   max-height: calc(100vh - 48px);
   max-height: calc(100dvh - 48px);
   margin: 0;
@@ -2339,6 +2317,16 @@ table tr:first-child th {
   background: rgba(20, 20, 20, 0.95);
   box-shadow: var(--shadow);
   color: inherit;
+}
+
+.profilePageModal[data-size="compact"] {
+  --profile-modal-width: 560px;
+  --profile-modal-gutter: 32px;
+}
+
+.profilePageModal[data-size="expanded"] {
+  --profile-modal-width: 1040px;
+  --profile-modal-gutter: 48px;
 }
 
 .profilePageModal::backdrop {
@@ -2377,19 +2365,16 @@ table tr:first-child th {
   overscroll-behavior: contain;
 }
 
-.recruitProfile::backdrop {
-  background: rgba(0, 0, 0, 0.7);
-}
-
-.recruitProfile header {
+.recruitProfileContent > header {
   text-align: center;
+  padding: 0 40px;
 }
 
-.recruitProfile header h2 {
+.recruitProfileContent header h2 {
   margin: 0 0 8px;
 }
 
-.recruitProfile header .recruitStars {
+.recruitProfileContent header .recruitStars {
   font-size: 1.45em;
 }
 
@@ -2408,7 +2393,7 @@ table tr:first-child th {
   gap: 8px;
 }
 
-.recruitProfile .recruitInterestLogo {
+.recruitProfileContent .recruitInterestLogo {
   width: 26px;
   height: 26px;
   flex: 0 0 auto;
@@ -2430,7 +2415,7 @@ table tr:first-child th {
   background: hsl(calc(var(--interest) * 125) 72% 48%);
 }
 
-.recruitProfile .recruitCommittedTeamLogo {
+.recruitProfileContent .recruitCommittedTeamLogo {
   display: block;
   width: 96px;
   height: 96px;
@@ -3105,7 +3090,6 @@ table tr:first-child th {
 }
 
 .modalCard,
-.recruitProfile,
 .profilePageModal {
   background-color: var(--panel);
   background-image: var(--app-modal-gradient);

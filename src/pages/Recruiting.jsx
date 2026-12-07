@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { archetypeLabelFromPposAndPten } from "../archetype";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../abbreviationService";
 import { db } from "../db";
 import { getConferenceName } from "../conferences";
 import { loadHometownLookup } from "../hometownService";
 import { loadTeamLogos } from "../logoService";
+import ProfilePageModal from "../components/ProfilePageModal";
 import { formatHeight, formatWeight } from "../playerMeasurements";
 import { positionLabel } from "../playerStatsUtils";
 import Player from "./Player";
@@ -168,16 +169,9 @@ function buildRecruitTeamMap(recruitingTeams, seasonTeams, teamLogoRows, overrid
 }
 
 function RecruitProfile({ dynastyId, recruit, onClose }) {
-  const dialog = useRef(null);
   const [activeTab, setActiveTab] = useState("recruiting");
   const [transferPlayerUid, setTransferPlayerUid] = useState(null);
   const [playerLookupComplete, setPlayerLookupComplete] = useState(!recruit.transfer);
-
-  useEffect(() => {
-    const element = dialog.current;
-    element.showModal();
-    return () => element.close();
-  }, []);
 
   useEffect(() => {
     if (!recruit.transfer || !dynastyId) {
@@ -200,25 +194,10 @@ function RecruitProfile({ dynastyId, recruit, onClose }) {
     return () => { active = false; };
   }, [dynastyId, recruit]);
 
-  function dismiss() {
-    dialog.current.close();
-    onClose();
-  }
-
-  function closeOnBackdrop(event) {
-    if (event.target !== dialog.current) return;
-    const bounds = dialog.current.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
-      dismiss();
-    }
-  }
-
   return (
-    <dialog className={`card viewportCenteredModal recruitProfile${recruit.transfer ? " recruitProfileExpanded" : ""}`}
-      ref={dialog} aria-labelledby="recruit-profile-name"
-      onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={closeOnBackdrop}>
-      <button type="button" className="modalIconClose recruitProfileClose" onClick={dismiss}
-        aria-label="Close recruit profile" />
+    <ProfilePageModal title={`${recruit.name} recruit profile`}
+      size={recruit.transfer ? "expanded" : "compact"} onClose={onClose}>
+      <div className="recruitProfileContent" aria-labelledby="recruit-profile-name">
       <header>
         <h2 id="recruit-profile-name">{recruit.name}</h2>
         <p className="kicker">{[recruit.positionName, recruit.tendency, recruit.city, recruit.state].filter(Boolean).join(" · ")}</p>
@@ -281,7 +260,8 @@ function RecruitProfile({ dynastyId, recruit, onClose }) {
               : <p className="muted">Historical player data is unavailable. Recruiting information remains available in the Recruiting tab.</p>}
         </div>
       )}
-    </dialog>
+      </div>
+    </ProfilePageModal>
   );
 }
 

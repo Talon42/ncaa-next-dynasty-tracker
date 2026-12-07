@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
-export default function ProfilePageModal({ children, title }) {
+export default function ProfilePageModal({ children, title, size = "expanded", onClose }) {
   const dialog = useRef(null);
   const navigate = useNavigate();
 
@@ -12,7 +12,8 @@ export default function ProfilePageModal({ children, title }) {
   }, []);
 
   function close() {
-    navigate(-1);
+    if (onClose) onClose();
+    else navigate(-1);
   }
 
   function closeOnBackdrop(event) {
@@ -24,7 +25,7 @@ export default function ProfilePageModal({ children, title }) {
   }
 
   return (
-    <dialog className="profilePageModal" ref={dialog} aria-label={title}
+    <dialog className="profilePageModal" data-size={size} ref={dialog} aria-label={title}
       onCancel={(event) => { event.preventDefault(); close(); }} onClick={closeOnBackdrop}>
       <div className="profilePageModalToolbar">
         <button type="button" className="modalIconClose profilePageModalClose" onClick={close} aria-label="Close profile" />
