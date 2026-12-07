@@ -1,13 +1,13 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import App from "./App";
-import { requestPersistentStorage } from "./persistence";
+import App from "./app/App";
+import { requestPersistentStorage } from "./database/persistence";
 import "./styles.css";
 import {
   ensureBundledLogoBaseLoaded,
   refreshTeamLogosForActiveDynastyMostRecentSeason,
-} from "./logoService";
+} from "./services/logoService";
 
 requestPersistentStorage();
 

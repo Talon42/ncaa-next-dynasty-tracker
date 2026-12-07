@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseDb08TableDirectory, sliceDb08TableBytes } from "../src/tdb/db08.js";
-import { extractDb08ChunksFromDynastySave } from "../src/tdb/extractDynastyDb.js";
+import { parseDb08TableDirectory, sliceDb08TableBytes } from "../src/import/decoder/db08.js";
+import { extractDb08ChunksFromDynastySave } from "../src/import/decoder/extractDynastyDb.js";
 
 function makeDb08(tableName, payload) {
   // Synthetic DB08 container with one directory entry and opaque table bytes.

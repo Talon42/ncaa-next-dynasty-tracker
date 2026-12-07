@@ -5,8 +5,8 @@ import {
   recruitingClassToDynastySeason,
   recruitingRankingLookupYears,
   recruitingRankingStoredYearToClassYear,
-} from "../src/recruitingClassYear.js";
-import { correctRecruitingClassScores } from "../src/recruitingClassScores.js";
+} from "../src/domain/recruiting/recruitingClassYear.js";
+import { correctRecruitingClassScores } from "../src/domain/recruiting/recruitingClassScores.js";
 
 test("2026 prospects and legacy 2026 rankings resolve to the 2027 class", () => {
   assert.equal(dynastySeasonToRecruitingClassYear(2026), 2027);
