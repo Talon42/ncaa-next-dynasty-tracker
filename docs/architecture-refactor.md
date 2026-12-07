@@ -1,6 +1,6 @@
 # Architecture refactor verification
 
-The local `architecture-refactor` branch started at `ea1ae56cfb11883d52719ca9733820ef60926f02`, the fetched head of `origin/on-demand-dynasty-import`. The fresh clone was clean before branching. The base held 107 tracked files and one root `AGENTS.md`. `main` was at `57dbcabd3a68bcc7ec98724208e22fe9f6a25f39`. All refactor commits are local.
+The local `architecture-refactor` branch started at `ea1ae56cfb11883d52719ca9733820ef60926f02`, the fetched head of `origin/on-demand-dynasty-import`. The fresh clone was clean before branching. The base held 107 tracked files and one root `AGENTS.md`. `main` was at `57dbcabd3a68bcc7ec98724208e22fe9f6a25f39`. The seven refactor commits were published on GitHub at `093f014e21f232c44ce24f28ca8d18d6612b6f10`. Their Git trees match the corresponding local commits.
 
 The source matched the audit's registered database, backup, CSV and stylesheet blobs. The checkout already had versioned native profile dialog sizes and the ranking-to-prospects drill-down. The route split carries both through. The existing Team Stats cell renders a poll badge and the Postseason table can suppress image fallback, so those cells retain their feature-specific implementations. Seven other team cells had identical markup and fallback behavior and now use the same component.
 
@@ -14,7 +14,7 @@ The source matched the audit's registered database, backup, CSV and stylesheet b
 | 3. Recruiting pilot | `140647d` | Split recruiting class and board queries, view calculations, tables and recruit profiles. The build and browser checks passed, including the legacy 2026 ranking key displayed as the 2027 class. |
 | 3. Remaining features | `5d8627d` | Extracted player and coach profile queries and sections, tables and other presentation for players, teams, coaches, postseason, awards, schedule and rankings, plus conference record calculation. Both builds passed. Seeded browser routes and the dynasty workflow checks passed. |
 | 4. Shared UI and styles | `30a9b2e` | Reused identical team cells and coach approval labels, and split the stylesheet at existing cascade boundaries. Both renderer builds and the complete browser check passed. Compiled CSS matched the baseline byte for byte. |
-| 5. Import and persistence gate | Phase 1 relocation | The decoder, CSV adapter and schema are in their target directories. Verified source equivalence, worker output, planner decisions, v24 migration, v25 reopen, backup/restore and optimization with disposable fixtures. Real-save verification was blocked, so importer internals stayed together. |
+| 5. Import and persistence gate | Phase 1 relocation | The decoder, CSV adapter and schema are in their target directories. Verified source equivalence, worker output, planner decisions, v24 migration, v25 reopen, backup/restore and optimization with disposable fixtures. Importer internals stayed together during the refactor. The real-save follow-up is recorded below. |
 | 6. Documentation and final checks | This commit | Added ownership guidance, verified imports and checked the final diff for stale paths, cycles and unintended changes. |
 
 ## Verification results
@@ -26,9 +26,24 @@ The source matched the audit's registered database, backup, CSV and stylesheet b
 - **PASS** Against real IndexedDB in a disposable Chromium profile, a synthetic v24 recruiting row migrated through v25, preserved its score and an unrelated preference, and survived reopening. Seeded archive cases confirmed older-week detection, historical-year classification, rollover to 2027 and partial-coverage planning. The decoder worker bundles were byte-identical to baseline.
 - **PASS** Case-sensitive static imports resolved with zero cycles across 113 JavaScript and JSX modules. The database schema, backup, latest snapshot, CSV import, progression and source logic matched the baseline after accounting for import and worker path rewrites. The existing dependency lock, HTML, Vite configuration, public assets and Electron code matched the base.
 
+## Real PCSX2 save verification
+
+The supplied `dynasty.7z` contained 11 extensionless saves, from `01_preseason` through `11_endseason`. Its SHA-256 is `719e05bc13c461c1ba6ded6f33c69b6aa247a3aa8fdc6da4a04477e21bb9305f`. The tests used read-only fixture copies and separate, disposable Chromium profiles. The app used the real Refresh Dynasty UI, decoder worker, importer and IndexedDB. A local test bridge supplied the save bytes. A separate check exercised the actual desktop folder-reading module with copies in individual folders on both revisions.
+
+| Check | Result |
+|---|---|
+| Decode all 11 saves | Matching phase metadata and CSV output on both revisions. |
+| File source | Both desktop folder-reading implementations returned the source bytes for all 11 saves and rejected a missing folder. |
+| Chronological import | Matching contents across all 25 IndexedDB tables at each of the 11 refreshes. Recruiting advanced from week 1 to week 3, and the season rolled from 2026 to 2027. |
+| Replay of 2026 Week 1 after completing 2027 | Matching outcomes. Both branches kept the newer game and player archives and recorded the older save's phase metadata, including its MPSA value. |
+| Rollover with an incomplete 2026 archive | Matching confirmation. Cancelling preserved every table. Accepting kept 2026 marked partial and recovered some historical player data. |
+| Historical 2026 completion with 2027 active | Matching confirmation. Cancelling preserved every table. Accepting filled the 2026 archive and cleared its partial status while keeping 2027 active. |
+
+The 17 matching comparison points include the 11 chronological refreshes, one replay and five reconciliation actions. Timestamp fields were normalized and test UUIDs were deterministic. In an initial reconciliation comparison, only one profile wrote the implicit cards preference during capture, and randomly selected coach quotes differed. The repeated reconciliation used the same initial view preference and a fixed random value. Selecting the schedule table explicitly saved the preference and restored it on reload on both versions. The final chronological archive held 1,818 games, 23,437 player-season records, 14,466 player identities and 4,830 offseason recruiting records. The uploaded saves contained no final class-ranking results.
+
 ## Limits and deferred work
 
-- **BLOCKED** No real PCSX2 dynasty save was supplied. Full archive import and reconciliation, confirmation and cancellation with conflicting results, retained history and offseason imports, transfer identity across seasons, and locked or changing save handling remain unverified. The CSV, retained-history, recruiting archive and write-transaction algorithms stayed at the relocation checkpoint.
+- **NOT RUN** The supplied saves did not exercise final class-ranking or transfer tables, conflicting completed scores, or an actively locked or changing save file. The existing synthetic tests still cover ranking correction and legacy year lookup.
 - **NOT RUN** Native Windows Electron launch and IPC, the real browser directory picker and permission renewal, blocked IndexedDB deletion with another tab open, and deletion of the last dynasty. The browser renderer and synthetic bridge checks cover only the listed paths.
 - The static review surfaced a pre-existing fallback in coach profile data that references `seasonYear` without a local binding. The populated coach fixture did not trigger that expression. The refactor moved the query code without changing the fallback.
 
@@ -57,6 +72,9 @@ git commit -m "Share matching team cells and preserve stylesheet order"
 
 git add AGENTS.md README.me docs/architecture-refactor.md
 git commit -m "Document renderer architecture and refactor verification"
+
+git add docs/architecture-refactor.md
+git commit -m "Record real PCSX2 save verification"
 ```
 
 ## Changed files
