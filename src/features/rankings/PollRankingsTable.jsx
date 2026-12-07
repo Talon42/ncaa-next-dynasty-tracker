@@ -1,32 +1,5 @@
-import { useEffect, useState } from "react";
+import TeamCell from "../../components/football/TeamCell";
 import { Link } from "react-router-dom";
-
-export const FALLBACK_LOGO =
-  "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
-
-function TeamCell({ name, logoUrl }) {
-  const [src, setSrc] = useState(logoUrl || FALLBACK_LOGO);
-
-  useEffect(() => {
-    setSrc(logoUrl || FALLBACK_LOGO);
-  }, [logoUrl]);
-
-  return (
-    <div className="teamCell">
-      <img
-        className="teamLogo"
-        src={src}
-        alt=""
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => {
-          if (src !== FALLBACK_LOGO) setSrc(FALLBACK_LOGO);
-        }}
-      />
-      <span>{name}</span>
-    </div>
-  );
-}
 
 export default function PollRankingsTable({ sortedRows }) {
   return (

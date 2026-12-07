@@ -1,36 +1,11 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
+import TeamCell from "../../components/football/TeamCell";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../../database/db";
 import { getConferenceName, isFbsConferenceName } from "../../domain/games/conferences";
 import { isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { loadConferenceLogoMap, normalizeConfKey, loadTeamLogos } from "../../services/logoService";
-
-const FALLBACK_LOGO =
-  "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
-
-function TeamCell({ name, logoUrl }) {
-  const [src, setSrc] = useState(logoUrl || FALLBACK_LOGO);
-
-  useEffect(() => {
-    setSrc(logoUrl || FALLBACK_LOGO);
-  }, [logoUrl]);
-
-  return (
-    <div className="teamCell">
-      <img
-        className="teamLogo"
-        src={src}
-        alt=""
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => {
-          if (src !== FALLBACK_LOGO) setSrc(FALLBACK_LOGO);
-        }}
-      />
-      <span>{name}</span>
-    </div>
-  );
-}
 
 export default function TeamsIndex() {
   const location = useLocation();

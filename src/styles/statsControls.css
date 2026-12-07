@@ -1,0 +1,303 @@
+.hrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.hrow.teamHeader {
+  flex-direction: column;
+  align-items: center;
+}
+
+.hrow.bowlFilterHeader {
+  margin-top: 6px;
+  margin-bottom: 14px;
+}
+
+.hrow h2 {
+  margin: 10px 0;
+  font-size: var(--app-header-font-size);
+  font-weight: var(--app-header-font-weight);
+  line-height: var(--app-header-line-height);
+}
+
+.playerStatsNameCol {
+  width: var(--ps-name-w, 250px);
+  min-width: var(--ps-name-w, 250px);
+  max-width: var(--ps-name-w, 250px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Teams page: ensure conf cards and rows use the design radius. */
+.teamsPage .confCard {
+  border-radius: var(--radius);
+}
+.teamsPage .confCard .confTeams,
+.teamsPage .confCard .confTeamRow {
+  border-radius: var(--radius);
+}
+
+.playerStatsTable th.playerStatsNameCol,
+.playerStatsTable td.playerStatsNameCol {
+  padding-left: 18px;
+}
+
+.playerInlineTeamAbbr {
+  margin-left: 6px;
+  font-weight: 400;
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+.rosterNameCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rosterNameCell .teamLogo {
+  width: 18px;
+  height: 18px;
+}
+
+.playerStatsCategoryRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  column-gap: 28px;
+  row-gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.playerStatsCategoryBtn {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 6px 0 8px;
+  font-family: var(--app-font-family);
+  font-size: var(--app-control-font-size);
+  font-weight: var(--app-control-font-weight);
+  color: var(--muted);
+  letter-spacing: 0.2px;
+  box-shadow: none;
+}
+
+.playerStatsCategoryBtn.active {
+  color: var(--text);
+  border-bottom-color: var(--red);
+}
+
+.playerStatsControlRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.playerStatsSubTabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.playerStatsSubTabsRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.playerStatsSubTabBtn {
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-family: var(--app-font-family);
+  font-size: var(--app-control-font-size);
+  font-weight: var(--app-control-font-weight);
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.playerStatsSubTabBtn.active {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.playerStatsFilters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filterMenuWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.filterMenuWrapSolo {
+  margin-left: auto;
+}
+
+.filterMenuBtn {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 0;
+  flex-direction: column;
+  flex: 0 0 auto;
+}
+
+.filterMenuBtn span {
+  display: block;
+  width: 16px;
+  height: 2px;
+  background: var(--text);
+  border-radius: 999px;
+}
+
+.filterMenuPopover {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  transform: none;
+  width: max-content;
+  max-width: 92vw;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  z-index: 1500;
+}
+
+.filterMenuHeader {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.filterMenuContent {
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.filterMenuContent select,
+.filterMenuContent input {
+  width: min(320px, 84vw);
+  max-width: 100%;
+}
+
+.playerStatsTable .returnsGroupRowCompact {
+  display: none;
+}
+
+.playerStatsTable .returnsGroupRowTiny {
+  display: none;
+}
+
+.playerStatsTable .kickingGroupRowCompact {
+  display: none;
+}
+
+.playerStatsControlDivider {
+  width: 1px;
+  height: 26px;
+  background: var(--border);
+  opacity: 0.6;
+  margin: 0 4px;
+}
+
+.playerStatsViewToggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.playerStatsFilters select,
+.playerStatsFilters input {
+  max-width: 180px;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-family: var(--app-font-family);
+  font-size: var(--app-control-font-size);
+  font-weight: var(--app-control-font-weight);
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+}
+
+.playerStatsFilters select {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) calc(50% - 2px),
+    calc(100% - 11px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 24px;
+}
+
+.breadcrumbRow {
+  display: flex;
+  align-items: center;
+}
+
+.breadcrumbBack {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  padding: 4px 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+
+.breadcrumbBack:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+.breadcrumbBackIcon {
+  width: 16px;
+  height: 16px;
+}

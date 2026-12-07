@@ -1,3 +1,5 @@
+import { approvalLabel } from "./coachApproval";
+import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../../database/db";
@@ -7,7 +9,7 @@ import { buildTeamSeasonWinLossMap, computeCoachCareerRecord } from "../../domai
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { buildRunningRecords, formatRecord } from "../../domain/games/runningRecords";
-import CoachesTable, { FALLBACK_LOGO, approvalLabel } from "./CoachesTable";
+import CoachesTable from "./CoachesTable";
 
 export default function Coaches() {
   const location = useLocation();

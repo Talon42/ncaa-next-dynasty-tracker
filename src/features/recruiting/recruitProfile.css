@@ -1,0 +1,56 @@
+.recruitProfileContent > header {
+  text-align: center;
+  padding: 0 40px;
+}
+
+.recruitProfileContent header h2 {
+  margin: 0 0 8px;
+}
+
+.recruitProfileContent header .recruitStars {
+  font-size: 1.45em;
+}
+
+.recruitInterestCell {
+  width: 45%;
+}
+
+.recruitInterestStatus {
+  display: flex;
+  align-items: center;
+}
+
+.recruitInterestTeam {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recruitProfileContent .recruitInterestLogo {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+}
+
+.recruitInterestBar {
+  flex: 1;
+  min-width: 0;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.recruitInterestFill {
+  width: calc(var(--interest) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: hsl(calc(var(--interest) * 125) 72% 48%);
+}
+
+.recruitProfileContent .recruitCommittedTeamLogo {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 10px auto 6px;
+}

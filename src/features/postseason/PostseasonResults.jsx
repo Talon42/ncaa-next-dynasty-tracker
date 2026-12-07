@@ -1,9 +1,7 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
-
-export const FALLBACK_LOGO =
-  "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
 
 function TeamCell({ name, logoUrl, showFallback = true }) {
   const [src, setSrc] = useState(logoUrl || (showFallback ? FALLBACK_LOGO : ""));

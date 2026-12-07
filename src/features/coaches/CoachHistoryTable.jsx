@@ -1,6 +1,7 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { Link } from "react-router-dom";
 
-export default function CoachHistoryTable({ seasonRows, FALLBACK_LOGO }) {
+export default function CoachHistoryTable({ seasonRows }) {
   return (
     <div className="tableWrap coachHistoryTable">
       <table className="table">

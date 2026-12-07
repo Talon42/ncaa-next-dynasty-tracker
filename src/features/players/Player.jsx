@@ -1,3 +1,4 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { db } from "../../database/db";
@@ -27,8 +28,6 @@ const SPECIAL_TEAMS_TABS = [
   { key: "Kicking", label: "Kicking" },
   { key: "Punting", label: "Punting" },
 ];
-const FALLBACK_LOGO =
-  "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
 const CAPTAIN_LOGO = `${import.meta.env.BASE_URL}logos/captain.png`;
 const PRIDE_STICKER_LOGO = `${import.meta.env.BASE_URL}logos/pride_sticker.png`;
 const ALL_AMERICAN_LOGO =
@@ -1022,4 +1021,3 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
     </div>
   );
 }
-

@@ -1,3 +1,4 @@
+import { TEAM_LOGO_FALLBACK } from "../../components/football/teamLogoFallback";
 import { useEffect, useState } from "react";
 import { getOrCreateCoachQuote } from "../../services/coachQuotes";
 import { db, getActiveDynastyId } from "../../database/db";
@@ -8,13 +9,13 @@ import { createPostseasonLogoResolver } from "../../domain/games/postseasonMeta"
 
 const COACH_AGE_OFFSET = 23;
 
-export default function useCoachProfileData(coachId, fallbackLogo) {
+export default function useCoachProfileData(coachId) {
   const [dynastyId, setDynastyId] = useState(null);
   const [postseasonLogoMap, setPostseasonLogoMap] = useState(new Map());
   const [header, setHeader] = useState({
     name: "",
     teamName: "",
-    teamLogo: fallbackLogo,
+    teamLogo: TEAM_LOGO_FALLBACK,
     prestige: null,
   });
   const [seasonRows, setSeasonRows] = useState([]);
@@ -68,7 +69,7 @@ export default function useCoachProfileData(coachId, fallbackLogo) {
 
   useEffect(() => {
     if (!dynastyId || !coachId) {
-      setHeader({ name: "", teamName: "", teamLogo: fallbackLogo, prestige: null });
+      setHeader({ name: "", teamName: "", teamLogo: TEAM_LOGO_FALLBACK, prestige: null });
       setSeasonRows([]);
       setTrophyWins([]);
       setTendencyScale({ offMax: 80, defMax: 80 });
@@ -108,7 +109,7 @@ export default function useCoachProfileData(coachId, fallbackLogo) {
         .sort((a, b) => Number(b.seasonYear) - Number(a.seasonYear));
 
       if (!sorted.length) {
-        setHeader({ name: "", teamName: "", teamLogo: fallbackLogo, prestige: null });
+        setHeader({ name: "", teamName: "", teamLogo: TEAM_LOGO_FALLBACK, prestige: null });
         setSeasonRows([]);
         setTrophyWins([]);
         setTendencyScale({ offMax: 80, defMax: 80 });
@@ -199,7 +200,7 @@ export default function useCoachProfileData(coachId, fallbackLogo) {
       const baseLogoByTgid = new Map(teamLogoRows.map((r) => [String(r.tgid), r.url]));
       const overrideByTgid = new Map(overrideRows.map((r) => [String(r.tgid), r.url]));
       const logoFor = (id) =>
-        overrideByTgid.get(String(id)) || baseLogoByTgid.get(String(id)) || fallbackLogo;
+        overrideByTgid.get(String(id)) || baseLogoByTgid.get(String(id)) || TEAM_LOGO_FALLBACK;
 
       const teamNameBySeasonTgid = new Map(
         teamSeasons.map((t) => {

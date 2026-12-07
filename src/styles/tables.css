@@ -1,0 +1,347 @@
+/* Tables */
+.tableWrap,
+.statsTableWrap {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: visible;
+  overflow-y: visible;
+  position: relative;
+  /* Wrapper handles outer border and rounded corners */
+  border-radius: 14px;
+  border: 1px solid #2a2a2a;
+  overflow: hidden;
+}
+
+@media (max-width: 1024px) {
+  .tableWrap,
+  .statsTableWrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+
+/* Fixed-width first column utility (opt-in per table). */
+.firstColFixed280 th:first-child,
+.firstColFixed280 td:first-child {
+  width: 280px;
+  min-width: 280px;
+  max-width: 280px;
+}
+
+@media (max-width: 1440px) {
+  /* On small screens we scroll the whole table; don't force a wide fixed first column. */
+  .firstColFixed280 th:first-child,
+  .firstColFixed280 td:first-child {
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+.table {
+  width: 100%;
+  /* Table internals use separated borders so wrapper controls outer border */
+  border-collapse: separate;
+  border-spacing: 0;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  min-width: 0;
+}
+
+/* Remove any default/inherited cell borders so wrapper & explicit rules control dividers */
+.table th,
+.table td {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Internal vertical column borders (apply to all but last column) */
+.table th:not(:last-child),
+.table td:not(:last-child) {
+  border-right: 1px solid #2a2a2a;
+}
+
+/* First row bottom border: applies to thead th, or tbody first row cells if no thead */
+.table thead th {
+  border-bottom: 1px solid #2a2a2a;
+}
+.table tbody tr:first-child th {
+  border-bottom: 1px solid #2a2a2a;
+}
+
+/* Global header-bottom border for all tables (header row only).
+   Applies to `thead` headers, and to the first row in tables
+   that don't use `thead`/`tbody`. Uses `var(--border)` and
+   `!important` to ensure visibility across table resets. */
+table thead th {
+  border-bottom: 1px solid var(--border) !important;
+}
+table tr:first-child th {
+  border-bottom: 1px solid var(--border) !important;
+}
+
+
+.statsTable {
+  width: 100%;
+  max-width: 100%;
+}
+
+.teamStatsTable {
+  width: 100%;
+  max-width: 100%;
+  --teamstats-team-min: 280px;
+  --teamstats-team-max: 280px;
+  --teamstats-team-w: 280px;
+  --teamstats-stat-w: 84px;
+  table-layout: fixed;
+}
+
+.teamStatsTable col.teamColWidth {
+  width: var(--teamstats-team-w);
+}
+
+.teamStatsTable col.statColWidth {
+  width: auto;
+}
+
+/* Team Stats group header rows:
+   - Desktop uses the full colSpan layout.
+   - <=1024 uses a compact colSpan layout that matches P0/P1 visibility. */
+.teamStatsTable .teamStatsGroupRowCompact {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .teamStatsTable .teamStatsGroupRow {
+    display: none;
+  }
+}
+
+.table thead th {
+  text-align: left;
+  font-size: var(--app-table-header-font-size);
+  font-weight: var(--app-table-header-font-weight);
+  letter-spacing: 0.35px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+.table thead th.tableGroupHeader {
+  text-align: center;
+  color: var(--muted);
+}
+
+.table thead th.tableGroupDivider,
+.table tbody td.tableGroupDivider {
+  border-left: 1px solid var(--border);
+}
+
+/* Explicit divider for columns that need a full-height separator. */
+.table thead th.dividerAfter,
+.table tbody td.dividerAfter {
+  position: relative;
+}
+
+.table thead th.dividerAfter::after,
+.table tbody td.dividerAfter::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #2a2a2a;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.table thead th.gDividerLeft,
+.table tbody td.gDividerLeft {
+  border-left: 1px solid var(--border);
+}
+
+.table thead th.noDividerAfterG,
+.table tbody td.noDividerAfterG {
+  border-left: 0;
+}
+
+
+.table thead th.teamDivider,
+.table tbody td.teamDivider {
+  border-left: 1px solid var(--border);
+}
+
+/* Desktop: visible vertical dividers for Team Stats parent/group columns. */
+.teamStatsTable thead th.tableGroupDivider,
+.teamStatsTable tbody td.tableGroupDivider {
+  border-left: 1px solid #2a2a2a !important;
+  position: relative;
+}
+
+.teamStatsTable thead th.tableGroupDivider::before,
+.teamStatsTable tbody td.tableGroupDivider::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #2a2a2a;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.table tbody td {
+  padding: 8px 12px;
+  font-size: var(--app-table-cell-font-size);
+  font-weight: var(--app-table-cell-font-weight);
+  border-bottom: 1px solid rgba(42,42,42,0.85);
+  white-space: nowrap;
+}
+
+/* Explicit padding for TEAM column (first column in team tables) */
+.teamCol,
+.teamCol th,
+.teamCol td,
+.table thead th.teamCol,
+.table tbody td.teamCol {
+  padding: 8px 12px;
+}
+
+.table th.statCol,
+.table td.statCol {
+  text-align: right;
+}
+
+.playerStatsTable td.statCol,
+.playerStatsTable td.playerStatsGCol {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.playerStatsTable th.statCol,
+.playerStatsTable th.playerStatsGCol {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.playerStatsTable th.playerStatsGCol,
+.playerStatsTable td.playerStatsGCol {
+  text-align: center;
+}
+
+.table td.playerStatLeader {
+  color: rgba(216, 180, 90, 0.95);
+  text-shadow: 0 0 6px rgba(216, 180, 90, 0.25);
+}
+
+.table th.centerCol,
+.table td.centerCol {
+  text-align: center;
+}
+
+.playerStatsTable th:first-child,
+.playerStatsTable td:first-child {
+  width: 42px;
+  min-width: 42px;
+}
+
+.playerStatsTable {
+  table-layout: fixed;
+  --ps-name-w: 250px;
+  --ps-meta-w: 56px;
+  --ps-stat-w: 56px;
+}
+
+.playerStatsTable col.playerStatsJerseyCol {
+  width: 30px;
+}
+
+.playerStatsTable col.playerStatsRankCol {
+  width: 42px;
+}
+
+.playerStatsTable col.playerStatsNameColWidth {
+  width: var(--ps-name-w);
+}
+
+.playerStatsTable col.playerStatsMetaCol {
+  width: var(--ps-meta-w);
+}
+
+.playerStatsTable col.playerStatsStatCol {
+  width: auto;
+}
+
+.playerStatsTable col.playerStatsGColWidth {
+  width: var(--ps-stat-w);
+}
+
+.offenseStatsTable {
+  --ps-stat-w: 56px;
+}
+
+.defenseStatsTable {
+  --ps-stat-w: 56px;
+}
+
+.playerStatsTable th.centerCol,
+.playerStatsTable td.centerCol {
+  width: var(--ps-meta-w);
+  min-width: var(--ps-meta-w);
+  max-width: var(--ps-meta-w);
+  white-space: nowrap;
+}
+
+.playerStatsTable th.statCol,
+.playerStatsTable td.statCol {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.playerStatsTable th.playerStatsGCol,
+.playerStatsTable td.playerStatsGCol {
+  text-align: center;
+}
+
+.table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.015); }
+.table tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
+
+.playerSeasonNoteCell {
+  padding: 10px 12px;
+  text-align: center;
+}
+
+.playerSeasonNote {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+  text-align: center;
+  justify-content: center;
+}
+
+.playerSeasonNote::before,
+.playerSeasonNote::after {
+  content: "";
+  flex: 1 1 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.table tbody tr.playerTotalsDivider td {
+  padding: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2) inset;
+}

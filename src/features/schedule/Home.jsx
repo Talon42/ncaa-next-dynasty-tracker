@@ -1,3 +1,4 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
@@ -8,7 +9,7 @@ import { buildRunningRecords, formatRecord } from "../../domain/games/runningRec
 import { isScheduledMatchup, isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { readCachedViewPreference, readViewFromSearch, readViewPreference, writeViewPreference } from "../../utils/viewPreference";
-import { ScheduleCards, ScheduleTable, FALLBACK_LOGO } from "./ScheduleViews";
+import { ScheduleCards, ScheduleTable } from "./ScheduleViews";
 
 export default function Home() {
   const location = useLocation();

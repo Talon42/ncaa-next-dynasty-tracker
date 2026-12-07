@@ -1,42 +1,7 @@
-import { useEffect, useState } from "react";
+import { approvalLabel } from "./coachApproval";
+import TeamCell from "../../components/football/TeamCell";
 import { Link } from "react-router-dom";
 import ProfileLink from "../../components/football/ProfileLink";
-
-export const FALLBACK_LOGO =
-  "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
-
-function TeamCell({ name, logoUrl }) {
-  const [src, setSrc] = useState(logoUrl || FALLBACK_LOGO);
-
-  useEffect(() => {
-    setSrc(logoUrl || FALLBACK_LOGO);
-  }, [logoUrl]);
-
-  return (
-    <div className="teamCell">
-      <img
-        className="teamLogo"
-        src={src}
-        alt=""
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => {
-          if (src !== FALLBACK_LOGO) setSrc(FALLBACK_LOGO);
-        }}
-      />
-      <span>{name}</span>
-    </div>
-  );
-}
-
-export function approvalLabel(value) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return { text: "-", color: "inherit" };
-  if (n <= 5) return { text: "Danger", color: "#c53b3b" };
-  if (n <= 25) return { text: "Hot Seat", color: "#d77b2f" };
-  if (n <= 49) return { text: "Warm", color: "#d8a118" };
-  return { text: "Secure", color: "#2f9b4f" };
-}
 
 function recordLabel(wins, losses) {
   if (!Number.isFinite(wins) || !Number.isFinite(losses)) return "-";

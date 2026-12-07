@@ -1,3 +1,4 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_TEAM_LOGO } from "../../components/football/teamLogoFallback";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
@@ -8,9 +9,6 @@ import { hasSeasonGameResult, isSeniorBowlTeam } from "../../domain/games/gameRe
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { getVal } from "./teamStatValues";
 import TeamStatsTable from "./TeamStatsTable";
-
-const FALLBACK_TEAM_LOGO =
-  "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
 
 /**
  * Team Stats (TSSE)
@@ -636,7 +634,7 @@ export default function TeamStats() {
 	        <TeamStatsTable
            colsForTab={colsForTab} isOffenseTab={isOffenseTab} isDefenseTab={isDefenseTab}
            isEfficiencyTab={isEfficiencyTab} clickSort={clickSort} sortIndicator={sortIndicator}
-           sortedRows={sortedRows} FALLBACK_TEAM_LOGO={FALLBACK_TEAM_LOGO}
+           sortedRows={sortedRows}
          />
       )}
     </div>

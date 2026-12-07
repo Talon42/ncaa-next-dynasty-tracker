@@ -1,29 +1,5 @@
-import { useEffect, useState } from "react";
+import TeamCell from "../../components/football/TeamCell";
 import { Link } from "react-router-dom";
-
-function TeamCell({ FALLBACK_LOGO, name, logoUrl }) {
-  const [src, setSrc] = useState(logoUrl || FALLBACK_LOGO);
-
-  useEffect(() => {
-    setSrc(logoUrl || FALLBACK_LOGO);
-  }, [logoUrl]);
-
-  return (
-    <div className="teamCell">
-      <img
-        className="teamLogo"
-        src={src}
-        alt=""
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => {
-          if (src !== FALLBACK_LOGO) setSrc(FALLBACK_LOGO);
-        }}
-      />
-      <span>{name}</span>
-    </div>
-  );
-}
 
 function OutcomeBadge({ outcome }) {
   if (!outcome) return null;
@@ -47,7 +23,7 @@ function OutcomeBadge({ outcome }) {
   );
 }
 
-export function TeamSeasonResults({ seasonSections, lastPostseasonWinFor, recordTextForYear, FALLBACK_LOGO }) {
+export function TeamSeasonResults({ seasonSections, lastPostseasonWinFor, recordTextForYear }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       {seasonSections.map((sec) => (
@@ -114,7 +90,7 @@ export function TeamSeasonResults({ seasonSections, lastPostseasonWinFor, record
                           }}
                           title="View opponent team page"
                         >
-                          <TeamCell FALLBACK_LOGO={FALLBACK_LOGO} name={r.oppName} logoUrl={r.oppLogo} />
+                          <TeamCell name={r.oppName} logoUrl={r.oppLogo} />
                         </Link>
                       </div>
                     </td>
@@ -133,7 +109,7 @@ export function TeamSeasonResults({ seasonSections, lastPostseasonWinFor, record
   );
 }
 
-export function TeamResultsTable({ rows, FALLBACK_LOGO }) {
+export function TeamResultsTable({ rows }) {
   return (
     <div className="tableWrap">
       <table className="table">
@@ -180,7 +156,7 @@ export function TeamResultsTable({ rows, FALLBACK_LOGO }) {
                     }}
                     title="View opponent team page"
                   >
-                    <TeamCell FALLBACK_LOGO={FALLBACK_LOGO} name={r.oppName} logoUrl={r.oppLogo} />
+                    <TeamCell name={r.oppName} logoUrl={r.oppLogo} />
                   </Link>
                 </div>
               </td>

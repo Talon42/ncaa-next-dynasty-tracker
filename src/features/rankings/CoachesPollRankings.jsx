@@ -1,3 +1,4 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { useEffect, useMemo, useState } from "react";
 import { db, getActiveDynastyId } from "../../database/db";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../../services/logoService";
@@ -5,7 +6,7 @@ import { createPostseasonLogoResolver } from "../../domain/games/postseasonMeta"
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { hasSeasonGameResult } from "../../domain/games/gameResults";
-import PollRankingsTable, { FALLBACK_LOGO } from "./PollRankingsTable";
+import PollRankingsTable from "./PollRankingsTable";
 
 export default function CoachesPollRankings() {
   const [dynastyId, setDynastyId] = useState(null);

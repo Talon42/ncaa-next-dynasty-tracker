@@ -1,0 +1,68 @@
+/* Modal */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.70);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 9999;
+}
+
+.modalCard {
+  position: relative;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.modalHeader {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.modalHeader h2 {
+  margin: 0;
+  text-align: center;
+}
+
+.modalIconClose {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.94);
+  color: inherit;
+  font-size: 0;
+  font-weight: 400;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.modalIconClose::before,
+.modalIconClose::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  content: "";
+}
+
+.modalIconClose::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.modalIconClose::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}

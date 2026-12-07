@@ -1,8 +1,9 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_TEAM_LOGO } from "../../components/football/teamLogoFallback";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getVal } from "./teamStatValues";
 
-function TeamCell({ FALLBACK_TEAM_LOGO, name, logoUrl, rank }) {
+function TeamCell({ name, logoUrl, rank }) {
   const [src, setSrc] = useState(logoUrl || FALLBACK_TEAM_LOGO);
 
   useEffect(() => {
@@ -38,7 +39,7 @@ function TeamCell({ FALLBACK_TEAM_LOGO, name, logoUrl, rank }) {
 
 export default function TeamStatsTable({
   colsForTab, isOffenseTab, isDefenseTab, isEfficiencyTab, clickSort,
-  sortIndicator, sortedRows, FALLBACK_TEAM_LOGO,
+  sortIndicator, sortedRows,
 }) {
   return (
     <div style={{ width: "100%", maxWidth: "100%", minWidth: 0 }}>
@@ -148,7 +149,7 @@ export default function TeamStatsTable({
                    }}
                    title="View team page"
                  >
-                   <TeamCell FALLBACK_TEAM_LOGO={FALLBACK_TEAM_LOGO} name={r.teamName} logoUrl={r.logoUrl} rank={r.teamRank} />
+                   <TeamCell name={r.teamName} logoUrl={r.logoUrl} rank={r.teamRank} />
                  </Link>
                </td>
 

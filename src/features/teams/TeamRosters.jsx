@@ -1,3 +1,4 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_TEAM_LOGO } from "../../components/football/teamLogoFallback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
@@ -10,8 +11,6 @@ import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from
 import { POSITION_LABELS, positionLabel } from "../../domain/players/playerStatsUtils";
 import TeamRosterTable from "./TeamRosterTable";
 
-const FALLBACK_TEAM_LOGO =
-  "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
 const FALLBACK_CONF_LOGO = FALLBACK_TEAM_LOGO;
 
 const POSITION_FILTER_ORDER = [

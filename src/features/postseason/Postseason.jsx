@@ -1,3 +1,4 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../../database/db";
@@ -8,7 +9,7 @@ import { readCachedViewPreference, readViewFromSearch, readViewPreference, write
 import { buildRunningRecords, formatRecord } from "../../domain/games/runningRecords";
 import { identifyBowlGames } from "../../domain/games/gameResults";
 import { createPostseasonLogoResolver, getCfpRound } from "../../domain/games/postseasonMeta";
-import { FALLBACK_LOGO, renderBowlFilteredTable, renderMatchupCards } from "./PostseasonResults";
+import { renderBowlFilteredTable, renderMatchupCards } from "./PostseasonResults";
 import PlayoffBracket from "./PlayoffBracket";
 
 function playoffRoundForGame(game) {

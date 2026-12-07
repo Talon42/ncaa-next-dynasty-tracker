@@ -1,3 +1,5 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_TEAM_LOGO } from "../../components/football/teamLogoFallback";
+import TeamCell from "../../components/football/TeamCell";
 // src/features/standings/ConferenceStandings.jsx
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -9,37 +11,7 @@ import { isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { computeStandingsForConf } from "./conferenceRecords";
 
-const FALLBACK_TEAM_LOGO =
-  "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
-
 const FALLBACK_CONF_LOGO = FALLBACK_TEAM_LOGO;
-
-/**
- * Reused visual pattern from Team.jsx (team logo + name in a row)
- */
-function TeamCell({ name, logoUrl }) {
-  const [src, setSrc] = useState(logoUrl || FALLBACK_TEAM_LOGO);
-
-  useEffect(() => {
-    setSrc(logoUrl || FALLBACK_TEAM_LOGO);
-  }, [logoUrl]);
-
-  return (
-    <div className="teamCell">
-      <img
-        className="teamLogo"
-        src={src}
-        alt=""
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => {
-          if (src !== FALLBACK_TEAM_LOGO) setSrc(FALLBACK_TEAM_LOGO);
-        }}
-      />
-      <span>{name}</span>
-    </div>
-  );
-}
 
 /**
  * Conference header row (logo + name)

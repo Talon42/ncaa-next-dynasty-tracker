@@ -1,3 +1,4 @@
+import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import ProfileLink from "../../components/football/ProfileLink";
@@ -8,9 +9,6 @@ import { hasSeasonGameResult, identifyBowlGames, isAssignedMatchup, isSeniorBowl
 import HeaderLogo from "../../components/football/HeaderLogo";
 import { createPostseasonLogoResolver } from "../../domain/games/postseasonMeta";
 import { TeamSeasonResults, TeamResultsTable } from "./TeamResults";
-
-const FALLBACK_LOGO =
-  "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
 
 function normalizeTgid(v) {
   const n = Number(v);
@@ -516,10 +514,10 @@ useEffect(() => {
       ) : seasonYear === "All" ? (
         <TeamSeasonResults
           seasonSections={seasonSections} lastPostseasonWinFor={lastPostseasonWinFor}
-          recordTextForYear={recordTextForYear} FALLBACK_LOGO={FALLBACK_LOGO}
+          recordTextForYear={recordTextForYear}
         />
       ) : (
-        <TeamResultsTable rows={rows} FALLBACK_LOGO={FALLBACK_LOGO} />
+        <TeamResultsTable rows={rows} />
       )}
     </div>
   );
