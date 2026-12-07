@@ -7,6 +7,7 @@ import { loadHometownLookup } from "../hometownService";
 import { loadTeamLogos } from "../logoService";
 import { formatHeight, formatWeight } from "../playerMeasurements";
 import { positionLabel } from "../playerStatsUtils";
+import Player from "./Player";
 import {
   adjustedRecruitOverall,
   normalizeOffseasonRecruitInterests,
@@ -15,6 +16,7 @@ import {
   recruitStars,
 } from "../recruiting";
 import { pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
+import { resolveTransferPlayerUid } from "../transferPlayerIdentity";
 
 const PAGE_SIZE = 50;
 const FULL_INTEREST_SCORE = 2100; // Committed recruits use this score in the sampled saves.
@@ -72,14 +74,38 @@ function InterestBar({ score, team }) {
   );
 }
 
-function RecruitProfile({ recruit, onClose }) {
+function RecruitProfile({ dynastyId, recruit, onClose }) {
   const dialog = useRef(null);
+  const [activeTab, setActiveTab] = useState("recruiting");
+  const [transferPlayerUid, setTransferPlayerUid] = useState(null);
+  const [playerLookupComplete, setPlayerLookupComplete] = useState(!recruit.transfer);
 
   useEffect(() => {
     const element = dialog.current;
     element.showModal();
     return () => element.close();
   }, []);
+
+  useEffect(() => {
+    if (!recruit.transfer || !dynastyId) {
+      setTransferPlayerUid(null);
+      setPlayerLookupComplete(true);
+      return undefined;
+    }
+    let active = true;
+    setTransferPlayerUid(null);
+    setPlayerLookupComplete(false);
+    resolveTransferPlayerUid(dynastyId, recruit)
+      .then((uid) => {
+        if (!active) return;
+        setTransferPlayerUid(uid);
+        setPlayerLookupComplete(true);
+      })
+      .catch(() => {
+        if (active) setPlayerLookupComplete(true);
+      });
+    return () => { active = false; };
+  }, [dynastyId, recruit]);
 
   function dismiss() {
     dialog.current.close();
@@ -95,7 +121,8 @@ function RecruitProfile({ recruit, onClose }) {
   }
 
   return (
-    <dialog className="card viewportCenteredModal recruitProfile" ref={dialog} aria-labelledby="recruit-profile-name"
+    <dialog className={`card viewportCenteredModal recruitProfile${recruit.transfer ? " recruitProfileExpanded" : ""}`}
+      ref={dialog} aria-labelledby="recruit-profile-name"
       onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={closeOnBackdrop}>
       <button type="button" className="modalIconClose recruitProfileClose" onClick={dismiss}
         aria-label="Close recruit profile" />
@@ -114,6 +141,17 @@ function RecruitProfile({ recruit, onClose }) {
         )}
         <p>{recruit.committed ? recruit.commitment : `${recruit.stageName} · ${recruit.commitment}`}</p>
       </header>
+      {recruit.transfer && (
+        <div className="recruitProfileTabs" role="tablist" aria-label="Transfer profile sections">
+          <button type="button" role="tab" aria-selected={activeTab === "recruiting"}
+            aria-controls="transfer-recruiting-panel" className={`toggleBtn${activeTab === "recruiting" ? " primary" : ""}`}
+            onClick={() => setActiveTab("recruiting")}>Recruiting</button>
+          <button type="button" role="tab" aria-selected={activeTab === "player"}
+            aria-controls="transfer-player-panel" className={`toggleBtn${activeTab === "player" ? " primary" : ""}`}
+            onClick={() => setActiveTab("player")}>Player Profile</button>
+        </div>
+      )}
+      {(!recruit.transfer || activeTab === "recruiting") && <div id="transfer-recruiting-panel" role={recruit.transfer ? "tabpanel" : undefined}>
       {!recruit.committed && (
         <>
           <h3>Interested Teams</h3>
@@ -141,6 +179,14 @@ function RecruitProfile({ recruit, onClose }) {
             </table>
           )}
         </>
+      )}
+      </div>}
+      {recruit.transfer && activeTab === "player" && (
+        <div id="transfer-player-panel" role="tabpanel" className="recruitTransferPlayerPanel">
+          {!playerLookupComplete ? <p className="muted">Looking for historical player data…</p>
+            : transferPlayerUid ? <Player playerUid={transferPlayerUid} dynastyId={dynastyId} />
+              : <p className="muted">Historical player data is unavailable. Recruiting information remains available in the Recruiting tab.</p>}
+        </div>
       )}
     </dialog>
   );
@@ -373,7 +419,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           }}>
             <option value="all">All Prospects</option>
             <option value="in-season">In Season</option>
-            <option value="postseason">Postseason</option>
+            <option value="postseason">Offseason</option>
             <option value="transfers">Transfers</option>
           </select>
           <select aria-label="Position" value={positionFilter} onChange={(event) => {
@@ -479,7 +525,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           </div>
         </>
       )}
-      {selected && <RecruitProfile recruit={selected} onClose={() => setSelected(null)} />}
+      {selected && <RecruitProfile dynastyId={dynastyId} recruit={selected} onClose={() => setSelected(null)} />}
     </div>
   );
 }
