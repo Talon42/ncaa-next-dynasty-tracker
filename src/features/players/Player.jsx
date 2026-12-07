@@ -15,10 +15,10 @@ import { ONE_DECIMAL_KEYS, POSITION_LABELS, STAT_DEFS, classLabel, derivedValue,
 import PlayerHonors from "./PlayerHonors";
 import PlayerRatings, { clampRating99, hexToRgba } from "./PlayerRatings";
 import { valueForStat } from "./playerProfileStats";
+import { computePlayerCareerTotals } from "./playerCareerStats";
 import PlayerSeasonStatsTable from "./PlayerSeasonStatsTable";
 import usePlayerProfileData from "./usePlayerProfileData";
 
-const LONG_KEYS = new Set(["fgLong", "puntLong", "krLong", "prLong"]);
 const OFFENSE_TABS = ["Passing", "Rushing", "Receiving", "Offensive Line"];
 const SPECIAL_TEAMS_KEYS = ["Returns", "Kicking", "Punting"];
 const TAB_GROUPS = [...OFFENSE_TABS, "Defense", ...SPECIAL_TEAMS_KEYS];
@@ -68,13 +68,6 @@ function meanPositionCodes(positionCode) {
 function sumOrZero(value) {
   const n = Number(value);
   return Number.isFinite(n) ? n : 0;
-}
-
-function maxOrNull(a, b) {
-  if (!Number.isFinite(a) && !Number.isFinite(b)) return null;
-  if (!Number.isFinite(a)) return b;
-  if (!Number.isFinite(b)) return a;
-  return Math.max(a, b);
 }
 
 function awardShortLabel(name) {
@@ -139,38 +132,6 @@ function formatPrideStickers(value) {
   return Math.max(0, Math.round(n));
 }
 
-function computeTotals(rows) {
-  const totals = {
-    gpOff: 0,
-    gpDef: 0,
-    gpSpec: 0,
-    gpOl: 0,
-    fgLong: null,
-    puntLong: null,
-    krLong: null,
-    prLong: null,
-  };
-
-  for (const row of rows) {
-    totals.gpOff += sumOrZero(row.gpOff);
-    totals.gpDef += sumOrZero(row.gpDef);
-    totals.gpSpec += sumOrZero(row.gpSpec);
-    totals.gpOl += sumOrZero(row.gpOl);
-
-    for (const def of STAT_DEFS) {
-      const key = def.key;
-      if (ONE_DECIMAL_KEYS.has(key)) continue;
-      if (LONG_KEYS.has(key)) {
-        totals[key] = maxOrNull(totals[key], Number(row[key]));
-      } else {
-        totals[key] = sumOrZero(totals[key]) + sumOrZero(row[key]);
-      }
-    }
-  }
-
-  return totals;
-}
-
 export default function Player({ playerUid: playerUidOverride, dynastyId: dynastyIdOverride } = {}) {
   const { playerUid: routePlayerUid } = useParams();
   const playerUid = playerUidOverride ?? routePlayerUid;
@@ -191,7 +152,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
   const [posRatingMeans, setPosRatingMeans] = useState(null);
   const [leadersBySeason, setLeadersBySeason] = useState(new Map());
 
-  const careerTotals = useMemo(() => computeTotals(playerRows), [playerRows]);
+  const careerTotals = useMemo(() => computePlayerCareerTotals(playerRows), [playerRows]);
 
   const defsByGroup = useMemo(() => {
     const map = new Map();
@@ -741,7 +702,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
 
     const result = [];
     for (const [tgid, entry] of totalsByTeam.entries()) {
-      const totals = computeTotals(entry.rows);
+      const totals = computePlayerCareerTotals(entry.rows);
       const gpTotal = entry.rows.reduce((total, row) => total + seasonGpFromRow(row), 0);
       const meta = seasonMeta.get(tgid) || { firstSeason: 0, lastSeason: 0 };
       result.push({ tgid, totals, gpTotal, firstSeason: meta.firstSeason, lastSeason: meta.lastSeason });

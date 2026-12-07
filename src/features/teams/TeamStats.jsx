@@ -8,6 +8,7 @@ import { getConferenceName } from "../../domain/games/conferences";
 import { hasSeasonGameResult, isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { getVal } from "./teamStatValues";
+import { deriveTeamPerGameStats } from "./teamStatCalculations";
 import TeamStatsTable from "./TeamStatsTable";
 
 /**
@@ -429,25 +430,10 @@ export default function TeamStats() {
 
       const tgid = String(s.tgid);
 
-      const defPass = Number(s.tsdp ?? lc["tsdp"] ?? 0);
-      const defRush = Number(s.tsdy ?? lc["tsdy"] ?? 0);
-      const defTotYds = Number.isFinite(defPass) && Number.isFinite(defRush) ? defPass + defRush : null;
-      const offPass = Number(s.tsop ?? lc["tsop"] ?? 0);
-      const offRush = Number(s.tsor ?? lc["tsor"] ?? 0);
-
       const gp = gamesPlayedByTgid.get(tgid) ?? 0;
       const pa = ptsAllowedByTgid.get(tgid) ?? 0;
       const ps = ptsScoredByTgid.get(tgid) ?? 0;
-
-      const defPtsPerGame = gp ? round1(pa / gp) : null;
-      const offPtsPerGame = gp ? round1(ps / gp) : null;
-      const passYpg = gp ? round1(offPass / gp) : null;
-      const rushYpg = gp ? round1(offRush / gp) : null;
-      const totOffYpg = gp ? round1(Number(s.tsoy ?? lc["tsoy"] ?? 0) / gp) : null;
-      const defTotYpg = gp ? round1(defTotYds / gp) : null;
-      const defPassYpg = gp ? round1(defPass / gp) : null;
-      const defRushYpg = gp ? round1(defRush / gp) : null;
-      const penPerGame = gp ? round1(Number(s.tspe ?? lc["tspe"] ?? 0) / gp) : null;
+      const perGameStats = deriveTeamPerGameStats(s, { games: gp, pointsFor: ps, pointsAgainst: pa });
 
       const pct = (made, att) => {
         const m = Number(made ?? 0);
@@ -485,21 +471,12 @@ export default function TeamStats() {
         logoUrl: teamLogoFor(tgid),
         teamRank: rankByTgid.get(tgid) ?? null,
         confName: getConferenceName(confByTgid.get(tgid)),
-        defTotYds,
-        defPtsPerGame,
-        defTotYpg,
-        defPassYpg,
-        defRushYpg,
-        penPerGame,
+        ...perGameStats,
         eff3dPct,
         eff4dPct,
         eff2pPct,
         rzOffPct,
         rzDefPct,
-        offPtsPerGame,
-        passYpg,
-        rushYpg,
-        totOffYpg,
         offPtsTotal: ps,
         tsff: ffByTgid.get(tgid) ?? null,
       };

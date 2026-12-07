@@ -46,4 +46,4 @@ This is the active application under development.
 ## Verification
 - Clearly state how to verify the change is correct (what pages/actions to check)
 - List all files changed and the reason for each
-- Use targeted automated regression tests where they protect consequential real-world behavior, especially save decoding, dynasty progression, archive integrity, player identity, recruiting calculations, database migrations and backup/restore. Prefer a small set of deterministic tests for representative workflows and known failure cases. Avoid trivial component or helper tests, exhaustive permutations, snapshot churn, coverage quotas and unnecessary test dependencies. Use manual verification for UI appearance and routine interactions. Run affected tests before and after high-risk changes, report actual results and document any missing fixtures or unverified cases. Never use live user data for destructive tests.
+- Follow [TESTING.md](./TESTING.md) for authoritative test requirements, execution modes, performance budgets, coverage maintenance, and verification reporting. Never use live user data for destructive tests.
