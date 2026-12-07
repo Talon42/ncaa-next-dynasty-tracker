@@ -8,13 +8,11 @@
   --muted: #a9a9a9;
   --border: #2a2a2a;
 
-  --app-texture-image: url("./assets/background-texture.webp");
-  --app-background-image:
-    linear-gradient(rgba(15, 15, 16, 0.28), rgba(15, 15, 16, 0.28)),
-    var(--app-texture-image);
-  --app-textured-surface:
-    linear-gradient(rgba(20, 20, 20, 0.88), rgba(20, 20, 20, 0.88)),
-    var(--app-texture-image);
+  --app-noise-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23grain)' opacity='.035'/%3E%3C/svg%3E");
+  --app-background-gradient: radial-gradient(ellipse at 50% 0%, #151516 0%, #101011 58%, #0f0f10 100%);
+  --app-surface-gradient:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.012), rgba(0, 0, 0, 0.018)),
+    linear-gradient(var(--panel), var(--panel));
 
   --radius: 14px;
   --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
@@ -79,11 +77,11 @@ body {
   font-size: var(--app-font-size);
   font-weight: var(--app-font-weight);
   background-color: var(--bg);
-  background-image: var(--app-background-image);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  background-image: var(--app-noise-texture), var(--app-background-gradient);
+  background-size: 256px 256px, 100% 100%;
+  background-position: 0 0, center;
+  background-repeat: repeat, no-repeat;
+  background-attachment: fixed, fixed;
   color: var(--text);
   min-width: auto; /* Or 100% if you want it to always take full width */
 }
@@ -3089,10 +3087,12 @@ table tr:first-child th {
 .recruitProfile,
 .profilePageModal {
   background-color: var(--panel);
-  background-image: var(--app-textured-surface);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-image:
+    var(--app-noise-texture),
+    var(--app-surface-gradient);
+  background-size: 256px 256px, 100% 100%, 100% 100%;
+  background-position: 0 0, center, center;
+  background-repeat: repeat, no-repeat, no-repeat;
 }
 
 @media (max-width: 700px) {
