@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
 import ProfileLink from "../../components/football/ProfileLink";
 import { db, getActiveDynastyId } from "../../database/db";
 import { readSeasonFilter, writeSeasonFilter } from "../../utils/seasonFilter";
@@ -7,6 +7,7 @@ import { loadPostseasonLogoMap, loadTeamLogos } from "../../services/logoService
 import { hasSeasonGameResult, identifyBowlGames, isAssignedMatchup, isSeniorBowlTeam } from "../../domain/games/gameResults";
 import HeaderLogo from "../../components/football/HeaderLogo";
 import { createPostseasonLogoResolver } from "../../domain/games/postseasonMeta";
+import { TeamSeasonResults, TeamResultsTable } from "./TeamResults";
 
 const FALLBACK_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -53,52 +54,6 @@ async function fetchTeamGamesAllSeasons(dynastyId, teamTgid) {
     (g) => normalizeTgid(g.homeTgid) === tgidKey || normalizeTgid(g.awayTgid) === tgidKey
   );
   return match;
-}
-
-function TeamCell({ name, logoUrl }) {
-  const [src, setSrc] = useState(logoUrl || FALLBACK_LOGO);
-
-  useEffect(() => {
-    setSrc(logoUrl || FALLBACK_LOGO);
-  }, [logoUrl]);
-
-  return (
-    <div className="teamCell">
-      <img
-        className="teamLogo"
-        src={src}
-        alt=""
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => {
-          if (src !== FALLBACK_LOGO) setSrc(FALLBACK_LOGO);
-        }}
-      />
-      <span>{name}</span>
-    </div>
-  );
-}
-
-function OutcomeBadge({ outcome }) {
-  if (!outcome) return null;
-
-  const color = outcome === "W" ? "green" : outcome === "L" ? "red" : "inherit";
-  const title = outcome === "W" ? "Win" : outcome === "L" ? "Loss" : "Tie";
-
-  return (
-    <span
-      title={title}
-      style={{
-        display: "inline-block",
-        minWidth: 16,
-        fontWeight: 700,
-        marginRight: 8,
-        color,
-      }}
-    >
-      {outcome}
-    </span>
-  );
 }
 
 /**
@@ -559,146 +514,12 @@ useEffect(() => {
           This team has no games yet. Use <b>Refresh Dynasty</b> to load your save.
         </p>
       ) : seasonYear === "All" ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          {seasonSections.map((sec) => (
-            <div key={sec.seasonYear} className="card" style={{ padding: 14 }}>
-              {(() => {
-                const champ = lastPostseasonWinFor(sec.rows);
-                return (
-                  <h3 style={{ marginTop: 0, marginBottom: 10 }}>
-                    {sec.seasonYear} ({recordTextForYear(sec.seasonYear)})
-                    {champ ? (
-                      <span className="champBadge">
-                        {champ.bowlLogoUrl ? (
-                          <img src={champ.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                        ) : null}
-                        {champ.bowlName}
-                      </span>
-                    ) : null}
-                  </h3>
-                );
-              })()}
-
-              <div className="tableWrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: 80 }}>Week</th>
-                      <th>Opponent</th>
-                      <th style={{ width: 180 }}>Result</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sec.rows.map((r, idx) => (
-                      <tr key={`${sec.seasonYear}-${r.week}-${idx}`}>
-                        <td data-label="Week">{r.week}</td>
-                        <td data-label="Opponent">
-                          {r.bowlName ? (
-                            <div className="postseasonMeta">
-                              {r.bowlLogoUrl ? (
-                                <img src={r.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                              ) : null}
-                              <span>{r.bowlName}</span>
-                            </div>
-                          ) : null}
-                          {/* FIX: enforce horizontal layout so vs/@ never stacks above logo */}
-                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            <span
-                              style={{
-                                width: 22,
-                                textAlign: "center",
-                                fontWeight: 400,
-                                opacity: 0.9,
-                              }}
-                              title={r.isHome ? "Home game" : "Away game"}
-                            >
-                              {r.isHome ? "vs" : "@"}
-                            </span>
-
-                            <Link
-                              to={`/team/${r.oppTgid}`}
-                              style={{
-                                color: "inherit",
-                                textDecoration: "none",
-                                display: "inline-block",
-                              }}
-                              title="View opponent team page"
-                            >
-                              <TeamCell name={r.oppName} logoUrl={r.oppLogo} />
-                            </Link>
-                          </div>
-                        </td>
-                        <td data-label="Result">
-                          <OutcomeBadge outcome={r.outcome} />
-                          {r.result}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ))}
-        </div>
+        <TeamSeasonResults
+          seasonSections={seasonSections} lastPostseasonWinFor={lastPostseasonWinFor}
+          recordTextForYear={recordTextForYear} FALLBACK_LOGO={FALLBACK_LOGO}
+        />
       ) : (
-        <div className="tableWrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th style={{ width: 80 }}>Week</th>
-                <th>Opponent</th>
-                <th style={{ width: 180 }}>Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, idx) => (
-                <tr key={`${r.week}-${idx}`}>
-                  <td data-label="Week">{r.week}</td>
-                  <td data-label="Opponent">
-                    {r.bowlName ? (
-                      <div className="postseasonMeta">
-                        {r.bowlLogoUrl ? (
-                          <img src={r.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                        ) : null}
-                        <span>{r.bowlName}</span>
-                      </div>
-                    ) : null}
-                    {/* FIX: enforce horizontal layout so vs/@ never stacks above logo */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <span
-                        style={{
-                          width: 22,
-                          textAlign: "center",
-                          fontWeight: 400,
-                          opacity: 0.9,
-                        }}
-                        title={r.isHome ? "Home game" : "Away game"}
-                      >
-                        {r.isHome ? "vs" : "@"}
-                      </span>
-
-                      <Link
-                        to={`/team/${r.oppTgid}`}
-                        style={{
-                          color: "inherit",
-                          textDecoration: "none",
-                          display: "inline-block",
-                        }}
-                        title="View opponent team page"
-                      >
-                        <TeamCell name={r.oppName} logoUrl={r.oppLogo} />
-                      </Link>
-                    </div>
-                  </td>
-                  <td data-label="Result">
-                    <OutcomeBadge outcome={r.outcome} />
-                    {r.result}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TeamResultsTable rows={rows} FALLBACK_LOGO={FALLBACK_LOGO} />
       )}
     </div>
   );

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
 import { loadTeamLogos } from "../../services/logoService";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../../utils/seasonFilter";
 import { getConferenceName } from "../../domain/games/conferences";
 import { hasSeasonGameResult, isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { loadDynastyGames } from "../../services/dynastyGames";
+import { getVal } from "./teamStatValues";
+import TeamStatsTable from "./TeamStatsTable";
 
 const FALLBACK_TEAM_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -85,57 +87,6 @@ function toComparable(v) {
 
   const s = String(v).trim();
   return s ? s.toLowerCase() : null;
-}
-
-function getVal(row, key) {
-  if (!row) return null;
-
-  // If the stat key includes uppercase, treat it as case-sensitive and do NOT fallback.
-  if (/[A-Z]/.test(String(key))) {
-    const v = row[key];
-    return v !== undefined && v !== null ? v : null;
-  }
-
-  const direct = row[key];
-  if (direct !== undefined && direct !== null) return direct;
-
-  const lk = String(key).toLowerCase();
-  const v = row.__lc?.[lk];
-  return v !== undefined && v !== null ? v : null;
-}
-
-function TeamCell({ name, logoUrl, rank }) {
-  const [src, setSrc] = useState(logoUrl || FALLBACK_TEAM_LOGO);
-
-  useEffect(() => {
-    setSrc(logoUrl || FALLBACK_TEAM_LOGO);
-  }, [logoUrl]);
-
-  const rankValue = Number(rank);
-  const showRank = Number.isFinite(rankValue) && rankValue > 0 && rankValue <= 25;
-
-  return (
-    <div className="teamCell">
-      <img
-        className="teamLogo"
-        src={src}
-        alt=""
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => {
-          if (src !== FALLBACK_TEAM_LOGO) setSrc(FALLBACK_TEAM_LOGO);
-        }}
-      />
-      <span className="teamCellName">
-        <span className="teamNameText">{name}</span>
-        {showRank ? (
-          <span className="teamRankBadge" title="Coach's Poll Rank">
-            #{rankValue}
-          </span>
-        ) : null}
-      </span>
-    </div>
-  );
 }
 
 function round1(n) {
@@ -682,158 +633,11 @@ export default function TeamStats() {
 	      ) : mergedRows.length === 0 ? (
 	        <div className="muted">No stats rows found for {seasonYear}.</div>
 	      ) : (
-	        <div style={{ width: "100%", maxWidth: "100%", minWidth: 0 }}>
-	          <div className="tableWrap statsTableWrap" style={{ width: "100%", maxWidth: "100%" }}>
-            <table className="table statsTable teamStatsTable firstColFixed280">
-              <colgroup>
-                <col className="teamColWidth" />
-                {colsForTab.map((c) => (
-                  <col key={`col-${c.key}`} className="statColWidth" />
-                ))}
-              </colgroup>
-              <thead>
-	                {isOffenseTab ? (
-	                  <tr className="teamStatsGroupRow teamStatsGroupRowFull">
-	                    <th></th>
-	                    <th colSpan={2} className="tableGroupHeader tableGroupDivider">TOTAL</th>
-	                    <th colSpan={3} className="tableGroupHeader tableGroupDivider">PASSING</th>
-	                    <th colSpan={3} className="tableGroupHeader tableGroupDivider">RUSHING</th>
-	                    <th colSpan={2} className="tableGroupHeader tableGroupDivider">POINTS</th>
-	                  </tr>
-	                ) : isDefenseTab ? (
-	                  <>
-	                    <tr className="teamStatsGroupRow teamStatsGroupRowFull">
-	                      <th></th>
-	                      <th colSpan={2} className="tableGroupHeader tableGroupDivider">TOTAL</th>
-	                      <th colSpan={3} className="tableGroupHeader tableGroupDivider">PASSING</th>
-	                      <th colSpan={2} className="tableGroupHeader tableGroupDivider">RUSHING</th>
-	                      <th className="tableGroupHeader tableGroupDivider">POINTS</th>
-	                      <th colSpan={3} className="tableGroupHeader tableGroupDivider">TURNOVERS</th>
-	                    </tr>
-	                  </>
-	                ) : isEfficiencyTab ? (
-	                  <tr className="teamStatsGroupRow teamStatsGroupRowFull">
-	                    <th></th>
-	                    <th colSpan={6} className="tableGroupHeader tableGroupDivider">CONVERSIONS</th>
-	                    <th colSpan={3} className="tableGroupHeader tableGroupDivider">RED ZONE OFFENSE</th>
-	                    <th colSpan={3} className="tableGroupHeader tableGroupDivider">RED ZONE DEFENSE</th>
-	                    <th colSpan={3} className="tableGroupHeader tableGroupDivider">PENALTIES</th>
-	                  </tr>
-	                ) : null}
-                <tr>
-                  <th
-                    className="teamCol"
-                    onClick={() => clickSort("teamName")}
-                    style={{
-                      width: 190,
-                      cursor: "pointer",
-                      userSelect: "none",
-                      whiteSpace: "nowrap",
-                      paddingRight: 10,
-                    }}
-                    title="Sort"
-                  >
-                    TEAM{sortIndicator("teamName")}
-                  </th>
-
-                  {colsForTab.map((c, idx) => {
-                    const isTotalStart = idx === 0;
-                    const isPassingStart = isOffenseTab ? idx === 2 : idx === 2;
-                    const isRushingStart = isOffenseTab ? idx === 5 : idx === 5;
-                    const isPointsStart = isOffenseTab ? idx === 8 : idx === 7;
-                    const isTurnoversStart = isDefenseTab ? idx === 8 : false;
-                    const isConversionsStart = isEfficiencyTab ? idx === 0 : false;
-                    const isRedZoneOffStart = isEfficiencyTab ? idx === 6 : false;
-                    const isRedZoneDefStart = isEfficiencyTab ? idx === 9 : false;
-                    const isPenaltiesStart = isEfficiencyTab ? idx === 12 : false;
-                    const isGroupStart =
-                      isOffenseTab
-                        ? isTotalStart || isPassingStart || isRushingStart || isPointsStart
-                        : isDefenseTab
-                          ? isTotalStart ||
-                            isPassingStart ||
-                            isRushingStart ||
-                            isPointsStart ||
-                            isTurnoversStart
-                          : isEfficiencyTab
-                            ? isConversionsStart ||
-                              isRedZoneOffStart ||
-                              isRedZoneDefStart ||
-                              isPenaltiesStart
-                          : false;
-                    return (
-                      <th
-                        key={c.key}
-                        className={`${idx === 0 ? "teamDivider " : ""}${isGroupStart ? "tableGroupDivider " : ""}statCol`}
-                        onClick={() => clickSort(c.key)}
-                        style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
-                        title={c.fullLabel}
-                      >
-                        {c.label}
-                        {sortIndicator(c.key)}
-                      </th>
-                    );
-                  })}
-                </tr>
-              </thead>
-              <tbody>
-                {sortedRows.map((r) => (
-                  <tr key={r.tgid}>
-                    <td className="teamCol" data-label="Team">
-                      <Link
-                        to={`/team/${r.tgid}`}
-                        style={{
-                          color: "inherit",
-                          textDecoration: "none",
-                          display: "inline-block",
-                        }}
-                        title="View team page"
-                      >
-                        <TeamCell name={r.teamName} logoUrl={r.logoUrl} rank={r.teamRank} />
-                      </Link>
-                    </td>
-
-                  {colsForTab.map((c, idx) => {
-                      const isTotalStart = idx === 0;
-                      const isPassingStart = isOffenseTab ? idx === 2 : idx === 2;
-                      const isRushingStart = isOffenseTab ? idx === 5 : idx === 5;
-                      const isPointsStart = isOffenseTab ? idx === 8 : idx === 7;
-                      const isTurnoversStart = isDefenseTab ? idx === 8 : false;
-                      const isConversionsStart = isEfficiencyTab ? idx === 0 : false;
-                      const isRedZoneOffStart = isEfficiencyTab ? idx === 6 : false;
-                      const isRedZoneDefStart = isEfficiencyTab ? idx === 9 : false;
-                      const isPenaltiesStart = isEfficiencyTab ? idx === 12 : false;
-                      const isGroupStart =
-                        isOffenseTab
-                          ? isTotalStart || isPassingStart || isRushingStart || isPointsStart
-                          : isDefenseTab
-                            ? isTotalStart ||
-                              isPassingStart ||
-                              isRushingStart ||
-                              isPointsStart ||
-                              isTurnoversStart
-                            : isEfficiencyTab
-                              ? isConversionsStart ||
-                                isRedZoneOffStart ||
-                                isRedZoneDefStart ||
-                                isPenaltiesStart
-                              : false;
-                    return (
-                        <td
-                        key={c.key}
-                        className={`${idx === 0 ? "teamDivider " : ""}${isGroupStart ? "tableGroupDivider " : ""}statCol`}
-                        data-label={c.fullLabel || c.label}
-                      >
-                        {getVal(r, c.key) ?? ""}
-                      </td>
-                    );
-                  })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+	        <TeamStatsTable
+           colsForTab={colsForTab} isOffenseTab={isOffenseTab} isDefenseTab={isDefenseTab}
+           isEfficiencyTab={isEfficiencyTab} clickSort={clickSort} sortIndicator={sortIndicator}
+           sortedRows={sortedRows} FALLBACK_TEAM_LOGO={FALLBACK_TEAM_LOGO}
+         />
       )}
     </div>
   );

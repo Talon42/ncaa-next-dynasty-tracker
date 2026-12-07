@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
 import HeaderLogo from "../../components/football/HeaderLogo";
-import ProfileLink from "../../components/football/ProfileLink";
 import { db, getActiveDynastyId } from "../../database/db";
 import { getConferenceName } from "../../domain/games/conferences";
 import { isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { loadConferenceLogoMap, normalizeConfKey, loadTeamLogo, loadTeamLogos } from "../../services/logoService";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../../utils/seasonFilter";
-import { POSITION_LABELS, classLabel, positionLabel } from "../../domain/players/playerStatsUtils";
+import { POSITION_LABELS, positionLabel } from "../../domain/players/playerStatsUtils";
+import TeamRosterTable from "./TeamRosterTable";
 
 const FALLBACK_TEAM_LOGO =
   "https://raw.githubusercontent.com/Talon42/ncaa-next-26/refs/heads/main/textures/SLUS-21214/replacements/general/conf-logos/a12c6273bb2704a5-9cc5a928efa767d0-00005993.png";
@@ -103,27 +103,6 @@ function fallbackTeamAbbr(name) {
   if (!cleaned) return "";
   return cleaned.length > 4 ? cleaned.slice(0, 4) : cleaned;
 }
-
-const RATING_COLS = [
-  { key: "povr", label: "OVR", divider: true },
-  { key: "pspd", label: "SPD" },
-  { key: "pstr", label: "STR" },
-  { key: "pawr", label: "AWR" },
-  { key: "pagi", label: "AGI" },
-  { key: "pacc", label: "ACC" },
-  { key: "pcth", label: "CTH" },
-  { key: "pcar", label: "CAR" },
-  { key: "pjmp", label: "JMP" },
-  { key: "pbtk", label: "BTK" },
-  { key: "ptak", label: "TAK" },
-  { key: "pthp", label: "THP" },
-  { key: "ptha", label: "THA" },
-  { key: "ppbk", label: "PBK" },
-  { key: "prbk", label: "RBK" },
-  { key: "pkpr", label: "KPW" },
-  { key: "pkac", label: "KAC" },
-  { key: "psta", label: "STA" },
-];
 
 export default function TeamRosters() {
   const location = useLocation();
@@ -839,161 +818,12 @@ export default function TeamRosters() {
       ) : filteredRows.length === 0 ? (
         <div className="muted">No players found for {seasonYear}.</div>
       ) : (
-        <div style={{ width: "100%", maxWidth: "100%", minWidth: 0 }}>
-          <div className="tableWrap statsTableWrap" style={{ width: "100%", maxWidth: "100%" }}>
-            <table className="table statsTable playerStatsTable teamRostersTable">
-              <colgroup>
-                <col className="playerStatsRankCol" />
-                <col className="playerStatsJerseyCol" />
-                <col className="playerStatsNameColWidth" />
-                {showPosColumn ? <col className="playerStatsMetaCol" /> : null}
-                <col className="playerStatsMetaCol" />
-                {RATING_COLS.map((c) => (
-                  <col key={c.key} className="playerStatsStatCol" />
-                ))}
-              </colgroup>
-              <thead>
-                <tr>
-                  <th style={{ whiteSpace: "nowrap", textAlign: "center" }}>RNK</th>
-                  <th
-                    onClick={() => clickSort("jerseyNumber")}
-                    style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap", textAlign: "left" }}
-                    title="Sort"
-                  >
-                    #{sortIndicator("jerseyNumber")}
-                  </th>
-                  <th
-                    onClick={() => clickSort("playerName")}
-                    style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
-                    title="Sort"
-                    className="playerStatsNameCol"
-                  >
-                    NAME{sortIndicator("playerName")}
-                  </th>
-                  {showPosColumn ? (
-                    <th
-                      onClick={() => clickSort("position")}
-                      style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
-                      title="Sort"
-                      className="centerCol"
-                    >
-                      POS{sortIndicator("position")}
-                    </th>
-                  ) : null}
-                  <th
-                    onClick={() => clickSort("classYear")}
-                    style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
-                    title="Sort"
-                    className="centerCol dividerAfter"
-                  >
-                    YR{sortIndicator("classYear")}
-                  </th>
-
-                  {RATING_COLS.map((c) => (
-                    <th
-                      key={c.key}
-                      onClick={() => clickSort(c.key)}
-                      style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
-                      title="Sort"
-                      className={`${c.divider ? "tableGroupDivider " : ""}statCol`}
-                    >
-                      {c.label}
-                      {sortIndicator(c.key)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {displayedRows.map((r, idx) => (
-                  <tr key={`${r.playerUid || r.pgid || idx}`}>
-                    <td data-label="RNK" className="centerCol">
-                      {rankLabels[idx] || ""}
-                    </td>
-                    <td data-label="#" style={{ textAlign: "left" }}>
-                      {r.jerseyNumber ?? ""}
-                    </td>
-                    <td data-label="NAME" className="playerStatsNameCol">
-                      {r.playerUid ? (
-                        <ProfileLink to={`/player/${r.playerUid}`} className="tableLink">
-                          <span className="rosterNameCell">
-                            {showTeamLogo && r.logoUrl ? (
-                              <img
-                                className="teamLogo"
-                                src={r.logoUrl}
-                                alt=""
-                                loading="lazy"
-                                referrerPolicy="no-referrer"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = "none";
-                                }}
-                              />
-                            ) : null}
-                            {r.playerName}
-                            {showTeamAbbr && r.teamAbbr ? (
-                              <span className="playerInlineTeamAbbr">
-                                {r.teamAbbr}
-                              </span>
-                            ) : null}
-                          </span>
-                        </ProfileLink>
-                      ) : (
-                        <span className="rosterNameCell">
-                          {showTeamLogo && r.logoUrl ? (
-                            <img
-                              className="teamLogo"
-                              src={r.logoUrl}
-                              alt=""
-                              loading="lazy"
-                              referrerPolicy="no-referrer"
-                              onError={(e) => {
-                                e.currentTarget.style.display = "none";
-                              }}
-                            />
-                          ) : null}
-                          {r.playerName}
-                          {showTeamAbbr && r.teamAbbr ? (
-                            <span className="playerInlineTeamAbbr">
-                              {r.teamAbbr}
-                            </span>
-                          ) : null}
-                        </span>
-                      )}
-                    </td>
-                    {showPosColumn ? (
-                      <td data-label="POS" className="centerCol">
-                        {positionLabel(r.position)}
-                      </td>
-                    ) : null}
-                    <td data-label="YR" className="centerCol dividerAfter">
-                      {classLabel(r.classYear)}
-                    </td>
-
-                    {RATING_COLS.map((c) => {
-                      const v = Number(r?.[c.key]);
-                      return (
-                        <td
-                          key={c.key}
-                          data-label={c.label}
-                          className={`${c.divider ? "tableGroupDivider " : ""}statCol`}
-                        >
-                          {Number.isFinite(v) ? v : ""}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {visibleCount < filteredRows.length ? (
-            <div style={{ marginTop: 12 }}>
-              <button className="toggleBtn" onClick={() => setVisibleCount((cur) => cur + 100)}>
-                Load 100 more
-              </button>
-            </div>
-          ) : null}
-        </div>
+        <TeamRosterTable
+          showPosColumn={showPosColumn} clickSort={clickSort} sortIndicator={sortIndicator}
+          displayedRows={displayedRows} rankLabels={rankLabels} showTeamLogo={showTeamLogo}
+          showTeamAbbr={showTeamAbbr} visibleCount={visibleCount} filteredRows={filteredRows}
+          setVisibleCount={setVisibleCount}
+        />
       )}
     </div>
   );
