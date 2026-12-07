@@ -2218,13 +2218,6 @@ table tr:first-child th {
   cursor: help;
 }
 
-.recruitClassSchool {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: max-content;
-}
-
 .recruitingTable .recruitName {
   padding: 0;
   border: 0;

@@ -553,33 +553,40 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           : !classRankingRows.length ? <p className="muted">No recruiting class rankings imported for this year. Refresh Dynasty after the class rankings are available.</p>
             : !sortedClassRows.length ? <p className="muted">No recruiting classes match this conference.</p> : (
               <div className="tableWrap statsTableWrap">
-                <table className="table statsTable playerStatsTable teamRostersTable recruitingClassTable">
+                <table className="table statsTable playerStatsTable teamRostersTable">
+                  <colgroup>
+                    <col className="playerStatsRankCol" />
+                    <col className="playerStatsNameColWidth" />
+                    {CLASS_RANKING_COLUMNS.slice(2).map(([key]) => <col key={key} className="playerStatsStatCol" />)}
+                  </colgroup>
                   <thead><tr>{CLASS_RANKING_COLUMNS.map(([key, label]) => (
-                    <th key={key} scope="col" aria-sort={classSortKey === key ? (classSortDir === "asc" ? "ascending" : "descending") : "none"}>
-                      <button type="button" className="recruitSortButton" onClick={() => clickClassSort(key)}
-                        aria-label={`Sort by ${label}${classSortKey === key ? `, ${classSortDir === "asc" ? "ascending" : "descending"}` : ""}`}>
-                        {label.toUpperCase()}{classSortKey === key ? (classSortDir === "asc" ? " ↑" : " ↓") : ""}
-                      </button>
+                    <th key={key} scope="col"
+                      className={key === "rank" ? "centerCol" : key === "school" ? "playerStatsNameCol" : "statCol"}
+                      aria-sort={classSortKey === key ? (classSortDir === "asc" ? "ascending" : "descending") : "none"}
+                      onClick={() => clickClassSort(key)}
+                      style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
+                      title={`Sort by ${label}`}>
+                      {label.toUpperCase()}{classSortKey === key ? (classSortDir === "asc" ? " ↑" : " ↓") : ""}
                     </th>
                   ))}</tr></thead>
                   <tbody>{sortedClassRows.map((row) => (
                     <tr key={row.tgid}>
-                      <td data-label="Rank">{row.rank}</td>
+                      <td data-label="Rank" className="centerCol">{row.rank}</td>
                       <td data-label="School" className="playerStatsNameCol">
-                        <span className="recruitClassSchool">
+                        <span className="rosterNameCell">
                           {row.logoUrl && <img className="teamLogo" src={row.logoUrl} alt="" aria-hidden="true"
                             onError={(event) => { event.currentTarget.style.display = "none"; }} />}
                           <span>{row.school}</span>
                         </span>
                       </td>
-                      <td data-label="Commits">{row.totalCommitments}</td>
-                      <td data-label="5 Star">{row.fiveStarCommitments}</td>
-                      <td data-label="4 Star">{row.fourStarCommitments}</td>
-                      <td data-label="3 Star">{row.threeStarCommitments}</td>
-                      <td data-label="2 Star">{row.twoStarCommitments}</td>
-                      <td data-label="1 Star">{row.oneStarCommitments}</td>
-                      <td data-label="Average">{(row.classAverageHundredths / 100).toFixed(2)}</td>
-                      <td data-label="Points">
+                      <td data-label="Commits" className="statCol">{row.totalCommitments}</td>
+                      <td data-label="5 Star" className="statCol">{row.fiveStarCommitments}</td>
+                      <td data-label="4 Star" className="statCol">{row.fourStarCommitments}</td>
+                      <td data-label="3 Star" className="statCol">{row.threeStarCommitments}</td>
+                      <td data-label="2 Star" className="statCol">{row.twoStarCommitments}</td>
+                      <td data-label="1 Star" className="statCol">{row.oneStarCommitments}</td>
+                      <td data-label="Average" className="statCol">{(row.classAverageHundredths / 100).toFixed(2)}</td>
+                      <td data-label="Points" className="statCol">
                         {row.overflowCorrected ? (
                           <span className="recruitingClassCorrectedScore"
                             title={`Corrected by +327.68 from stored score ${(row.originalRecruitingPointsHundredths / 100).toFixed(2)} after detecting a 15-bit RVRP overflow.`}
