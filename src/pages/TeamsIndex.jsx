@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../db";
-import { getConferenceName } from "../conferences";
+import { getConferenceName, isFbsConferenceName } from "../conferences";
 import { isSeniorBowlTeam } from "../gameResults";
 import { loadConferenceLogoMap, normalizeConfKey, loadTeamLogos } from "../logoService";
 
@@ -41,33 +41,6 @@ export default function TeamsIndex() {
   const [divisionFilter, setDivisionFilter] = useState("FBS");
 
   const [confLogoByName, setConfLogoByName] = useState(new Map());
-  const fbsConfs = useMemo(
-    () =>
-      new Set(
-        [
-          "ACC",
-          "Sun Belt",
-          "SEC",
-          "PAC",
-          "Mt West",
-          "MAC",
-          "Independent",
-          "CUSA",
-          "Big Ten",
-          "Big 12",
-          "American",
-        ].map((c) => c.toLowerCase().replace(/[^a-z0-9]/g, ""))
-      ),
-    []
-  );
-
-  function isFbsConference(confName) {
-    const key = String(confName ?? "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
-    return fbsConfs.has(key);
-  }
-
   useEffect(() => {
     (async () => {
       const id = await getActiveDynastyId();
@@ -133,7 +106,7 @@ export default function TeamsIndex() {
         const tgid = String(t.tgid);
         const name = `${String(t.tdna ?? "").trim()} ${String(t.tmna ?? "").trim()}`.trim();
         const confName = getConferenceName(t.cgid);
-        const isFbs = isFbsConference(confName);
+        const isFbs = isFbsConferenceName(confName);
         if (divisionFilter === "FBS" && !isFbs) continue;
         if (divisionFilter === "FCS" && isFbs) continue;
 
@@ -154,7 +127,7 @@ export default function TeamsIndex() {
 
       setConfBlocks(blocks);
     })();
-  }, [dynastyId, divisionFilter, fbsConfs]);
+  }, [dynastyId, divisionFilter]);
 
   useEffect(() => {
     if (!dynastyId || seasonYear == null) return;

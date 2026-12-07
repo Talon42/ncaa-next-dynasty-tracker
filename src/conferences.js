@@ -32,3 +32,12 @@ export function getConferenceName(cgid) {
   const key = String(cgid ?? "").trim();
   return CONFERENCES_BY_CGID[key] || `Unknown (CGID ${key || "?"})`;
 }
+
+const FBS_CONFERENCE_KEYS = new Set(
+  ["ACC", "Sun Belt", "SEC", "PAC", "Mt West", "MAC", "Independent", "CUSA", "Big Ten", "Big 12", "American"]
+    .map((name) => name.toLowerCase().replace(/[^a-z0-9]/g, ""))
+);
+
+export function isFbsConferenceName(name) {
+  return FBS_CONFERENCE_KEYS.has(String(name ?? "").toLowerCase().replace(/[^a-z0-9]/g, ""));
+}

@@ -13,6 +13,7 @@ import { loadRecruitLookups, OFFSEASON_RECRUIT_TABLES, readRecruitInterest, RECR
 import { decodeWeight } from "./playerMeasurements";
 import { calculateRecruitTendency } from "./recruitTendency";
 import { correctRecruitingClassScores } from "./recruitingClassScores";
+import { getConferenceName, isFbsConferenceName } from "./conferences";
 
 const OSPA_AWARDS = new Map([
   [0, "Heisman Memorial Trophy"],
@@ -1183,10 +1184,11 @@ async function importRecruitingClassRankings(dynasty, byType, seasonYear, progre
 
   await parseCsvFileStream(byType.TEAM, {
     label: "TEAM",
-    requiredColumns: ["TGID"],
+    requiredColumns: ["TGID", "CGID"],
     onRow: (row) => {
       const tgid = recruitingTeamId(toNumberOrNull(getRowValue(row, "TGID")));
-      if (tgid != null) teamIds.add(tgid);
+      const cgid = toNumberOrNull(getRowValue(row, "CGID"));
+      if (tgid != null && isFbsConferenceName(getConferenceName(cgid))) teamIds.add(tgid);
     },
   });
   await parseCsvFileStream(byType.RCTC, {
@@ -1205,8 +1207,8 @@ async function importRecruitingClassRankings(dynasty, byType, seasonYear, progre
     },
   });
 
-  // A full matching team set prevents empty, partial, or transitional DB2 tables from
-  // replacing an already archived completed class.
+  // RCTC ranks FBS teams; TEAM also contains FCS schools. Requiring a complete FBS
+  // match prevents empty, partial, or transitional tables from replacing an archive.
   if (!teamIds.size || rows.length !== teamIds.size) return { archived: false, reason: "incomplete-snapshot" };
   const seenTeams = new Set();
   for (const row of rows) {

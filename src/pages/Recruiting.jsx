@@ -379,6 +379,12 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
     return () => { active = false; };
   }, [dynastyId, season, offseason]);
 
+  useEffect(() => {
+    if (activeView === "classRankings" && classYears.length && !classYears.includes(Number(season))) {
+      setSeason(String(classYears[0]));
+    }
+  }, [activeView, classYears, season]);
+
   const term = search.trim().toLowerCase();
   const inSeasonRows = data?.inSeasonRows ?? [];
   const offseasonRows = data?.offseasonRows ?? [];
