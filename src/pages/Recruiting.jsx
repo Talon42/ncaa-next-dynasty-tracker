@@ -26,6 +26,13 @@ const RECRUIT_SORT_COLUMNS = [
   ["hometown", "Hometown"], ["state", "State"], ["interestedTeams", "Interested Teams"],
   ["stage", "Stage"], ["commitment", "Commitment"],
 ];
+const CLASS_RANKING_COLUMNS = [
+  ["rank", "Rank"], ["school", "School"], ["totalCommitments", "Commits"],
+  ["fiveStarCommitments", "5 Star"], ["fourStarCommitments", "4 Star"],
+  ["threeStarCommitments", "3 Star"], ["twoStarCommitments", "2 Star"],
+  ["oneStarCommitments", "1 Star"], ["classAverageHundredths", "Average"],
+  ["recruitingPointsHundredths", "Points"],
+];
 
 function recruitSortValue(recruit, key) {
   return ({
@@ -193,7 +200,9 @@ function RecruitProfile({ dynastyId, recruit, onClose }) {
 }
 
 export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting }) {
+  const [activeView, setActiveView] = useState("prospects");
   const [years, setYears] = useState([]);
+  const [classYears, setClassYears] = useState([]);
   const [season, setSeason] = useState(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -203,6 +212,9 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
   const [starsFilter, setStarsFilter] = useState("");
   const [committedConferenceFilter, setCommittedConferenceFilter] = useState("");
   const [committedTeamFilter, setCommittedTeamFilter] = useState("");
+  const [classConferenceFilter, setClassConferenceFilter] = useState("");
+  const [classSortKey, setClassSortKey] = useState("rank");
+  const [classSortDir, setClassSortDir] = useState("asc");
   const [sortKey, setSortKey] = useState("rank");
   const [sortDir, setSortDir] = useState("asc");
   const [page, setPage] = useState(0);
@@ -212,9 +224,14 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
   useEffect(() => {
     if (!dynastyId) return;
     let active = true;
-    getImportedSeasonYears(dynastyId).then((seasonYears) => {
+    Promise.all([
+      getImportedSeasonYears(dynastyId),
+      db.recruitingClassRankings.where("dynastyId").equals(dynastyId).primaryKeys(),
+    ]).then(([seasonYears, classKeys]) => {
       if (!active) return;
-      const availableSeasons = [...new Set([...seasonYears, ...Object.keys(offseasonRecruiting ?? {}).map(Number)])]
+      const classYears = classKeys.map(([, year]) => Number(year)).filter(Number.isFinite);
+      setClassYears([...new Set(classYears)].sort((a, b) => b - a));
+      const availableSeasons = [...new Set([...seasonYears, ...classYears, ...Object.keys(offseasonRecruiting ?? {}).map(Number)])]
         .sort((a, b) => b - a);
       setYears(availableSeasons);
       setSeason(pickSeasonFromList({ availableSeasons, fallbackSeason: currentYear }));
@@ -232,12 +249,14 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
     Promise.all([
       db.recruits.where("[dynastyId+seasonYear]").equals(seasonKey).toArray(),
       offseason ? db.offseasonRecruits.where("[dynastyId+seasonYear]").equals(seasonKey).toArray() : [],
+      db.recruitingClassRankings.where("[dynastyId+seasonYear]").equals(seasonKey).toArray(),
       db.teamSeasons.where("[dynastyId+seasonYear]").equals(seasonKey).toArray(),
+      db.teamSeasons.where("dynastyId").equals(dynastyId).toArray(),
       loadTeamLogos(dynastyId),
       db.logoOverrides.where({ dynastyId }).toArray(),
       loadHometownLookup(),
       loadTeamAbbreviationIndex(),
-    ]).then(([recruits, offseasonRecruits, teams, teamLogoRows, overrideRows, hometowns, abbreviations]) => {
+    ]).then(([recruits, offseasonRecruits, classRankings, teams, allTeamSeasons, teamLogoRows, overrideRows, hometowns, abbreviations]) => {
       if (!active) return;
       const recruitingTeams = offseason?.teams ?? teams;
       const seasonTeamById = new Map(teams.map((team) => [String(team.tgid), team]));
@@ -254,6 +273,15 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           logoUrl: overrideByTgid.get(tgid) || logoByTgid.get(tgid) || "",
         }];
       }));
+      const classTeamById = new Map();
+      for (const team of [...allTeamSeasons].sort((a, b) => b.seasonYear - a.seasonYear)) {
+        const key = String(team.tgid);
+        const current = classTeamById.get(key);
+        if (!current || (team.seasonYear <= Number(season)
+          && (current.seasonYear > Number(season) || team.seasonYear > current.seasonYear))) {
+          classTeamById.set(key, team);
+        }
+      }
       const eligibleTeamIds = new Set(teamById.keys());
       const board = recruits.some((recruit) => recruit.interestedTeams.length || recruit.committed)
         ? recruits.filter((recruit) => recruit.interestedTeams.length || recruit.committed)
@@ -322,10 +350,29 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
         || (a.positionRank ?? Number.MAX_SAFE_INTEGER) - (b.positionRank ?? Number.MAX_SAFE_INTEGER)
         || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
         || a.prid - b.prid);
+      const classRankingRows = classRankings.map((row) => {
+        const team = teamById.get(String(row.tgid)) || classTeamById.get(String(row.tgid));
+        const key = String(row.tgid);
+        return {
+          ...row,
+          school: team?.name || team?.tdna || team?.tmna || `Team ${row.tgid}`,
+          logoUrl: team?.logoUrl || overrideByTgid.get(key) || logoByTgid.get(key) || "",
+          conferenceId: team?.cgid ?? null,
+        };
+      }).sort((a, b) => b.recruitingPointsHundredths - a.recruitingPointsHundredths
+        || a.school.localeCompare(b.school, undefined, { sensitivity: "base" })
+        || Number(a.tgid) - Number(b.tgid));
+      let previousPoints;
+      let previousRank = 0;
+      classRankingRows.forEach((row, index) => {
+        if (index === 0 || row.recruitingPointsHundredths !== previousPoints) previousRank = index + 1;
+        row.rank = previousRank;
+        previousPoints = row.recruitingPointsHundredths;
+      });
       const inSeasonRows = board.length
         ? board.map((recruit) => decorate(recruit, recruitStageLabel(recruit))).sort(sortRows)
         : rankedOffseasonRows.filter((recruit) => recruit.inSeason);
-      setData({ inSeasonRows, offseasonRows: rankedOffseasonRows });
+      setData({ inSeasonRows, offseasonRows: rankedOffseasonRows, classRankingRows });
     }).catch(() => {
       if (active) setError("Could not load recruits for this season.");
     });
@@ -335,6 +382,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
   const term = search.trim().toLowerCase();
   const inSeasonRows = data?.inSeasonRows ?? [];
   const offseasonRows = data?.offseasonRows ?? [];
+  const classRankingRows = data?.classRankingRows ?? [];
   const rowsByFilter = {
     all: offseason ? offseasonRows : inSeasonRows,
     "in-season": inSeasonRows,
@@ -392,10 +440,42 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
   ) : sortedRows;
   const start = page * PAGE_SIZE;
   const displayed = filtered.slice(start, start + PAGE_SIZE);
+  const classConferenceOptions = [...new Set(classRankingRows.map((row) => row.conferenceId).filter((id) => id != null))]
+    .sort((a, b) => getConferenceName(a).localeCompare(getConferenceName(b)))
+    .map((id) => ({ id: String(id), name: getConferenceName(id) }));
+  const visibleClassRows = classRankingRows.filter((row) =>
+    !classConferenceFilter || String(row.conferenceId) === classConferenceFilter
+  );
+  const sortedClassRows = [...visibleClassRows].sort((a, b) => {
+    const first = a[classSortKey];
+    const second = b[classSortKey];
+    const comparison = typeof first === "number" && typeof second === "number"
+      ? first - second
+      : String(first ?? "").localeCompare(String(second ?? ""), undefined, { numeric: true, sensitivity: "base" });
+    return comparison * (classSortDir === "asc" ? 1 : -1);
+  });
+  function clickClassSort(nextKey) {
+    if (classSortKey === nextKey) setClassSortDir((current) => current === "asc" ? "desc" : "asc");
+    else {
+      setClassSortKey(nextKey);
+      setClassSortDir(nextKey === "rank" ? "asc" : "desc");
+    }
+  }
 
   return (
     <div className="recruitingPage">
       <h2>Recruiting</h2>
+      <div className="playerStatsCategoryRow recruitingViewTabs" role="tablist" aria-label="Recruiting views">
+        <button type="button" role="tab" aria-selected={activeView === "prospects"}
+          className={`toggleBtn playerStatsCategoryBtn${activeView === "prospects" ? " active" : ""}`}
+          onClick={() => setActiveView("prospects")}>Prospects</button>
+        <button type="button" role="tab" aria-selected={activeView === "classRankings"}
+          className={`toggleBtn playerStatsCategoryBtn${activeView === "classRankings" ? " active" : ""}`}
+          onClick={() => {
+            setActiveView("classRankings");
+            if (!classYears.includes(Number(season)) && classYears.length) setSeason(String(classYears[0]));
+          }}>Class Rankings</button>
+      </div>
       {years.length > 0 && (
         <div className="playerStatsFilters flexRowWrap">
           <select aria-label="Season" value={season ?? ""} onChange={(event) => {
@@ -413,6 +493,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           }}>
             {years.map((year) => <option key={year} value={year}>{year}</option>)}
           </select>
+          {activeView === "prospects" && <>
           <select aria-label="Recruiting board" value={boardFilter} onChange={(event) => {
             setBoardFilter(event.target.value);
             setPage(0);
@@ -453,9 +534,60 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           </select>
           <input type="search" aria-label="Find recruits" placeholder="Find recruits" value={search}
             onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
+          </>}
+          {activeView === "classRankings" && <select aria-label="Conference" value={classConferenceFilter}
+            onChange={(event) => setClassConferenceFilter(event.target.value)}>
+            <option value="">All Conferences</option>
+            {classConferenceOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>}
         </div>
       )}
-      {error ? <p role="alert">{error}</p> : !dynastyId || (data && !inSeasonRows.length && !offseasonRows.length) ? (
+      {activeView === "classRankings" ? (
+        error ? <p role="alert">{error}</p> : !data ? <p className="muted" role="status">Loading class rankings…</p>
+          : !classRankingRows.length ? <p className="muted">No recruiting class rankings imported for this year. Refresh Dynasty after the class rankings are available.</p>
+            : !sortedClassRows.length ? <p className="muted">No recruiting classes match this conference.</p> : (
+              <div className="tableWrap statsTableWrap">
+                <table className="table statsTable playerStatsTable teamRostersTable recruitingClassTable">
+                  <thead><tr>{CLASS_RANKING_COLUMNS.map(([key, label]) => (
+                    <th key={key} scope="col" aria-sort={classSortKey === key ? (classSortDir === "asc" ? "ascending" : "descending") : "none"}>
+                      <button type="button" className="recruitSortButton" onClick={() => clickClassSort(key)}
+                        aria-label={`Sort by ${label}${classSortKey === key ? `, ${classSortDir === "asc" ? "ascending" : "descending"}` : ""}`}>
+                        {label.toUpperCase()}{classSortKey === key ? (classSortDir === "asc" ? " ↑" : " ↓") : ""}
+                      </button>
+                    </th>
+                  ))}</tr></thead>
+                  <tbody>{sortedClassRows.map((row) => (
+                    <tr key={row.tgid}>
+                      <td data-label="Rank">{row.rank}</td>
+                      <td data-label="School" className="playerStatsNameCol">
+                        <span className="recruitClassSchool">
+                          {row.logoUrl && <img className="teamLogo" src={row.logoUrl} alt="" aria-hidden="true"
+                            onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+                          <span>{row.school}</span>
+                        </span>
+                      </td>
+                      <td data-label="Commits">{row.totalCommitments}</td>
+                      <td data-label="5 Star">{row.fiveStarCommitments}</td>
+                      <td data-label="4 Star">{row.fourStarCommitments}</td>
+                      <td data-label="3 Star">{row.threeStarCommitments}</td>
+                      <td data-label="2 Star">{row.twoStarCommitments}</td>
+                      <td data-label="1 Star">{row.oneStarCommitments}</td>
+                      <td data-label="Average">{(row.classAverageHundredths / 100).toFixed(2)}</td>
+                      <td data-label="Points">
+                        {row.overflowCorrected ? (
+                          <span className="recruitingClassCorrectedScore"
+                            title={`Corrected by +327.68 from stored score ${(row.originalRecruitingPointsHundredths / 100).toFixed(2)} after detecting a 15-bit RVRP overflow.`}
+                            aria-label={`${(row.recruitingPointsHundredths / 100).toFixed(2)} points; corrected from ${(row.originalRecruitingPointsHundredths / 100).toFixed(2)} for a detected storage overflow`}>
+                            {(row.recruitingPointsHundredths / 100).toFixed(2)}
+                          </span>
+                        ) : (row.recruitingPointsHundredths / 100).toFixed(2)}
+                      </td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            )
+      ) : error ? <p role="alert">{error}</p> : !dynastyId || (data && !inSeasonRows.length && !offseasonRows.length) ? (
         <p className="muted">No recruits imported for this season. Use Refresh Dynasty to load your save.</p>
       ) : data && !offseason && (boardFilter === "postseason" || boardFilter === "transfers") ? (
         <p className="muted">Refresh Dynasty during offseason recruiting to load this board.</p>

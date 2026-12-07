@@ -30,12 +30,17 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
 
   let recruitingWeek = null;
   let recruitingFiles = null;
+  let classRankingFile = null;
+  const offseasonDirectory = db2Bytes ? parseDb08TableDirectory(db2Bytes).byName : new Map();
+  if (offseasonDirectory.has("RCTC") && layout.offseasonTables.RCTC) {
+    const rows = decode("RCTC", db2Bytes, offseasonDirectory, layout.offseasonTables.RCTC);
+    if (rows.length) classRankingFile = toCsv("RCTC", rows, layout.offseasonTables.RCTC);
+  }
   if (db2Bytes && mode.MCSA === 10) {
-    const { byName: offseason } = parseDb08TableDirectory(db2Bytes);
     const decodeOffseason = (name) => {
       const fields = layout.offseasonTables[name];
-      if (!offseason.has(name) || !fields) throw new Error("Missing offseason table " + name);
-      return decode(name, db2Bytes, offseason, fields);
+      if (!offseasonDirectory.has(name) || !fields) throw new Error("Missing offseason table " + name);
+      return decode(name, db2Bytes, offseasonDirectory, fields);
     };
     const offseasonYear = decodeOffseason("RCYR").find((row) => row.SEYR === season.SEYR);
     const week = Number(offseasonYear?.SEWN);
@@ -78,6 +83,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
     }
     files.push(toCsv(tableName, rows, layout.tables[tableName], extraColumns));
   }
+  if (classRankingFile) files.push(classRankingFile);
   if (recruitingFiles) {
     return { progress: { ...progress, recruitingWeek }, files: [...files, ...recruitingFiles] };
   }

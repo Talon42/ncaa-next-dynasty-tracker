@@ -12,6 +12,7 @@ import { calcTeamIdFromPgid } from "./playerRosterIds";
 import { loadRecruitLookups, OFFSEASON_RECRUIT_TABLES, readRecruitInterest, RECRUIT_FIELDS, recruitingTeamId, TRANSFER_FIELDS } from "./recruiting";
 import { decodeWeight } from "./playerMeasurements";
 import { calculateRecruitTendency } from "./recruitTendency";
+import { correctRecruitingClassScores } from "./recruitingClassScores";
 
 const OSPA_AWARDS = new Map([
   [0, "Heisman Memorial Trophy"],
@@ -1172,6 +1173,102 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
   return { dynastyId, seasonYear: year, preservedRecruiting: preserved };
 }
 
+async function importRecruitingClassRankings(dynasty, byType, seasonYear, progress) {
+  if (!byType.RCTC) return { archived: false, reason: "missing-table" };
+  const teamIds = new Set();
+  const rows = [];
+  const starFields = ["RC1S", "RC2S", "RC3S", "RC4S", "RC5S"];
+  const validInteger = (value, { nonnegative = false } = {}) =>
+    Number.isSafeInteger(value) && (!nonnegative || value >= 0);
+
+  await parseCsvFileStream(byType.TEAM, {
+    label: "TEAM",
+    requiredColumns: ["TGID"],
+    onRow: (row) => {
+      const tgid = recruitingTeamId(toNumberOrNull(getRowValue(row, "TGID")));
+      if (tgid != null) teamIds.add(tgid);
+    },
+  });
+  await parseCsvFileStream(byType.RCTC, {
+    label: "RCTC",
+    requiredColumns: ["TGID", "RCTC", ...starFields, "RCT1", "RVRP"],
+    allowEmpty: true,
+    onRow: (row) => {
+      const read = (field) => toNumberOrNull(getRowValue(row, field));
+      rows.push({
+        tgid: recruitingTeamId(read("TGID")),
+        totalCommitments: read("RCTC"),
+        starCounts: starFields.map(read),
+        classAverageHundredths: read("RCT1"),
+        recruitingPointsHundredths: read("RVRP"),
+      });
+    },
+  });
+
+  // A full matching team set prevents empty, partial, or transitional DB2 tables from
+  // replacing an already archived completed class.
+  if (!teamIds.size || rows.length !== teamIds.size) return { archived: false, reason: "incomplete-snapshot" };
+  const seenTeams = new Set();
+  for (const row of rows) {
+    if (row.tgid == null || !teamIds.has(row.tgid) || seenTeams.has(row.tgid) ||
+        !validInteger(row.totalCommitments, { nonnegative: true }) ||
+        !row.starCounts.every((count) => validInteger(count, { nonnegative: true })) ||
+        row.starCounts.reduce((sum, count) => sum + count, 0) !== row.totalCommitments ||
+        !validInteger(row.classAverageHundredths, { nonnegative: true }) ||
+        !validInteger(row.recruitingPointsHundredths)) {
+      return { archived: false, reason: "invalid-snapshot" };
+    }
+    seenTeams.add(row.tgid);
+  }
+  if (seenTeams.size !== teamIds.size) return { archived: false, reason: "incomplete-snapshot" };
+  if (rows.reduce((sum, row) => sum + row.totalCommitments, 0) === 0) {
+    return { archived: false, reason: "empty-snapshot" };
+  }
+
+  const existingSnapshots = await db.recruitingClassRankings.where("dynastyId").equals(dynasty.id).toArray();
+  const sourceFields = ["totalCommitments", "oneStarCommitments", "twoStarCommitments", "threeStarCommitments",
+    "fourStarCommitments", "fiveStarCommitments", "classAverageHundredths", "originalRecruitingPointsHundredths"];
+  const sourceByTgid = new Map(rows.map((row) => [row.tgid, row]));
+  for (const existingYear of [...new Set(existingSnapshots.map((row) => row.seasonYear))]) {
+    const snapshot = existingSnapshots.filter((row) => row.seasonYear === existingYear);
+    if (snapshot.length !== rows.length || snapshot.some((saved) => {
+      const incoming = sourceByTgid.get(saved.tgid);
+      return !incoming || sourceFields.some((field) => {
+        const incomingField = field === "originalRecruitingPointsHundredths"
+          ? incoming.recruitingPointsHundredths
+          : incoming[field];
+        return saved[field] !== incomingField;
+      });
+    })) continue;
+    return { archived: false, preservedClassYear: existingYear, count: snapshot.length };
+  }
+
+  // Offseason saves after a completed season hold the next incoming class. In
+  // preseason and in-season, the same table describes the current class instead.
+  const classYear = progress?.dynastyPhase?.mcsa === 3 ? seasonYear : seasonYear + 1;
+  const classRows = rows.map(({ starCounts, ...row }) => ({
+    dynastyId: dynasty.id,
+    seasonYear: classYear,
+    ...row,
+    oneStarCommitments: starCounts[0],
+    twoStarCommitments: starCounts[1],
+    threeStarCommitments: starCounts[2],
+    fourStarCommitments: starCounts[3],
+    fiveStarCommitments: starCounts[4],
+  }));
+  const archivedRows = correctRecruitingClassScores(classRows);
+  await db.transaction("rw", db.recruitingClassRankings, db.dynasties, async () => {
+    const current = await db.dynasties.get(dynasty.id);
+    if (!current || current.startYear !== dynasty.startYear || current.archiveRevision !== dynasty.archiveRevision) {
+      throw new Error("The dynasty changed during import. Click Refresh Dynasty again.");
+    }
+    await db.recruitingClassRankings.where("[dynastyId+seasonYear]")
+      .equals([dynasty.id, classYear]).delete();
+    await db.recruitingClassRankings.bulkPut(archivedRows);
+  });
+  return { archived: true, count: archivedRows.length };
+}
+
 export async function importSeasonBatch({ dynastyId, seasonYear, files, options } = {}) {
   const dynasty = await getDynasty(dynastyId);
   if (!dynasty) throw new Error("No active dynasty selected.");
@@ -1199,6 +1296,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   const plan = progress ? await getDynastyImportPlan(dynasty, progress) : null;
   const year = plan?.year ?? Number(seasonYear);
   if (!Number.isFinite(year)) throw new Error("Season year must be a number.");
+  const recruitingClassArchive = await importRecruitingClassRankings(dynasty, byType, year, progress);
   const recordPhaseWithoutSeasonWrites = async () => {
     await db.transaction("rw", db.dynasties, async () => {
       const current = await db.dynasties.get(dynastyId);
@@ -1218,6 +1316,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     return {
       dynastyId,
       seasonYear: year,
+      recruitingClassArchive,
       preservedArchivedSeason: Boolean(plan?.archivedComplete),
       preservedNewerSnapshot: Boolean(plan?.stale),
       teams: 0,

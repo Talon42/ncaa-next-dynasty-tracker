@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+import { correctRecruitingClassScores } from "./recruitingClassScores";
 
 export const db = new Dexie("dynasty-tracker-v1");
 
@@ -688,6 +689,25 @@ db.version(23).stores({
   offseasonRecruits: "[dynastyId+seasonYear+prid],[dynastyId+seasonYear],dynastyId",
 });
 
+db.version(24).stores({
+  recruitingClassRankings: "[dynastyId+seasonYear+tgid],[dynastyId+seasonYear],dynastyId,seasonYear,tgid",
+});
+
+db.version(25)
+  .stores({
+    recruitingClassRankings: "[dynastyId+seasonYear+tgid],[dynastyId+seasonYear],dynastyId,seasonYear,tgid",
+  })
+  .upgrade(async (tx) => {
+    const table = tx.table("recruitingClassRankings");
+    const groups = new Map();
+    for (const row of await table.toArray()) {
+      const key = `${row.dynastyId}|${row.seasonYear}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    }
+    for (const rows of groups.values()) await table.bulkPut(correctRecruitingClassScores(rows));
+  });
+
 const ACTIVE_KEY = "activeDynastyId";
 
 export async function listDynasties() {
@@ -754,6 +774,7 @@ export async function deleteDynasty(id) {
     db.teamSeasons.where("dynastyId").equals(id).delete(),
     db.recruits.where("dynastyId").equals(id).delete(),
     db.offseasonRecruits.where("dynastyId").equals(id).delete(),
+    db.recruitingClassRankings.where("dynastyId").equals(id).delete(),
     db.games.where("dynastyId").equals(id).delete(),
     db.teamStats.where("dynastyId").equals(id).delete(),
     db.teamLogos.where("dynastyId").equals(id).delete(),

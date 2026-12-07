@@ -21,6 +21,7 @@
     "OSPA": ["PGID","POAR","SEYR","POAT"]
   },
   "offseasonTables": {
+    "RCTC": ["TGID","RCTC","RC1S","RC2S","RC3S","RC4S","RC5S","RCT1","RVRP"],
     "RCPT": ["PRID","PFNA","PLNA","PPOS","POVR","RATH","PHGT","PWGT","PTEN","RCHD","STID","RCCB","RCRK"],
     "RCPR": ["PRID","PTCM","PT01","PS01","PT02","PS02","PT03","PS03","PT04","PS04","PT05","PS05","PT06","PS06","PT07","PS07","PT08","PS08","PT09","PS09","PT10","PS10"],
     "RCYR": ["SEYR","SEWN"],
