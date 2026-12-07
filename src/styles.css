@@ -1871,8 +1871,9 @@ table tr:first-child th {
 .playerStatsCategoryRow {
   display: flex;
   align-items: center;
-  justify-content: space-evenly;
-  gap: 8px;
+  justify-content: flex-start;
+  column-gap: 28px;
+  row-gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 12px;
   border-bottom: 1px solid var(--border);
@@ -1884,7 +1885,7 @@ table tr:first-child th {
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
-  padding: 6px 12px 8px;
+  padding: 6px 0 8px;
   font-family: var(--app-font-family);
   font-size: var(--app-control-font-size);
   font-weight: var(--app-control-font-weight);
@@ -2209,6 +2210,19 @@ table tr:first-child th {
   text-align: inherit;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.recruitingClassCorrectedScore {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.recruitClassSchool {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: max-content;
 }
 
 .recruitingTable .recruitName {

@@ -737,7 +737,7 @@ export default function PlayerAwards() {
         <h2>Player Awards</h2>
       </div>
 
-      <div className="playerStatsCategoryRow" style={{ justifyContent: "space-between" }}>
+      <div className="playerStatsCategoryRow">
         <div className="playerStatsSubTabsRow" style={{ flexWrap: "wrap" }}>
           <div className="playerStatsSubTabs">
             <button
