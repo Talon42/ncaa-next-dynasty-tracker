@@ -10,7 +10,8 @@
         "preview": "vite preview",
         "build:electron": "vite build --mode electron",
         "electron:start": "electron .",
-        "package:electron": "electron-builder --win zip --publish never"
+        "package:electron": "electron-builder --win zip --publish never",
+        "test": "node --test tests/*.test.js"
     },
     "dependencies": {
         "dexie": "^4.2.1",
