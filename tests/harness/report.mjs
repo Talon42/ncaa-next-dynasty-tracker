@@ -37,6 +37,7 @@ export class Report {
   }
 
   step(scope) {
+    if (process.env.DYNASTY_PROGRESS === "1") console.log(scope.scenario, scope.fixture ?? "");
     const step = { ...scope, assertions: 0, timings: {} };
     this.steps.push(step);
     return step.timings;
@@ -51,7 +52,7 @@ export class Report {
     const stem = join(outputDir, this.mode);
     const data = {
       version: 1, mode: this.mode, selection: this.selection, revision: this.revision, dirty: this.dirty,
-      runtime: process.version, platform: process.platform, fixtureCount: this.fixtureCount ?? 0,
+      runtime: process.version, browser: this.browser, platform: process.platform, fixtureCount: this.fixtureCount ?? 0,
       status, assertions, results, elapsedMs, budgetMs: budget,
       timings: this.timings, steps: this.steps, findings: this.checks,
     };

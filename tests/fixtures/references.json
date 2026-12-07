@@ -1,0 +1,35 @@
+{
+  "provenance": "Raw DB08 directory and field descriptors inspected independently with Python struct and a bit-by-bit reader. Week and phase fields come from SEAI, MOIN and RCYR. Award rows are explicit OSPA rank-zero winners.",
+  "progress": [
+    [0, 0, 3, 2, "preseason", null],
+    [0, 1, 3, 2, "season", null],
+    [0, 6, 3, 2, "season", null],
+    [0, 17, 3, 2, "season", null],
+    [0, 24, 3, 2, "season", null],
+    [0, 24, 8, 3, "offseason", null],
+    [0, 24, 10, 9, "recruiting", 1],
+    [0, 24, 10, 9, "recruiting", 3],
+    [1, 0, 3, 15, "preseason", null],
+    [1, 1, 3, 15, "season", null],
+    [1, 24, 3, 15, "season", null]
+  ],
+  "samples": {
+    "01_preseason": [
+      ["TEAM", "TGID", "1", {"TDNA":"Air Force","CGID":"9","TMPR":"2","TCRK":"119"}],
+      ["PLAY", "PGID", "85", {"PPOS":"0","PYER":"2","POVR":"43"}],
+      ["COCH", "CCID", "1", {"TGID":"1","CLFN":"Troy","CLLN":"Calhoun"}]
+    ],
+    "05_seasoncomplete": [
+      ["TEAM", "TGID", "1", {"TDNA":"Air Force","CGID":"9","TMPR":"2","TCRK":"130"}],
+      ["SCHD", "slot", "3/29", {"GHTG":"80","GATG":"102","GHSC":"28","GASC":"42","GSTA":"1"}]
+    ],
+    "11_endseason": [
+      ["TEAM", "TGID", "1", {"TDNA":"Air Force","CGID":"9","TMPR":"1","TCRK":"116"}],
+      ["PLAY", "PGID", "85", {"PPOS":"0","PYER":"3","POVR":"47"}]
+    ]
+  },
+  "winners": {
+    "05_seasoncomplete": [8670,4165,16468,4165,4169,8681,1890,718,13718,2337,16468,4231,6032,8754,8167],
+    "11_endseason": [4175,18530,825,18530,6123,4175,5374,3171,713,3785,825,2671,8015,3862,9363]
+  }
+}

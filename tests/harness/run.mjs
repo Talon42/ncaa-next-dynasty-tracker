@@ -3,6 +3,8 @@ import { withApplication } from "./node-runtime.mjs";
 import { readFixtures } from "./fixtures.mjs";
 import { makeReplay, startYear } from "./replay.mjs";
 
+import { validateTimeline } from "../validators/index.mjs";
+
 const report = new Report("dynasty", ["Fresh chronological production decoder and importer replay"]);
 try {
   const fixtures = await timed(report.timings, "readAndHash", readFixtures);
@@ -13,10 +15,7 @@ try {
     let before;
     for (const index of fixtures.keys()) {
       const result = await checkpoint({ scenario: "timeline", index, dynastyId: id, before,
-        validate({ scope, report, state }) {
-          report.check("DYN-01", scope, state.dynasties.some((row) =>
-            row.id === id && row.currentYear === scope.year), { expected: scope.year, actual: state.dynasties });
-        },
+        validate: (context) => validateTimeline(context, index),
       });
       before = result.state;
     }
