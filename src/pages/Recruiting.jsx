@@ -7,7 +7,13 @@ import { loadHometownLookup } from "../hometownService";
 import { loadTeamLogos } from "../logoService";
 import { formatHeight, formatWeight } from "../playerMeasurements";
 import { positionLabel } from "../playerStatsUtils";
-import { recruitStageLabel, recruitStars } from "../recruiting";
+import {
+  adjustedRecruitOverall,
+  normalizeOffseasonRecruitInterests,
+  recruitPositionGroup,
+  recruitStageLabel,
+  recruitStars,
+} from "../recruiting";
 import { pickSeasonFromList, writeSeasonFilter } from "../seasonFilter";
 
 const PAGE_SIZE = 50;
@@ -100,6 +106,7 @@ function RecruitProfile({ recruit, onClose }) {
           <p className="kicker">{[recruit.heightLabel, recruit.weightLabel].filter(Boolean).join(" · ")}</p>
         )}
         <Stars count={recruit.stars} />
+        {Number.isInteger(recruit.positionRank) && <p className="kicker">Position rank: #{recruit.positionRank}</p>}
         {recruit.transfer && <p className="kicker">{recruit.transferFromName ? `Transfer from ${recruit.transferFromName}` : "Transfer"}</p>}
         {recruit.committed && recruit.committedTeamLogoUrl && (
           <img className="teamLogo recruitCommittedTeamLogo" src={recruit.committedTeamLogoUrl} alt=""
@@ -201,11 +208,15 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           logoUrl: overrideByTgid.get(tgid) || logoByTgid.get(tgid) || "",
         }];
       }));
+      const eligibleTeamIds = new Set(teamById.keys());
       const board = recruits.some((recruit) => recruit.interestedTeams.length || recruit.committed)
         ? recruits.filter((recruit) => recruit.interestedTeams.length || recruit.committed)
         : recruits;
-      function decorate(recruit, stageName) {
-        const schools = recruit.interestedTeams.map(({ tgid, score }) => {
+      function decorate(recruit, stageName, offseasonRecord = false) {
+        const interestedTeams = offseasonRecord
+          ? normalizeOffseasonRecruitInterests(recruit.interestedTeams, eligibleTeamIds)
+          : recruit.interestedTeams;
+        const schools = interestedTeams.map(({ tgid, score }) => {
           const team = teamById.get(tgid);
           return {
             tgid,
@@ -227,7 +238,10 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           weightLabel: formatWeight(recruit.weight),
           city: hometowns.cityByIndex.get(recruit.hometownId),
           state: hometowns.stateById.get(recruit.stateId),
-          stars: recruit.stars ?? recruitStars(recruit.overall),
+          stars: offseasonRecord ? recruit.stars ?? null : recruit.stars ?? recruitStars(recruit.overall),
+          positionRank: offseasonRecord && Number.isInteger(recruit.positionRank) && recruit.positionRank >= 0
+            ? recruit.positionRank + 1
+            : null,
           stageName,
           commitment: recruit.committed ? `Committed${committedTeamName ? ` to ${committedTeamName}` : ""}` : "Uncommitted",
           committedTeamName: committedTeamName || "",
@@ -240,12 +254,32 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
       }
       const sortRows = (a, b) => (b.overall ?? -1) - (a.overall ?? -1) || a.name.localeCompare(b.name) || a.prid - b.prid;
       const offseasonRows = offseasonRecruits.map((recruit) =>
-        decorate(recruit, recruit.inSeason ? recruitStageLabel(recruit) : "Offseason")
-      ).sort(sortRows);
+        decorate(recruit, recruit.inSeason ? recruitStageLabel(recruit) : "Offseason", true)
+      );
+      const derivedPositionRanks = new Map();
+      const positionGroups = new Set(offseasonRows.map((recruit) => recruitPositionGroup(recruit.position)).filter((group) => group >= 0));
+      for (const group of positionGroups) {
+        for (const transfer of [false, true]) {
+          const players = offseasonRows.filter((recruit) => recruitPositionGroup(recruit.position) === group && recruit.transfer === transfer)
+            .sort((a, b) => adjustedRecruitOverall(b) - adjustedRecruitOverall(a)
+              || a.name.localeCompare(b.name) || a.prid - b.prid);
+          players.forEach((recruit, index) => {
+            derivedPositionRanks.set(`${transfer}:${recruit.prid}`, recruit.positionRank ?? index + 1);
+          });
+        }
+      }
+      const rankedOffseasonRows = offseasonRows.map((recruit) => ({
+        ...recruit,
+        positionRank: derivedPositionRanks.get(`${recruit.transfer}:${recruit.prid}`) ?? recruit.positionRank,
+      })).sort((a, b) => (b.stars ?? -1) - (a.stars ?? -1)
+        || adjustedRecruitOverall(b) - adjustedRecruitOverall(a)
+        || (a.positionRank ?? Number.MAX_SAFE_INTEGER) - (b.positionRank ?? Number.MAX_SAFE_INTEGER)
+        || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
+        || a.prid - b.prid);
       const inSeasonRows = board.length
         ? board.map((recruit) => decorate(recruit, recruitStageLabel(recruit))).sort(sortRows)
-        : offseasonRows.filter((recruit) => recruit.inSeason);
-      setData({ inSeasonRows, offseasonRows });
+        : rankedOffseasonRows.filter((recruit) => recruit.inSeason);
+      setData({ inSeasonRows, offseasonRows: rankedOffseasonRows });
     }).catch(() => {
       if (active) setError("Could not load recruits for this season.");
     });

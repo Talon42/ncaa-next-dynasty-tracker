@@ -1083,6 +1083,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
       cgid: number("CGID"),
     });
   });
+  const eligibleTeamIds = new Set(teams.map((team) => team.tgid));
   await readTable("RCPR", OFFSEASON_RECRUIT_TABLES.RCPR, (_, number) => {
     const prid = number("PRID");
     if (!Number.isInteger(prid) || prid < 0 || recruitingById.has(prid)) {
@@ -1090,7 +1091,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
     }
     recruitingById.set(prid, {
       committedTeamId: recruitingTeamId(number("PTCM")),
-      interestedTeams: readRecruitInterest(number, { offseason: true }),
+      interestedTeams: readRecruitInterest(number, { offseason: true, eligibleTeamIds }),
     });
   });
   await readTable("RCWK", OFFSEASON_RECRUIT_TABLES.RCWK, (_, number) => {
@@ -1121,12 +1122,13 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
       position: number("PPOS"),
       overall: number("POVR"),
       athlete: number("RATH") === 1,
+      positionRank: number("RCRK"),
       pten: number("PTEN"),
       height: number("PHGT"),
       weight: decodeWeight(number("PWGT")),
       hometownId: number("RCHD"),
       stateId: number("STID"),
-      stars: stars >= 1 && stars <= 5 ? stars : null,
+      stars: Number.isInteger(stars) ? stars : null,
       inSeason: !transfer && inSeasonIds.has(prid),
       transfer,
       transferFrom: transfer ? transferTeamById.get(prid) ?? null : null,

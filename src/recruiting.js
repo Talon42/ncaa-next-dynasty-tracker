@@ -10,7 +10,7 @@ export const RECRUIT_FIELDS = [
 ];
 
 export const OFFSEASON_RECRUIT_TABLES = {
-  RCPT: ["PRID", "PFNA", "PLNA", "PPOS", "POVR", "RATH", "PHGT", "PWGT", "PTEN", "RCHD", "STID", "RCCB"],
+  RCPT: ["PRID", "PFNA", "PLNA", "PPOS", "POVR", "RATH", "PHGT", "PWGT", "PTEN", "RCHD", "STID", "RCCB", "RCRK"],
   RCPR: ["PRID", "PTCM", ...interestSlots.flatMap((slot) => [`PT${slot}`, `PS${slot}`])],
   RCYR: ["SEYR", "SEWN"],
   RCWK: ["PRID", "RCWK"],
@@ -37,12 +37,53 @@ export function recruitingTeamId(value) {
   return Number.isInteger(value) && value >= 0 && value < 511 ? String(value) : null;
 }
 
-export function readRecruitInterest(readNumber, { offseason = false } = {}) {
-  return (offseason ? interestSlots : inSeasonSlots).flatMap((slot) => {
+export function normalizeOffseasonRecruitInterests(interestedTeams, eligibleTeamIds) {
+  const eligible = new Set(Array.from(eligibleTeamIds ?? [], String));
+  const byTeam = new Map();
+  for (const entry of interestedTeams ?? []) {
+    const tgid = String(entry?.tgid ?? "").trim();
+    const score = entry?.score;
+    if (!tgid || !eligible.has(tgid) || !Number.isFinite(score)) continue;
+    const current = byTeam.get(tgid);
+    if (!current || score > current.score) byTeam.set(tgid, { tgid, score });
+  }
+  return [...byTeam.values()].sort((a, b) => b.score - a.score || Number(a.tgid) - Number(b.tgid));
+}
+
+export function readRecruitInterest(readNumber, { offseason = false, eligibleTeamIds } = {}) {
+  const interests = (offseason ? interestSlots : inSeasonSlots).flatMap((slot) => {
     const tgid = recruitingTeamId(readNumber(`PT${slot}`));
     if (tgid == null) return [];
     return [{ tgid, score: readNumber(`PS${slot}`) }];
   });
+  return offseason ? normalizeOffseasonRecruitInterests(interests, eligibleTeamIds) : interests;
+}
+
+export function recruitPositionGroup(position) {
+  const ppos = Number(position);
+  if (ppos === 0) return 0;
+  if (ppos === 1 || ppos === 2) return 1;
+  if (ppos === 3) return 2;
+  if (ppos === 4) return 3;
+  if (ppos >= 5 && ppos <= 9) return 4;
+  if (ppos >= 10 && ppos <= 12) return 5;
+  if (ppos >= 13 && ppos <= 15) return 6;
+  if (ppos >= 16 && ppos <= 18) return 7;
+  if (ppos === 19) return 8;
+  if (ppos === 20) return 9;
+  return -1;
+}
+
+export function recruitPositionBonus(position) {
+  const group = recruitPositionGroup(position);
+  if (group === 0) return 1;
+  if (group === 4 || group === 6) return 2;
+  return 0;
+}
+
+export function adjustedRecruitOverall(recruit) {
+  const overall = Number.isFinite(recruit?.overall) ? recruit.overall : -1;
+  return overall + recruitPositionBonus(recruit?.position);
 }
 
 export function recruitStars(overall) {
