@@ -2296,6 +2296,33 @@ table tr:first-child th {
   max-width: 1500px;
 }
 
+.recruitClassProfile {
+  width: min(1040px, calc(100vw - 32px));
+}
+
+.recruitClassProfile header.playerProfileCompactHeader {
+  text-align: left;
+}
+
+.recruitClassProfile > h3 {
+  width: 100%;
+  max-width: 1000px;
+  margin: 14px auto 8px;
+}
+
+.recruitClassLink {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.recruitClassLink:hover,
+.recruitClassLink:focus-visible {
+  text-decoration: underline;
+}
+
 .recruitProfileTabs {
   display: flex;
   justify-content: center;

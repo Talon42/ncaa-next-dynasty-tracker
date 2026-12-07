@@ -81,7 +81,235 @@ function InterestBar({ score, team }) {
   );
 }
 
-function RecruitProfile({ dynastyId, recruit, onClose }) {
+function decorateRecruit(recruit, stageName, { offseasonRecord = false, teamById, hometowns, eligibleTeamIds = new Set(teamById.keys()) }) {
+  const interestedTeams = offseasonRecord
+    ? normalizeOffseasonRecruitInterests(recruit.interestedTeams, eligibleTeamIds)
+    : recruit.interestedTeams;
+  const schools = interestedTeams.map(({ tgid, score }) => {
+    const team = teamById.get(tgid);
+    return {
+      tgid,
+      score,
+      name: team?.name || `Team ${tgid}`,
+      abbreviation: team?.abbreviation || tgid,
+      cgid: team?.cgid ?? null,
+      logoUrl: team?.logoUrl || "",
+    };
+  });
+  const committedTeam = recruit.committedTeamId ? teamById.get(recruit.committedTeamId) : schools[0];
+  const committedTeamName = committedTeam?.name || (recruit.committedTeamId ? `Team ${recruit.committedTeamId}` : null);
+  return {
+    ...recruit,
+    name: [recruit.firstName, recruit.lastName].filter(Boolean).join(" ") || `Recruit #${recruit.prid}`,
+    positionName: recruit.athlete ? "ATH" : recruit.position == null ? "" : positionLabel(recruit.position),
+    tendency: recruit.pten == null ? null : archetypeLabelFromPposAndPten(recruit.position, recruit.pten),
+    heightLabel: formatHeight(recruit.height),
+    weightLabel: formatWeight(recruit.weight),
+    city: hometowns.cityByIndex.get(recruit.hometownId),
+    state: hometowns.stateById.get(recruit.stateId),
+    stars: offseasonRecord ? recruit.stars ?? null : recruit.stars ?? recruitStars(recruit.overall),
+    positionRank: offseasonRecord && Number.isInteger(recruit.positionRank) && recruit.positionRank >= 0
+      ? recruit.positionRank + 1
+      : null,
+    stageName,
+    commitment: recruit.committed ? `Committed${committedTeamName ? ` to ${committedTeamName}` : ""}` : "Uncommitted",
+    committedTeamName: committedTeamName || "",
+    committedTeamId: committedTeam?.tgid ?? recruit.committedTeamId ?? null,
+    committedConferenceId: committedTeam?.cgid ?? null,
+    committedTeamLogoUrl: committedTeam?.logoUrl || "",
+    transferFromName: teamById.get(recruit.transferFrom)?.name,
+    schools,
+  };
+}
+
+function rankOffseasonProspects(prospects) {
+  const derivedPositionRanks = new Map();
+  const positionGroups = new Set(prospects.map((recruit) => recruitPositionGroup(recruit.position)).filter((group) => group >= 0));
+  for (const group of positionGroups) {
+    for (const transfer of [false, true]) {
+      const players = prospects.filter((recruit) => recruitPositionGroup(recruit.position) === group && recruit.transfer === transfer)
+        .sort((a, b) => adjustedRecruitOverall(b) - adjustedRecruitOverall(a)
+          || a.name.localeCompare(b.name) || a.prid - b.prid);
+      players.forEach((recruit, index) => {
+        derivedPositionRanks.set(`${transfer}:${recruit.prid}`, recruit.positionRank ?? index + 1);
+      });
+    }
+  }
+  return prospects.map((recruit) => ({
+    ...recruit,
+    positionRank: derivedPositionRanks.get(`${recruit.transfer}:${recruit.prid}`) ?? recruit.positionRank,
+  })).sort((a, b) => (b.stars ?? -1) - (a.stars ?? -1)
+    || adjustedRecruitOverall(b) - adjustedRecruitOverall(a)
+    || (a.positionRank ?? Number.MAX_SAFE_INTEGER) - (b.positionRank ?? Number.MAX_SAFE_INTEGER)
+    || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
+    || a.prid - b.prid);
+}
+
+function buildRecruitTeamMap(recruitingTeams, seasonTeams, teamLogoRows, overrideRows, abbreviations) {
+  const seasonTeamById = new Map(seasonTeams.map((team) => [String(team.tgid), team]));
+  const logoByTgid = new Map(teamLogoRows.map((row) => [String(row.tgid), row.url]));
+  const overrideByTgid = new Map(overrideRows.map((row) => [String(row.tgid), row.url]));
+  return new Map(recruitingTeams.map((team) => {
+    const tgid = String(team.tgid);
+    const seasonTeam = seasonTeamById.get(tgid);
+    return [tgid, {
+      tgid,
+      name: team.tdna || team.tmna,
+      abbreviation: matchTeamAbbreviation(team.tdna, abbreviations) || team.tmab || team.tdna,
+      cgid: team.cgid ?? seasonTeam?.cgid ?? null,
+      logoUrl: overrideByTgid.get(tgid) || logoByTgid.get(tgid) || "",
+    }];
+  }));
+}
+
+function RecruitClassProfile({ dynastyId, classRecord, offseasonRecruiting, onSelectRecruit, onClose }) {
+  const dialog = useRef(null);
+  const [prospects, setProspects] = useState(null);
+  const [sortKey, setSortKey] = useState(null);
+  const [sortDir, setSortDir] = useState("asc");
+  const sourceYear = Number(classRecord.seasonYear) - 1;
+  const prospectColumns = [["name", "Name"], ["positionName", "Position"], ["stars", "Caliber"]];
+
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  useEffect(() => {
+    if (!dynastyId || !Number.isFinite(sourceYear)) return undefined;
+    let active = true;
+    setProspects(null);
+    Promise.all([
+      db.offseasonRecruits.where("[dynastyId+seasonYear]").equals([dynastyId, sourceYear]).toArray(),
+      db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, sourceYear]).toArray(),
+      loadTeamLogos(dynastyId),
+      db.logoOverrides.where({ dynastyId }).toArray(),
+      loadHometownLookup(),
+      loadTeamAbbreviationIndex(),
+    ]).then(([records, seasonTeams, logoRows, overrideRows, hometowns, abbreviations]) => {
+      if (!active) return;
+      const recruitingTeams = offseasonRecruiting?.[sourceYear]?.teams ?? seasonTeams;
+      const teamById = buildRecruitTeamMap(recruitingTeams, seasonTeams, logoRows, overrideRows, abbreviations);
+      const eligibleTeamIds = new Set(teamById.keys());
+      const ranked = rankOffseasonProspects(records.map((recruit) => decorateRecruit(
+        recruit,
+        recruit.inSeason ? recruitStageLabel(recruit) : "Offseason",
+        { offseasonRecord: true, teamById, hometowns, eligibleTeamIds },
+      )));
+      const committed = ranked.filter((recruit) => recruit.committed
+        && String(recruit.committedTeamId) === String(classRecord.tgid));
+      setProspects({ rows: committed, boardCount: records.length });
+    }).catch(() => {
+      if (active) setProspects({ rows: [], boardCount: 0, unavailable: true });
+    });
+    return () => { active = false; };
+  }, [dynastyId, sourceYear, classRecord.tgid, offseasonRecruiting]);
+
+  function dismiss() {
+    dialog.current.close();
+    onClose();
+  }
+
+  function closeOnBackdrop(event) {
+    if (event.target !== dialog.current) return;
+    const bounds = dialog.current.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dismiss();
+  }
+
+  function clickSort(key) {
+    if (sortKey === key) setSortDir((current) => current === "asc" ? "desc" : "asc");
+    else {
+      setSortKey(key);
+      setSortDir(key === "stars" ? "desc" : "asc");
+    }
+  }
+
+  const sortedProspects = prospects?.rows ? [...prospects.rows].sort((a, b) => {
+    if (!sortKey) return 0;
+    const first = a[sortKey];
+    const second = b[sortKey];
+    const comparison = typeof first === "number" && typeof second === "number"
+      ? first - second
+      : String(first ?? "").localeCompare(String(second ?? ""), undefined, { numeric: true, sensitivity: "base" });
+    return comparison === 0 ? a.prid - b.prid : comparison * (sortDir === "asc" ? 1 : -1);
+  }) : [];
+  const stars = [
+    ["5★", classRecord.fiveStarCommitments], ["4★", classRecord.fourStarCommitments],
+    ["3★", classRecord.threeStarCommitments], ["2★", classRecord.twoStarCommitments],
+    ["1★", classRecord.oneStarCommitments],
+  ];
+
+  return (
+    <dialog className="card viewportCenteredModal recruitProfile recruitClassProfile" ref={dialog}
+      aria-labelledby="recruit-class-school" onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={closeOnBackdrop}>
+      <button type="button" className="modalIconClose recruitProfileClose" onClick={dismiss} aria-label="Close recruiting class" />
+      <header className="playerProfileCompactHeader">
+        <div className="playerProfileCompactLogo">
+          {classRecord.logoUrl && <img className="teamLogo" src={classRecord.logoUrl} alt="" aria-hidden="true"
+            onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+        </div>
+        <div className="playerProfileCompactDetails">
+          <div className="playerProfileCompactIdentity"><h2 id="recruit-class-school">{classRecord.school}</h2></div>
+          <div className="playerProfileCompactMeta">
+            <span>{classRecord.seasonYear} Recruiting Class</span>
+            <span>{classRecord.totalCommitments} Commitments</span>
+            <span>Average {(classRecord.classAverageHundredths / 100).toFixed(2)}</span>
+            <span title={classRecord.overflowCorrected
+              ? `Corrected by +327.68 from stored score ${(classRecord.originalRecruitingPointsHundredths / 100).toFixed(2)} after detecting a 15-bit RVRP overflow.`
+              : undefined}>
+              Points {(classRecord.recruitingPointsHundredths / 100).toFixed(2)}{classRecord.overflowCorrected ? "†" : ""}
+            </span>
+          </div>
+          <div className="playerProfileCompactMeta playerProfileCompactSubmeta">
+            {stars.map(([label, count]) => <span key={label}>{label} {count}</span>)}
+          </div>
+        </div>
+        <div className="playerProfileCompactStatus" aria-label={`National rank ${classRecord.rank}`}>
+          <strong>#{classRecord.rank}</strong><span className="kicker">NATIONAL RANK</span>
+        </div>
+      </header>
+      <h3>Committed Prospects</h3>
+      {prospects?.unavailable ? <p className="muted">Historical prospect records are unavailable for this class.</p>
+        : !prospects ? <p className="muted" role="status">Loading committed prospects…</p>
+          : !sortedProspects.length ? <p className="muted">No committed prospect records are available for this team and recruiting class.</p> : (
+            <>
+              {sortedProspects.length < classRecord.totalCommitments && (
+                <p className="muted">Showing {sortedProspects.length} of {classRecord.totalCommitments} commitments; the historical prospect board is incomplete.</p>
+              )}
+              <div className="tableWrap statsTableWrap">
+                <table className="table statsTable playerStatsTable teamRostersTable recruitingTable">
+                  <colgroup>
+                    <col className="playerStatsNameColWidth" />
+                    <col className="playerStatsMetaCol" />
+                    <col className="playerStatsStatCol" />
+                  </colgroup>
+                  <thead><tr>{prospectColumns.map(([key, label]) => (
+                    <th key={key} scope="col" className={key === "name" ? "playerStatsNameCol" : key === "positionName" ? "centerCol" : "statCol"}
+                      aria-sort={sortKey === key ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+                      onClick={() => clickSort(key)} style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
+                      title={`Sort by ${label}`}>
+                      {label.toUpperCase()}{sortKey === key ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </th>
+                  ))}</tr></thead>
+                  <tbody>{sortedProspects.map((recruit) => (
+                    <tr key={recruit.prid}>
+                      <td data-label="Name" className="playerStatsNameCol">
+                        <button type="button" className="tableLink recruitName" onClick={() => onSelectRecruit(recruit)}>{recruit.name}</button>
+                      </td>
+                      <td data-label="Position" className="centerCol">{recruit.positionName || "—"}</td>
+                      <td data-label="Caliber" className="statCol"><Stars count={recruit.stars} /></td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </>
+          )}
+    </dialog>
+  );
+}
+
+function RecruitProfile({ dynastyId, recruit, onClose, onBackToClass }) {
   const dialog = useRef(null);
   const [activeTab, setActiveTab] = useState("recruiting");
   const [transferPlayerUid, setTransferPlayerUid] = useState(null);
@@ -134,6 +362,10 @@ function RecruitProfile({ dynastyId, recruit, onClose }) {
       <button type="button" className="modalIconClose recruitProfileClose" onClick={dismiss}
         aria-label="Close recruit profile" />
       <header>
+        {onBackToClass && <button type="button" className="toggleBtn" onClick={() => {
+          dialog.current.close();
+          onBackToClass();
+        }}>Back to recruiting class</button>}
         <h2 id="recruit-profile-name">{recruit.name}</h2>
         <p className="kicker">{[recruit.positionName, recruit.tendency, recruit.city, recruit.state].filter(Boolean).join(" · ")}</p>
         {(recruit.heightLabel || recruit.weightLabel) && (
@@ -219,6 +451,8 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
   const [sortDir, setSortDir] = useState("asc");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState(null);
+  const [selectedClass, setSelectedClass] = useState(null);
+  const [selectedClassRecruit, setSelectedClassRecruit] = useState(null);
   const offseason = offseasonRecruiting?.[season];
 
   useEffect(() => {
@@ -273,6 +507,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           logoUrl: overrideByTgid.get(tgid) || logoByTgid.get(tgid) || "",
         }];
       }));
+      const eligibleTeamIds = new Set(teamById.keys());
       const classTeamById = new Map();
       for (const team of [...allTeamSeasons].sort((a, b) => b.seasonYear - a.seasonYear)) {
         const key = String(team.tgid);
@@ -282,74 +517,15 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           classTeamById.set(key, team);
         }
       }
-      const eligibleTeamIds = new Set(teamById.keys());
       const board = recruits.some((recruit) => recruit.interestedTeams.length || recruit.committed)
         ? recruits.filter((recruit) => recruit.interestedTeams.length || recruit.committed)
         : recruits;
-      function decorate(recruit, stageName, offseasonRecord = false) {
-        const interestedTeams = offseasonRecord
-          ? normalizeOffseasonRecruitInterests(recruit.interestedTeams, eligibleTeamIds)
-          : recruit.interestedTeams;
-        const schools = interestedTeams.map(({ tgid, score }) => {
-          const team = teamById.get(tgid);
-          return {
-            tgid,
-            score,
-            name: team?.name || `Team ${tgid}`,
-            abbreviation: team?.abbreviation || tgid,
-            cgid: team?.cgid ?? null,
-            logoUrl: team?.logoUrl || "",
-          };
-        });
-        const committedTeam = recruit.committedTeamId ? teamById.get(recruit.committedTeamId) : schools[0];
-        const committedTeamName = committedTeam?.name || (recruit.committedTeamId ? `Team ${recruit.committedTeamId}` : null);
-        return {
-          ...recruit,
-          name: [recruit.firstName, recruit.lastName].filter(Boolean).join(" ") || `Recruit #${recruit.prid}`,
-          positionName: recruit.athlete ? "ATH" : recruit.position == null ? "" : positionLabel(recruit.position),
-          tendency: recruit.pten == null ? null : archetypeLabelFromPposAndPten(recruit.position, recruit.pten),
-          heightLabel: formatHeight(recruit.height),
-          weightLabel: formatWeight(recruit.weight),
-          city: hometowns.cityByIndex.get(recruit.hometownId),
-          state: hometowns.stateById.get(recruit.stateId),
-          stars: offseasonRecord ? recruit.stars ?? null : recruit.stars ?? recruitStars(recruit.overall),
-          positionRank: offseasonRecord && Number.isInteger(recruit.positionRank) && recruit.positionRank >= 0
-            ? recruit.positionRank + 1
-            : null,
-          stageName,
-          commitment: recruit.committed ? `Committed${committedTeamName ? ` to ${committedTeamName}` : ""}` : "Uncommitted",
-          committedTeamName: committedTeamName || "",
-          committedTeamId: committedTeam?.tgid ?? recruit.committedTeamId ?? null,
-          committedConferenceId: committedTeam?.cgid ?? null,
-          committedTeamLogoUrl: committedTeam?.logoUrl || "",
-          transferFromName: teamById.get(recruit.transferFrom)?.name,
-          schools,
-        };
-      }
       const sortRows = (a, b) => (b.overall ?? -1) - (a.overall ?? -1) || a.name.localeCompare(b.name) || a.prid - b.prid;
       const offseasonRows = offseasonRecruits.map((recruit) =>
-        decorate(recruit, recruit.inSeason ? recruitStageLabel(recruit) : "Offseason", true)
+        decorateRecruit(recruit, recruit.inSeason ? recruitStageLabel(recruit) : "Offseason",
+          { offseasonRecord: true, teamById, hometowns, eligibleTeamIds })
       );
-      const derivedPositionRanks = new Map();
-      const positionGroups = new Set(offseasonRows.map((recruit) => recruitPositionGroup(recruit.position)).filter((group) => group >= 0));
-      for (const group of positionGroups) {
-        for (const transfer of [false, true]) {
-          const players = offseasonRows.filter((recruit) => recruitPositionGroup(recruit.position) === group && recruit.transfer === transfer)
-            .sort((a, b) => adjustedRecruitOverall(b) - adjustedRecruitOverall(a)
-              || a.name.localeCompare(b.name) || a.prid - b.prid);
-          players.forEach((recruit, index) => {
-            derivedPositionRanks.set(`${transfer}:${recruit.prid}`, recruit.positionRank ?? index + 1);
-          });
-        }
-      }
-      const rankedOffseasonRows = offseasonRows.map((recruit) => ({
-        ...recruit,
-        positionRank: derivedPositionRanks.get(`${recruit.transfer}:${recruit.prid}`) ?? recruit.positionRank,
-      })).sort((a, b) => (b.stars ?? -1) - (a.stars ?? -1)
-        || adjustedRecruitOverall(b) - adjustedRecruitOverall(a)
-        || (a.positionRank ?? Number.MAX_SAFE_INTEGER) - (b.positionRank ?? Number.MAX_SAFE_INTEGER)
-        || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
-        || a.prid - b.prid);
+      const rankedOffseasonRows = rankOffseasonProspects(offseasonRows);
       const classRankingRows = classRankings.map((row) => {
         const team = teamById.get(String(row.tgid)) || classTeamById.get(String(row.tgid));
         const key = String(row.tgid);
@@ -370,7 +546,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
         previousPoints = row.recruitingPointsHundredths;
       });
       const inSeasonRows = board.length
-        ? board.map((recruit) => decorate(recruit, recruitStageLabel(recruit))).sort(sortRows)
+        ? board.map((recruit) => decorateRecruit(recruit, recruitStageLabel(recruit), { teamById, hometowns, eligibleTeamIds })).sort(sortRows)
         : rankedOffseasonRows.filter((recruit) => recruit.inSeason);
       setData({ inSeasonRows, offseasonRows: rankedOffseasonRows, classRankingRows });
     }).catch(() => {
@@ -576,7 +752,10 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
                         <span className="rosterNameCell">
                           {row.logoUrl && <img className="teamLogo" src={row.logoUrl} alt="" aria-hidden="true"
                             onError={(event) => { event.currentTarget.style.display = "none"; }} />}
-                          <span>{row.school}</span>
+                          <button type="button" className="tableLink recruitClassLink" onClick={() => {
+                            setSelected(null);
+                            setSelectedClass(row);
+                          }}>{row.school}</button>
                         </span>
                       </td>
                       <td data-label="Commits" className="statCol">{row.totalCommitments}</td>
@@ -670,7 +849,14 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           </div>
         </>
       )}
-      {selected && <RecruitProfile dynastyId={dynastyId} recruit={selected} onClose={() => setSelected(null)} />}
+      {selectedClassRecruit ? (
+        <RecruitProfile dynastyId={dynastyId} recruit={selectedClassRecruit}
+          onClose={() => { setSelectedClassRecruit(null); setSelectedClass(null); }}
+          onBackToClass={() => setSelectedClassRecruit(null)} />
+      ) : selectedClass ? (
+        <RecruitClassProfile dynastyId={dynastyId} classRecord={selectedClass} offseasonRecruiting={offseasonRecruiting}
+          onSelectRecruit={setSelectedClassRecruit} onClose={() => setSelectedClass(null)} />
+      ) : selected && <RecruitProfile dynastyId={dynastyId} recruit={selected} onClose={() => setSelected(null)} />}
     </div>
   );
 }
