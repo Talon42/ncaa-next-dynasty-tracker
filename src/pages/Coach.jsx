@@ -142,6 +142,10 @@ export default function Coach() {
     postseasonLosses: null,
   });
   const [coachQuote, setCoachQuote] = useState("");
+  const coachQuoteText = String(coachQuote ?? "")
+    .trim()
+    .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
+    .trim();
 
   useEffect(() => {
     (async () => {
@@ -622,9 +626,8 @@ export default function Coach() {
           <div className="playerProfileCompactMeta">
             <span>Coach</span>
             {coachStats.coachAge != null ? <span>Age: {coachStats.coachAge}</span> : null}
-            {teamStats.yearsWithTeam != null ? <span>Years with Team: {teamStats.yearsWithTeam}</span> : null}
           </div>
-          {coachQuote ? <div className="playerProfileCompactMeta coachProfileQuote">“{coachQuote}”</div> : null}
+          {coachQuoteText ? <div className="playerProfileCompactMeta coachProfileQuote">“{coachQuoteText}”</div> : null}
         </div>
         <div className="coachProfileHeaderStatus">
           <PrestigeStars value={header.prestige} />
@@ -632,8 +635,14 @@ export default function Coach() {
             const meta = approvalLabel(coachApproval);
             return (
               <div className="coachJobSecurity">
-                <span className="kicker">Job Security</span>
-                <span className="coachJobSecurityValue" style={{ color: meta.color }}>{meta.text}</span>
+                <span
+                  className="coachJobSecurityValue"
+                  title={`Job Security: ${meta.text}`}
+                  aria-label={`Job security: ${meta.text}`}
+                  style={{ color: meta.color }}
+                >
+                  {meta.text}
+                </span>
               </div>
             );
           })()}
@@ -645,9 +654,6 @@ export default function Coach() {
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
             <div className="kicker infoCardTitle">
               Career Summary
-            </div>
-            <div className="kicker infoCardTitle" style={{ textAlign: "right" }}>
-              Coach Age: {coachStats.coachAge ?? "-"}
             </div>
           </div>
           <div style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
