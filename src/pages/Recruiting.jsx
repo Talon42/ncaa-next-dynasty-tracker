@@ -350,7 +350,6 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
   return (
     <div className="recruitingPage">
       <h2>Recruiting</h2>
-      {offseason && boardFilter !== "in-season" && <p className="kicker">Offseason · Week {offseason.week}</p>}
       {years.length > 0 && (
         <div className="playerStatsFilters flexRowWrap">
           <select aria-label="Season" value={season ?? ""} onChange={(event) => {
