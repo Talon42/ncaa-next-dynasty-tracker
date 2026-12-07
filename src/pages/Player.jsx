@@ -386,6 +386,7 @@ function computeTotals(rows) {
 export default function Player({ playerUid: playerUidOverride, dynastyId: dynastyIdOverride } = {}) {
   const { playerUid: routePlayerUid } = useParams();
   const playerUid = playerUidOverride ?? routePlayerUid;
+  const embeddedProfile = Boolean(playerUidOverride && dynastyIdOverride);
   const location = useLocation();
   const [dynastyId, setDynastyId] = useState(dynastyIdOverride ?? null);
   const [playerRows, setPlayerRows] = useState([]);
@@ -1172,6 +1173,62 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
     });
   }, [activeDefs, teamTotals]);
 
+  const ovr = clampRating99(ratingsRow?.povr);
+  const prideStickers = formatPrideStickers(latestRow?.prideStickers);
+  const badgeStyle = {
+    width: 74,
+    height: 74,
+    borderRadius: 999,
+    border: "1px solid var(--border)",
+    background: "transparent",
+    boxShadow: teamAccentHex
+      ? [
+          `0 0 0 2px ${hexToRgba(teamAccentHex, 0.9)}`,
+          `0 0 18px ${hexToRgba(teamAccentHex, 0.35)}`,
+          "0 2px 10px rgba(0,0,0,0.25)",
+        ].join(", ")
+      : "0 2px 10px rgba(0,0,0,0.25)",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+  };
+  const overallRatingBadge = (
+    <div
+      className="playerProfileRatingBadge"
+      title={ovr == null ? "OVR" : `OVR ${ovr}`}
+      aria-label={ovr == null ? "Overall rating" : `Overall rating ${ovr} out of 99`}
+      style={badgeStyle}
+    >
+      <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
+        {ovr == null ? "-" : ovr}
+      </div>
+      <div className="kicker" style={{ margin: 0, opacity: 0.9, lineHeight: 1 }}>OVR</div>
+    </div>
+  );
+  const prideStickerBadge = (
+    <div
+      className="playerProfilePrideBadge"
+      title={prideStickers == null ? "Pride Stickers" : `Pride Stickers x${prideStickers}`}
+      aria-label={prideStickers == null ? "Pride Stickers" : `Pride Stickers x${prideStickers}`}
+      style={{ ...badgeStyle, position: "relative", overflow: "visible" }}
+    >
+      <img src={PRIDE_STICKER_LOGO} alt="" aria-hidden="true"
+        style={{ width: 58, height: 58, objectFit: "contain", display: "block" }} />
+      <div style={{
+        position: "absolute", top: -4, right: -4, minWidth: 28, height: 24, padding: "0 7px",
+        borderRadius: 999, border: "1px solid var(--border)", background: "rgba(17,17,17,0.94)",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.35)", display: "flex", alignItems: "center",
+        justifyContent: "center", fontSize: 13, fontWeight: 900, lineHeight: 1,
+        fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
+      }}>
+        {prideStickers == null ? "-" : `x${prideStickers}`}
+      </div>
+    </div>
+  );
+  const playerBadges = <div className="playerProfileBadges">{overallRatingBadge}{prideStickerBadge}</div>;
+
   if (loading || !dynastyId || !playerUid || !hasLoaded) {
     return <div className="muted">Loading...</div>;
   }
@@ -1182,112 +1239,42 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
 
   return (
     <div style={{ width: "100%", maxWidth: "100%" }}>
-      <div className="headerLogoWrap">
-        <HeaderLogo src={teamLogoUrl || FALLBACK_LOGO} fallbackSrc={FALLBACK_LOGO} alt={teamName || "Team"} />
-      </div>
-
-      <h2
-        style={{
-          marginTop: 6,
-          marginBottom: 18,
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "baseline",
-          gap: 10,
-        }}
-      >
-        {latestRow?.jersey != null ? <span>#{latestRow.jersey}</span> : null}
-        <span>{displayName}</span>
-      </h2>
-
-      <div style={{ display: "flex", justifyContent: "center", gap: 14, marginTop: -6, marginBottom: 16 }}>
-        {(() => {
-          const ovr = clampRating99(ratingsRow?.povr);
-          const prideStickers = formatPrideStickers(latestRow?.prideStickers);
-          const badgeStyle = {
-            width: 74,
-            height: 74,
-            borderRadius: 999,
-            border: "1px solid var(--border)",
-            background: "transparent",
-            boxShadow: teamAccentHex
-              ? [
-                  `0 0 0 2px ${hexToRgba(teamAccentHex, 0.9)}`,
-                  `0 0 18px ${hexToRgba(teamAccentHex, 0.35)}`,
-                  "0 2px 10px rgba(0,0,0,0.25)",
-                ].join(", ")
-              : "0 2px 10px rgba(0,0,0,0.25)",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 2,
-          };
-          return (
-            <>
-              <div
-                title={ovr == null ? "OVR" : `OVR ${ovr}`}
-                aria-label={ovr == null ? "Overall rating" : `Overall rating ${ovr} out of 99`}
-                style={badgeStyle}
-              >
-                <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
-                  {ovr == null ? "-" : ovr}
-                </div>
-                <div className="kicker" style={{ margin: 0, opacity: 0.9, lineHeight: 1 }}>
-                  OVR
-                </div>
+      {embeddedProfile ? (
+        <>
+          <div className="headerLogoWrap">
+            <HeaderLogo src={teamLogoUrl || FALLBACK_LOGO} fallbackSrc={FALLBACK_LOGO} alt={teamName || "Team"} />
+          </div>
+          <h2 style={{ marginTop: 6, marginBottom: 18, display: "flex", justifyContent: "center", alignItems: "baseline", gap: 10 }}>
+            {latestRow?.jersey != null ? <span>#{latestRow.jersey}</span> : null}<span>{displayName}</span>
+          </h2>
+          <div style={{ display: "flex", justifyContent: "center", gap: 14, marginTop: -6, marginBottom: 16 }}>{playerBadges}</div>
+        </>
+      ) : (
+        <div className="playerProfileCompactHeader">
+          <div className="playerProfileCompactLogo">
+            <HeaderLogo src={teamLogoUrl || FALLBACK_LOGO} fallbackSrc={FALLBACK_LOGO} alt={teamName || "Team"} size={90} />
+          </div>
+          <div className="playerProfileCompactDetails">
+            <div className="playerProfileCompactIdentity">
+              {latestRow?.jersey != null ? <span className="playerProfileCompactJersey">#{latestRow.jersey}</span> : null}
+              <h2>{displayName}</h2>
+            </div>
+            <div className="playerProfileCompactMeta">
+              {latestRow?.position != null ? <span>{positionLabel(latestRow.position)}</span> : null}
+              {latestRow?.classYear != null ? <span>{classLabel(latestRow.classYear)}{Number(latestRow.redshirt) >= 1 ? " (RS)" : ""}</span> : null}
+              {heightLabel ? <span>Height: {heightLabel}</span> : null}
+              {weightLabel ? <span>Weight: {weightLabel}</span> : null}
+            </div>
+            {(archetypeLabel || hometownLabel) ? (
+              <div className="playerProfileCompactMeta playerProfileCompactSubmeta">
+                {archetypeLabel ? <span>Archetype: {archetypeLabel}</span> : null}
+                {hometownLabel ? <span>Hometown: {hometownLabel}</span> : null}
               </div>
-              <div
-                title={prideStickers == null ? "Pride Stickers" : `Pride Stickers x${prideStickers}`}
-                aria-label={
-                  prideStickers == null ? "Pride Stickers" : `Pride Stickers x${prideStickers}`
-                }
-                style={{
-                  ...badgeStyle,
-                  position: "relative",
-                  overflow: "visible",
-                }}
-              >
-                <img
-                  src={PRIDE_STICKER_LOGO}
-                  alt=""
-                  aria-hidden="true"
-                  style={{
-                    width: 58,
-                    height: 58,
-                    objectFit: "contain",
-                    display: "block",
-                  }}
-                />
-                <div
-                  style={{
-                    position: "absolute",
-                    top: -4,
-                    right: -4,
-                    minWidth: 28,
-                    height: 24,
-                    padding: "0 7px",
-                    borderRadius: 999,
-                    border: "1px solid var(--border)",
-                    background: "rgba(17,17,17,0.94)",
-                    boxShadow: "0 2px 8px rgba(0,0,0,0.35)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 13,
-                    fontWeight: 900,
-                    lineHeight: 1,
-                    fontVariantNumeric: "tabular-nums",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {prideStickers == null ? "-" : `x${prideStickers}`}
-                </div>
-              </div>
-            </>
-          );
-        })()}
-      </div>
+            ) : null}
+          </div>
+          <div className="playerProfileCompactStatus">{playerBadges}</div>
+        </div>
+      )}
 
       <div
         style={{
@@ -1301,17 +1288,17 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
         <div
           style={{
             display: "flex",
-            gap: 18,
+            gap: embeddedProfile ? 18 : 10,
             flexWrap: "wrap",
             justifyContent: "center",
             alignItems: "stretch",
             width: "100%",
-            maxWidth: 1138,
+            maxWidth: embeddedProfile ? 1138 : 1000,
             marginLeft: "auto",
             marginRight: "auto",
           }}
         >
-          <div className="card" style={{ marginBottom: 0, flex: "1 1 320px", maxWidth: 560 }}>
+          {embeddedProfile ? <div className="card" style={{ marginBottom: 0, flex: "1 1 320px", maxWidth: 560 }}>
             <div
               style={{
                 display: "flex",
@@ -1346,10 +1333,11 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
               </div>
             ) : null}
           </div>
-        </div>
+          </div> : null}
 
-          <div className="card" style={{ marginBottom: 0, flex: "1 1 320px", maxWidth: 560 }}>
+          <div className={`card${embeddedProfile ? "" : " playerProfileTrophyStrip"}`} style={{ marginBottom: 0, flex: embeddedProfile ? "1 1 320px" : "1 1 100%", maxWidth: embeddedProfile ? 560 : "none", padding: embeddedProfile ? undefined : "10px 14px" }}>
             <div
+              className="playerProfileTrophyTitle"
               style={{
                 display: "flex",
                 alignItems: "baseline",
@@ -1359,14 +1347,14 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
             >
               <div className="kicker infoCardTitle">Trophy Room</div>
             </div>
-            <div style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+            <div className={embeddedProfile ? "playerProfileTrophyDivider" : "playerProfileTrophyDivider playerProfileTrophyDividerCompact"} style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
             {!trophyBadges.length ? (
               <p className="kicker" style={{ margin: 0 }}>
                 No trophies yet.
               </p>
             ) : (
-              <div style={{ display: "flex" }}>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingLeft: 2, paddingRight: 2 }}>
+              <div className="playerProfileTrophyContent" style={{ display: "flex" }}>
+                <div className="playerProfileTrophyBadges" style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingLeft: 2, paddingRight: 2 }}>
                   {(() => {
                     const size = 42;
                     const renderBadge = ({ key, title, logoUrl, label, isHeisman, quantity }) => {
@@ -1476,7 +1464,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
         </div>
 
         <div style={{ display: "flex", justifyContent: "center" }}>
-          <div className="card" style={{ marginBottom: 0, width: "100%", maxWidth: 1138 }}>
+          <div className="card" style={{ marginBottom: 0, width: "100%", maxWidth: embeddedProfile ? 1138 : 1000 }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
               <div className="kicker infoCardTitle">Player Ratings</div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

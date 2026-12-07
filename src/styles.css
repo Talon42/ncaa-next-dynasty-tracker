@@ -2313,6 +2313,10 @@ table tr:first-child th {
   pointer-events: none;
 }
 
+.profilePageModal:has(.playerProfileCompactHeader) .profilePageModalToolbar {
+  margin-bottom: 10px;
+}
+
 .profilePageModalClose {
   pointer-events: auto;
 }
@@ -3163,6 +3167,258 @@ table tr:first-child th {
 
 .headerLogoImg.awardHeaderLogo {
   filter: none !important;
+}
+
+/* Compact regular player profile header shared by the page and player modal. */
+.playerProfileCompactHeader {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto 12px;
+  padding: 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.playerProfileCompactLogo {
+  width: 90px;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.playerProfileCompactLogo img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.playerProfileCompactDetails {
+  min-width: 0;
+  align-self: center;
+}
+
+.playerProfileCompactIdentity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.playerProfileCompactIdentity h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.playerProfileCompactJersey {
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.playerProfileCompactMeta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.playerProfileCompactMeta span + span::before {
+  content: "\00b7";
+  margin-left: 9px;
+  margin-right: 9px;
+  color: var(--border);
+}
+
+.playerProfileCompactSubmeta {
+  margin-top: 2px;
+  color: var(--text);
+  opacity: 0.82;
+}
+
+.playerProfileCompactStatus {
+  justify-self: end;
+  align-self: center;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.playerProfileCompactStatus .playerProfileBadges {
+  gap: 10px;
+}
+
+.playerProfileCompactStatus .playerProfileRatingBadge,
+.playerProfileCompactStatus .playerProfilePrideBadge {
+  width: 64px !important;
+  height: 64px !important;
+  flex: 0 0 64px;
+}
+
+.playerProfileCompactStatus .playerProfileRatingBadge > div:first-child {
+  font-size: 22px !important;
+}
+
+.playerProfileCompactStatus .playerProfilePrideBadge > img {
+  width: 50px !important;
+  height: 50px !important;
+}
+
+.playerProfileBadges {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex: 0 0 auto;
+}
+
+.playerProfileTrophyStrip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+}
+
+.playerProfileTrophyStrip .playerProfileTrophyTitle {
+  flex: 0 0 auto;
+  margin: 0 !important;
+}
+
+.playerProfileTrophyDividerCompact {
+  display: none;
+}
+
+.playerProfileTrophyStrip .playerProfileTrophyContent {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.playerProfileTrophyStrip .playerProfileTrophyBadges {
+  flex-wrap: nowrap !important;
+  gap: 9px !important;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 5px 8px 5px 2px !important;
+  scrollbar-width: thin;
+}
+
+.playerProfileTrophyStrip .playerProfileTrophyBadges > div {
+  flex: 0 0 42px !important;
+}
+
+@media (max-width: 700px) {
+  .playerProfileCompactHeader {
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .playerProfileCompactLogo {
+    width: 68px;
+    height: 68px;
+    grid-row: 1 / span 2;
+  }
+
+  .playerProfileCompactLogo img {
+    width: 68px !important;
+    height: 68px !important;
+  }
+
+  .playerProfileCompactDetails {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .playerProfileCompactStatus {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    padding: 5px 7px;
+  }
+
+  .playerProfileCompactStatus .playerProfileRatingBadge,
+  .playerProfileCompactStatus .playerProfilePrideBadge {
+    width: 56px !important;
+    height: 56px !important;
+    flex-basis: 56px;
+  }
+
+  .playerProfileCompactStatus .playerProfileRatingBadge > div:first-child {
+    font-size: 20px !important;
+  }
+
+  .playerProfileCompactStatus .playerProfilePrideBadge > img {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .playerProfileTrophyStrip {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 420px) {
+  .playerProfileCompactHeader {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .playerProfileCompactLogo {
+    width: 54px;
+    height: 54px;
+  }
+
+  .playerProfileCompactLogo img {
+    width: 54px !important;
+    height: 54px !important;
+  }
+
+  .playerProfileCompactIdentity h2 {
+    font-size: 19px;
+  }
+
+  .playerProfileCompactMeta {
+    gap: 4px 0;
+    font-size: 12px;
+  }
+
+  .playerProfileCompactStatus .playerProfileRatingBadge,
+  .playerProfileCompactStatus .playerProfilePrideBadge {
+    width: 50px !important;
+    height: 50px !important;
+    flex-basis: 50px;
+  }
+
+  .playerProfileCompactStatus .playerProfileRatingBadge > div:first-child {
+    font-size: 18px !important;
+  }
+
+  .playerProfileCompactStatus .playerProfilePrideBadge > img {
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  .playerProfileCompactMeta span + span::before {
+    margin-left: 6px;
+    margin-right: 6px;
+  }
+
 }
 
 /* Chromium / Electron */
