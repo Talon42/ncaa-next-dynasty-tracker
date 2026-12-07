@@ -12,7 +12,10 @@
         "electron:start": "electron .",
         "package:electron": "electron-builder --win zip --publish never",
         "test": "node --test tests/*.test.js",
-        "test:dynasty": "node tests/harness/run.mjs"
+        "test:dynasty": "node tests/harness/run.mjs",
+        "test:affected": "node tests/harness/run.mjs affected",
+        "test:ui": "node tests/harness/run.mjs ui",
+        "test:all": "node tests/harness/run.mjs all"
     },
     "dependencies": {
         "dexie": "^4.2.1",

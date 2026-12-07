@@ -1,29 +1,123 @@
+import { execFileSync } from "node:child_process";
+import { parseArgs } from "node:util";
 import { Report, timed } from "./report.mjs";
-import { withApplication } from "./node-runtime.mjs";
-import { readFixtures } from "./fixtures.mjs";
-import { makeReplay, startYear } from "./replay.mjs";
+import { readFixtures, decodeFixture, manifest } from "./fixtures.mjs";
+import { affectedPaths, chooseAffected, targetedSuites } from "./selection.mjs";
 
-import { testRecovery, testReplays } from "./recovery.mjs";
-import { validateTimeline } from "../validators/index.mjs";
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { suite: { type: "string" }, base: { type: "string" }, "no-cache": { type: "boolean" } },
+});
+const mode = positionals[0] ?? "dynasty";
+if (positionals.length > 1 || !["dynasty", "affected", "ui", "all"].includes(mode)
+  || (values.suite && (mode !== "dynasty" || !targetedSuites.includes(values.suite)))
+  || (values.base && mode !== "affected")) {
+  console.error("Usage: node tests/harness/run.mjs [dynasty|affected|ui|all] [--suite <domain>] [--base <ref>] [--no-cache]");
+  process.exit(2);
+}
 
-const report = new Report("dynasty", ["Fresh production replay and archive recovery"]);
-try {
-  const fixtures = await timed(report.timings, "readAndHash", readFixtures);
-  report.fixtureCount = fixtures.length;
+let options;
+if (mode === "affected") {
+  let paths;
+  try { paths = affectedPaths(values.base); } catch { /* unknown change scope */ }
+  options = chooseAffected(paths);
+} else {
+  options = {
+    native: mode === "all", data: mode === "all" || (mode === "dynasty" && !values.suite),
+    ui: mode === "ui" || mode === "all", suite: values.suite, reason: "Explicit " + mode + " mode",
+  };
+}
+
+const report = new Report(values.suite ? "dynasty-" + values.suite : mode, [options.reason]);
+const budget = { all: 60_000, affected: 10_000, ui: 30_000, dynasty: values.suite ? 5_000 : 30_000 }[mode];
+
+async function runData(fixtures) {
+  const { withApplication } = await import("./node-runtime.mjs");
+  const { makeReplay, startYear } = await import("./replay.mjs");
+  const { validateTarget, validateTimeline } = await import("../validators/index.mjs");
+  const { testRecovery, testReplays } = await import("./recovery.mjs");
+  const { fingerprint, loadValidated, clearValidated, saveValidated } = await import("./cache.mjs");
+  const key = await timed(report.timings, "fingerprint", fingerprint);
+  const cached = options.suite && !values["no-cache"]
+    ? await timed(report.timings, "loadCache", () => loadValidated(key)) : null;
+
+  if (cached) {
+    report.selection.push("Cache hit with matching source, fixture, runtime and validator fingerprint");
+    await withApplication(async (app) => {
+      const indices = options.suite === "recruiting" ? [7, 10] : options.suite === "all" ? [7, 10] : [10];
+      for (const index of indices) {
+        const entry = cached[index];
+        const fixture = fixtures[index];
+        const scope = { ...entry.scope, scenario: "cached downstream check" };
+        const timing = report.step(scope);
+        const decoded = await timed(timing, "decode", () => decodeFixture(app, fixture));
+        // The mid-recruiting cache only supplies the offseason board. Its archived regular season
+        // was already verified against the completed-season source in the fresh replay.
+        if (index === 7) {
+          const { readSource } = await import("../validators/source.mjs");
+          const { validateRecruiting } = await import("../validators/recruiting.mjs");
+          await timed(timing, "recruiting", () =>
+            validateRecruiting({ app, report, ...entry, scope, decoded, source: readSource(decoded) }));
+        } else {
+          await timed(timing, "validators", () => validateTarget({ app, report, ...entry, scope, decoded }, options.suite));
+        }
+      }
+    });
+    return;
+  }
+
+  report.selection.push(options.suite ? "No usable cache. Running the complete fresh data suite." : "Fresh replay and archive scenarios");
+  await clearValidated();
+  const checkpoints = {};
+  const prepared = new Map();
   await withApplication(async (app) => {
-    const id = await app.createDynasty({ name: "Regression timeline", startYear });
-    const checkpoint = makeReplay(app, report, fixtures);
+    const dynastyId = await app.createDynasty({ name: "Regression timeline", startYear });
+    const checkpoint = makeReplay(app, report, fixtures, prepared);
     let before;
     for (const index of fixtures.keys()) {
-      const result = await checkpoint({ scenario: "timeline", index, dynastyId: id, before,
+      const { state, scope } = await checkpoint({ scenario: "timeline", index, dynastyId, before,
         validate: (context) => validateTimeline(context, index),
       });
-      before = result.state;
+      if (index === 7 || index === 10) checkpoints[index] = { state, scope };
+      before = state;
     }
-    await testReplays(checkpoint, id, before);
+    await testReplays(checkpoint, dynastyId, before);
   });
-  await withApplication((app) => testRecovery(app, report, fixtures));
-} catch (error) {
-  report.issue(error.message.startsWith("Fixture ") ? "blocked" : "error", "RUN", {}, { message: error.message, stack: error.stack });
+  await withApplication((app) => testRecovery(app, report, fixtures, prepared));
+  for (const [id, reason] of [
+    ["RECR-03", "No final class ranking results in supplied saves"],
+    ["RECR-04", "Transfer source links verified, but recruit-to-roster identity linkage is not asserted"],
+    ["STORE-03", "Native blocked deletion and storage optimization outside this suite"],
+  ]) report.issue("skip", id, {}, { reason });
+  return async () => {
+    if (report.checks.some((entry) => entry.status !== "skip") || values["no-cache"]) return;
+    if (key === await fingerprint()) await timed(report.timings, "writeCache", () => saveValidated(key, checkpoints));
+    else report.issue("blocked", "CACHE", {}, { reason: "Verification inputs changed while the fresh suite was running" });
+  };
 }
-await report.save(30_000);
+
+try {
+  if (options.native) await timed(report.timings, "native", () =>
+    execFileSync(process.execPath, ["--test", "tests/*.test.js"], { stdio: "inherit" }));
+  if (options.build) await timed(report.timings, "build", () =>
+    execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build"], { stdio: "inherit" }));
+  if (options.data || options.suite || options.ui) {
+    const entries = options.data || options.suite ? undefined : [manifest.files[2], manifest.files[8]];
+    const fixtures = await timed(report.timings, "readAndHash", () => readFixtures(entries));
+    report.fixtureCount = fixtures.length;
+    const publishCache = options.data || options.suite ? await timed(report.timings, "data", () => runData(fixtures)) : null;
+    if (options.ui) {
+      const { testBrowser } = await import("./browser.mjs");
+      const ready = [manifest.files[2].name, manifest.files[8].name].map((name) => fixtures.find((f) => f.name === name));
+      const { testFolder } = await import("./folder.mjs");
+      await testFolder(report, ready[0]);
+      await timed(report.timings, "browser", () => testBrowser(report, ready));
+      report.issue("skip", "NATIVE-01", {}, { reason: "Native Windows IPC and browser directory permissions not exercised" });
+    }
+    await publishCache?.();
+  }
+} catch (error) {
+  report.issue(error.message.startsWith("Fixture ") || error.message.includes("Executable doesn't exist") ? "blocked" : "error",
+    "RUN", {}, { message: error.message, stack: error.stack });
+}
+await report.save(budget);

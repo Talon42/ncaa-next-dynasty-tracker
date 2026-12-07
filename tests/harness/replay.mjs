@@ -9,8 +9,7 @@ export async function snapshot(db) {
   ));
 }
 
-export function makeReplay(app, report, fixtures) {
-  const prepared = new Map();
+export function makeReplay(app, report, fixtures, prepared = new Map()) {
   return async function runCheckpoint({ scenario, index, dynastyId, confirm, before, validate }) {
     const fixture = fixtures[index];
     let decoded = prepared.get(index);

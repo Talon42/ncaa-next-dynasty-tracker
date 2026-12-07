@@ -19,9 +19,9 @@ export async function testReplays(checkpoint, dynastyId, state) {
   }
 }
 
-export async function testRecovery(app, report, fixtures) {
+export async function testRecovery(app, report, fixtures, prepared) {
   const dynastyId = await app.createDynasty({ name: "Incomplete archive", startYear });
-  const checkpoint = makeReplay(app, report, fixtures);
+  const checkpoint = makeReplay(app, report, fixtures, prepared);
   const first = await checkpoint({ scenario: "archive setup", index: 2, dynastyId });
   let previousCheckpoint;
   for (const [scenario, index, historical, before] of [
@@ -29,7 +29,7 @@ export async function testRecovery(app, report, fixtures) {
     ["historical completion", 4, true, null],
   ]) {
     const previous = before?.state ?? previousCheckpoint;
-    if (historical) await validateRevisionConflict(app, report, fixtures[index], dynastyId, previous);
+    if (historical) await validateRevisionConflict(app, report, fixtures[index], prepared?.get(index), dynastyId, previous);
     const cancelled = await checkpoint({ scenario: scenario + " cancel", index, dynastyId, confirm: () => false });
     report.equal("ARC-02", cancelled.scope, [cancelled.result.cancelled, cancelled.previews[0]?.historical], [true, historical]);
     report.equal("ARC-02", cancelled.scope, archiveHash(cancelled.state), archiveHash(previous));
@@ -58,7 +58,7 @@ export async function testRecovery(app, report, fixtures) {
   await validateBackup(app, report, dynastyId);
 }
 
-async function validateRevisionConflict(app, report, fixture, dynastyId, before) {
+async function validateRevisionConflict(app, report, fixture, decoded, dynastyId, before) {
   const scope = { scenario: "archive revision changed during confirmation", fixture: fixture.name,
     sha256: fixture.sha256, year: 2026, week: 24, dynastyId };
   const ms = report.step(scope);
@@ -66,7 +66,7 @@ async function validateRevisionConflict(app, report, fixture, dynastyId, before)
     const oldRevision = before.dynasties.find((row) => row.id === dynastyId).archiveRevision;
     let error;
     try {
-      await importFixture(app, dynastyId, decodeFixture(app, fixture), async () => {
+      await importFixture(app, dynastyId, decoded ?? decodeFixture(app, fixture), async () => {
         await app.db.dynasties.update(dynastyId, { archiveRevision: "test-concurrent-change" });
         return true;
       });
