@@ -1,6 +1,7 @@
 ﻿import { db } from "./db";
 
 import { getCompletedChampionshipSeasons, loadDynastyGames } from "./dynastyGames";
+import { hasCompletedNationalChampionship } from "./gameResults";
 
 export function formatDynastyWeek(week) {
   if (week == null) return "Week unknown";
@@ -31,18 +32,13 @@ export async function getDynastyImportPlan(dynasty, progress) {
   const latest = await db.teamSeasons.where("dynastyId").equals(dynasty.id).last();
   const previous = dynasty.lastDynastyImport;
   const archivedGames = await loadDynastyGames(dynasty.id, year);
+  const archivedComplete = archivedGames.some(hasCompletedNationalChampionship);
 
   const latestYear = latest?.seasonYear;
   const historical = latestYear != null && year < latestYear;
   const coverage = { ...dynasty.seasonCoverage };
   const archivedWeek = previous?.seasonYear === year ? previous.week : coverage[year]?.week;
-  if (historical && archivedComplete) {
-    throw new Error(`The completed ${year} season is already archived. Refresh from the current save to continue tracking.`);
-  }
-  if (archivedWeek != null && progress.week < archivedWeek) {
-    throw new Error("This save is older than the archived snapshot for that season. Select a more recent save to refresh the archive.");
-  }
-
+  const stale = archivedWeek != null && progress.week < archivedWeek;
   const gaps = [];
   const firstYear = dynasty.seasonCoverage ? latestYear ?? startYear : startYear;
   const cutoffYear = Math.max(year, latestYear ?? year);
@@ -68,6 +64,8 @@ export async function getDynastyImportPlan(dynasty, progress) {
   return {
     year,
     historical,
+    archivedComplete,
+    stale,
     archivedGames,
     latest: latestYear == null ? null : {
       year: latestYear,

@@ -1065,7 +1065,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
     await parseCsvFileStream(byType[name], {
       label: name,
       requiredColumns: fields,
-      allowEmpty: ["TRAN", "RCWK", "RCPT", "RCPR"].includes(name),
+      allowEmpty: ["TEAM", "TRAN", "RCWK", "RCPT", "RCPR"].includes(name),
       onRow: (row) => onRow(
         (field) => String(getRowValue(row, field) ?? "").trim(),
         (field) => toNumberOrNull(getRowValue(row, field)),
@@ -1136,14 +1136,25 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
   });
   if (prospectIds.size !== recruitingById.size) throw new Error("RCPT and RCPR have mismatched recruit IDs.");
 
-  await db.transaction("rw", db.offseasonRecruits, db.dynasties, async () => {
+  const preserved = await db.transaction("rw", db.offseasonRecruits, db.dynasties, async () => {
     const current = await db.dynasties.get(dynastyId);
     if (!current || current.startYear !== dynasty.startYear || current.archiveRevision !== dynasty.archiveRevision) {
       throw new Error("The dynasty changed during import. Click Refresh Dynasty again.");
     }
     const offseasonRecruiting = { ...current.offseasonRecruiting };
-    if (offseasonRecruiting[year]?.week > week) {
-      throw new Error("This save is from an earlier offseason recruiting week than the tracker has archived.");
+    const currentBoardRows = await db.offseasonRecruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).count();
+    const archivedWeek = Number(offseasonRecruiting[year]?.week ?? 0);
+    if (
+      archivedWeek > week ||
+      (prospects.length === 0 && currentBoardRows > 0) ||
+      teams.length === 0
+    ) {
+      if (progress.dynastyPhase) {
+        await db.dynasties.update(dynastyId, {
+          dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
+        });
+      }
+      return true;
     }
     await db.offseasonRecruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
     await db.offseasonRecruits.bulkPut(prospects);
@@ -1154,8 +1165,9 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
         dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
       } : {}),
     });
+    return false;
   });
-  return { dynastyId, seasonYear: year };
+  return { dynastyId, seasonYear: year, preservedRecruiting: preserved };
 }
 
 export async function importSeasonBatch({ dynastyId, seasonYear, files, options } = {}) {
@@ -1168,11 +1180,48 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     const t = getTypeFromName(f.name);
     if (t) byType[t] = f;
   }
-  if (progress?.recruitingWeek != null) return importOffseasonRecruiting(dynasty, byType, progress);
+  if (progress?.recruitingWeek != null) {
+    const seasonProgress = { ...progress };
+    delete seasonProgress.recruitingWeek;
+    const seasonResult = await importSeasonBatch({
+      dynastyId,
+      seasonYear,
+      files,
+      options: { ...options, dynastyProgress: seasonProgress },
+    });
+    if (seasonResult.cancelled) return seasonResult;
+    const currentDynasty = await getDynasty(dynastyId);
+    return importOffseasonRecruiting(currentDynasty, byType, progress);
+  }
 
   const plan = progress ? await getDynastyImportPlan(dynasty, progress) : null;
   const year = plan?.year ?? Number(seasonYear);
   if (!Number.isFinite(year)) throw new Error("Season year must be a number.");
+  const recordPhaseWithoutSeasonWrites = async () => {
+    await db.transaction("rw", db.dynasties, async () => {
+      const current = await db.dynasties.get(dynastyId);
+      if (!current || current.startYear !== dynasty.startYear || current.archiveRevision !== dynasty.archiveRevision ||
+          current.lastDynastyImport?.id !== dynasty.lastDynastyImport?.id) {
+        throw new Error("The archive changed during import. Click Refresh Dynasty again to review the save.");
+      }
+      if (progress?.dynastyPhase) {
+        await db.dynasties.update(dynastyId, {
+          dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
+        });
+      }
+    });
+  };
+  if (plan?.stale || plan?.archivedComplete) {
+    await recordPhaseWithoutSeasonWrites();
+    return {
+      dynastyId,
+      seasonYear: year,
+      preservedArchivedSeason: Boolean(plan?.archivedComplete),
+      preservedNewerSnapshot: Boolean(plan?.stale),
+      teams: 0,
+      games: 0,
+    };
+  }
   if (!files?.length) throw new Error("Import data is missing.");
 
   const runMaintenance = options?.runMaintenance !== false;
@@ -1328,6 +1377,10 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   const bowlByKey = buildSeasonBowlNameMap(bowlGames);
   const teamIds = new Set(teams.map((team) => team.tgid));
   if (progress && (teamIds.size !== teams.length || !teamSeasons.some((team) => team.tdna && team.tmna))) {
+    if (plan?.latest?.year === year || plan?.archivedGames.length) {
+      await recordPhaseWithoutSeasonWrites();
+      return { dynastyId, seasonYear: year, preservedArchivedSeason: true, teams: 0, games: 0 };
+    }
     throw new Error("The dynasty save does not contain a valid team list.");
   }
   const games = schdRows.flatMap((r) => {
@@ -1370,7 +1423,13 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     }
     return [game];
   });
-  if (progress && !games.length) throw new Error("The dynasty save has no assigned games.");
+  if (progress && !games.length) {
+    if (plan?.latest?.year === year || plan?.archivedGames.length) {
+      await recordPhaseWithoutSeasonWrites();
+      return { dynastyId, seasonYear: year, preservedArchivedSeason: true, teams: 0, games: 0 };
+    }
+    throw new Error("The dynasty save has no assigned games.");
+  }
 
   const teamGamesByTgid = countCompletedGamesByTeam(games);
 
@@ -1718,31 +1777,31 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       }
 
       // Replace the reviewed season. Retained history below is merged into previous snapshots.
-      await db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
-      if (byType.MRCT) {
-        await db.recruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
-        await db.recruits.bulkPut(recruits);
+      if (teamSeasons.length) {
+        await db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
       }
-      await db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
-      await db.teamStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
-      await db.bowlGames.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
-      await db.coaches.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
-      await db.playerSeasonStats
-        .where("[dynastyId+seasonYear]")
-        .equals([dynastyId, year])
-        .delete();
+      if (byType.MRCT && recruits.length) {
+        await db.recruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+      }
+      if (games.length) await db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+      if (teamStats.length) await db.teamStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+      if (importedBowls.length) await db.bowlGames.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+      if (coaches.length) await db.coaches.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+      if (playerSeasonStats.length) {
+        await db.playerSeasonStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+      }
       const aaTable = db.playerAllAmericans2 ?? db.playerAllAmericans;
-      await aaTable.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
-      await db.playerAwards.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
-      await db.playerIdentitySeasonMap
-        .where("[dynastyId+seasonYear]")
-        .equals([dynastyId, year])
-        .delete();
+      if (allAmericanRows.length) await aaTable.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+      if (awardRows.length) await db.playerAwards.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+      if (seasonIdentityMapRows.length) {
+        await db.playerIdentitySeasonMap.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
+      }
 
       const existingTeams = plan?.historical
         ? await db.teams.bulkGet(teams.map((team) => [dynastyId, team.tgid]))
         : null;
       await db.teams.bulkPut(existingTeams ? teams.filter((_, index) => !existingTeams[index]) : teams);
+      if (recruits.length) await db.recruits.bulkPut(recruits);
       await db.teamSeasons.bulkPut(teamSeasons);
       await db.games.bulkPut(games);
       await db.teamStats.bulkPut(teamStats);

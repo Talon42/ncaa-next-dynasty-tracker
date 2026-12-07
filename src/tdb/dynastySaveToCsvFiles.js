@@ -42,7 +42,6 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
     if (Number.isSafeInteger(week) && week > 0) {
       recruitingWeek = week;
       recruitingFiles = [
-        toCsv("TEAM", decode("TEAM"), layout.tables.TEAM),
         toCsv("RCPT", decodeOffseason("RCPT"), layout.offseasonTables.RCPT),
         toCsv("RCPR", decodeOffseason("RCPR"), layout.offseasonTables.RCPR),
         toCsv("RCWK", decodeOffseason("RCWK"), layout.offseasonTables.RCWK),
@@ -64,23 +63,23 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
     honorsAvailable: season.SEWN > season.SERW,
     dynastyPhase: { mcsa: mode.MCSA, mpsa: mode.MPSA, name: phaseName },
   };
-  if (recruitingFiles) {
-    return { progress: { ...progress, recruitingWeek }, files: recruitingFiles };
-  }
-  if (![3, 8, 10].includes(mode.MCSA)) {
-    throw new Error("This dynasty phase is unsupported. Try importing a saved preseason or in-season snapshot.");
-  }
 
   const files = [];
   for (const tableName of Object.keys(layout.tables)) {
     if (tableName === "SEAI" || tableName === "MOIN" || tableName === "TRAN") continue;
-    if (tableName === "MRCT" && !byName.has(tableName)) continue;
+    // MRCT is reset while DB2 carries the active offseason recruiting board.
+    // Its transitional rows reuse recruit IDs, so they are not a valid season
+    // recruit snapshot for import.
+    if (tableName === "MRCT" && (!byName.has(tableName) || recruitingWeek != null)) continue;
     const rows = decode(tableName);
     const extraColumns = tableName === "PLAY" ? ["FirstName", "LastName"] : [];
     if (tableName === "PLAY") {
       for (const row of rows) Object.assign(row, decodeNameFromPlayRow(row));
     }
     files.push(toCsv(tableName, rows, layout.tables[tableName], extraColumns));
+  }
+  if (recruitingFiles) {
+    return { progress: { ...progress, recruitingWeek }, files: [...files, ...recruitingFiles] };
   }
   return { progress, files };
 }
