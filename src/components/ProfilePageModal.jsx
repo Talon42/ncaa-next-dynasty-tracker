@@ -29,7 +29,7 @@ export default function ProfilePageModal({ children, title }) {
       <div className="profilePageModalToolbar">
         <button type="button" className="modalIconClose profilePageModalClose" onClick={close} aria-label="Close profile" />
       </div>
-      {children}
+      <div className="profilePageModalContent">{children}</div>
     </dialog>
   );
 }

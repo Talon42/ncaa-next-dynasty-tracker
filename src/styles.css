@@ -2295,16 +2295,16 @@ table tr:first-child th {
   position: fixed;
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
-  width: min(1040px, calc(100vw - 32px));
+  width: min(1040px, calc(100vw - 48px));
   max-width: 1040px;
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
   margin: 0;
   padding: 14px;
   box-sizing: border-box;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: rgba(20, 20, 20, 0.95);
@@ -2318,13 +2318,11 @@ table tr:first-child th {
 
 .profilePageModalToolbar {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 0;
+  right: 0;
   z-index: 5;
-  display: flex;
-  justify-content: flex-end;
+  width: 36px;
   height: 36px;
-  margin-bottom: 0;
   pointer-events: none;
 }
 
@@ -2333,7 +2331,21 @@ table tr:first-child th {
 }
 
 .profilePageModalClose {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translate(50%, -50%);
   pointer-events: auto;
+}
+
+.profilePageModalContent {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(100vh - 78px);
+  max-height: calc(100dvh - 78px);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .recruitProfile::backdrop {
