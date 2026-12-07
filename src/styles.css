@@ -8,10 +8,10 @@
   --muted: #a9a9a9;
   --border: #2a2a2a;
 
-  --app-noise-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23grain)' opacity='.035'/%3E%3C/svg%3E");
-  --app-background-gradient: radial-gradient(ellipse at 50% 0%, #151516 0%, #101011 58%, #0f0f10 100%);
+  --app-noise-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23grain)' opacity='.07'/%3E%3C/svg%3E");
+  --app-background-gradient: radial-gradient(ellipse at 50% 0%, #232325 0%, #141415 58%, #0e0e10 100%);
   --app-surface-gradient:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.012), rgba(0, 0, 0, 0.018)),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.035)),
     linear-gradient(var(--panel), var(--panel));
 
   --radius: 14px;
