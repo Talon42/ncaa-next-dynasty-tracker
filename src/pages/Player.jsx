@@ -1238,7 +1238,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
   }
 
   return (
-    <div style={{ width: "100%", maxWidth: "100%" }}>
+    <div className={embeddedProfile ? undefined : "playerProfileRegular"} style={{ width: "100%", maxWidth: "100%" }}>
       {embeddedProfile ? (
         <>
           <div className="headerLogoWrap">
@@ -1272,7 +1272,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
               </div>
             ) : null}
           </div>
-          <div className="playerProfileCompactStatus">{playerBadges}</div>
+          <div className="playerProfileCompactStatus">{overallRatingBadge}{prideStickerBadge}</div>
         </div>
       )}
 
@@ -1646,7 +1646,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
       ) : null}
 
       {activeDefs.length ? (
-        <div className="tableWrap statsTableWrap" style={{ width: "100%", maxWidth: "100%" }}>
+        <div className="tableWrap statsTableWrap" style={{ width: "100%", maxWidth: embeddedProfile ? "100%" : 1000, marginLeft: "auto", marginRight: "auto" }}>
           <table className="table statsTable playerSeasonTable">
             <thead>
               {isDefenseTab ? (
