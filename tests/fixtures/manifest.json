@@ -1,0 +1,62 @@
+{
+  "archive": "dynasty.7z",
+  "sha256": "719e05bc13c461c1ba6ded6f33c69b6aa247a3aa8fdc6da4a04477e21bb9305f",
+  "notes": "Names, sizes and hashes verified from supplied archive. Exact game phases, season indices, weeks, and available tables must be inspected and independently corroborated during implementation; filenames are hints only.",
+  "files": [
+    {
+      "name": "01_preseason",
+      "bytes": 3473408,
+      "sha256": "211ca8933515d348d074c70ec69ff236f05f62f715184fece0295e467f2dd248"
+    },
+    {
+      "name": "02_week1",
+      "bytes": 3473408,
+      "sha256": "9f9fc0ed52144ceba18ad470ba553e52da88321bb045fb6ae6fe481cb206a2b8"
+    },
+    {
+      "name": "03_week6",
+      "bytes": 3473408,
+      "sha256": "0e6cfe46211c1e7da017c8579c6a04f71d5a81013b671e7d352883e2363c6dd3"
+    },
+    {
+      "name": "04_endseason",
+      "bytes": 3473408,
+      "sha256": "ec2eab666f9fe7f31719dae93058fd8e0bea70fa749f31098c4aa28963bef744"
+    },
+    {
+      "name": "05_seasoncomplete",
+      "bytes": 3473408,
+      "sha256": "9e6bb0b33d95ff7737a602e23087935118293038e0cf2c60d546cc7cf01151ba"
+    },
+    {
+      "name": "06_offseason",
+      "bytes": 3473408,
+      "sha256": "3418e62cdbdd1f3df62f4faee0212e4de62dcbbaf2fa6af5aa4e14cc74d818b7"
+    },
+    {
+      "name": "07_recruiting",
+      "bytes": 3473408,
+      "sha256": "e47986ae6cc1e6fe5dcfb29a133d9cc70e79aa926cda89859cc9d2a71baf1001"
+    },
+    {
+      "name": "08_midrecruiting",
+      "bytes": 3473408,
+      "sha256": "34dbba1aaeff5552b315ed9c3c5e88cda397f3491daa21b858b02723eb6f84fe"
+    },
+    {
+      "name": "09_newpreseason",
+      "bytes": 3473408,
+      "sha256": "8d422bc90fb0899d709f4fc05d86680bbf45d4d9a0b04e41ed5e67383119830e"
+    },
+    {
+      "name": "10_week1",
+      "bytes": 3473408,
+      "sha256": "632e5788ace5bf421edb75ea1159419d4e2f1cb9558db6d9262f7e5fce7a0b35"
+    },
+    {
+      "name": "11_endseason",
+      "bytes": 3473408,
+      "sha256": "a4dc9008ed8c3c6016a4f9f600fff995a8b1a865b849f44a39ae4b53a608fbd4"
+    }
+  ]
+}
