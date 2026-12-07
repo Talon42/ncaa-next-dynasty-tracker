@@ -1172,6 +1172,12 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
       });
     });
   }, [activeDefs, teamTotals]);
+  const hasMultipleStatTeams = teamTotals.filter((team) =>
+    team.gpTotal > 0 || STAT_DEFS.some((def) => {
+      const value = Number(team.totals[def.key]);
+      return Number.isFinite(value) && value !== 0;
+    }),
+  ).length > 1;
 
   const ovr = clampRating99(ratingsRow?.povr);
   const prideStickers = formatPrideStickers(latestRow?.prideStickers);
@@ -1814,12 +1820,12 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
                   </tr>
                 );
               })}
-              {teamTotalsForTab.length ? (
+              {hasMultipleStatTeams && teamTotalsForTab.length ? (
                 <tr className="playerTotalsDivider">
                   <td colSpan={activeDefs.length + 4}></td>
                 </tr>
               ) : null}
-              {teamTotalsForTab.map((team) => {
+              {hasMultipleStatTeams ? teamTotalsForTab.map((team) => {
                 const teamRow =
                   teamBySeasonTgid.get(`${team.lastSeason}|${team.tgid}`) ||
                   teamBySeasonTgid.get(`${team.firstSeason}|${team.tgid}`) ||
@@ -1868,7 +1874,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
                     })}
                   </tr>
                 );
-              })}
+              }) : null}
               <tr>
                 <td>Career</td>
                 <td></td>
