@@ -383,10 +383,11 @@ function computeTotals(rows) {
   return totals;
 }
 
-export default function Player() {
-  const { playerUid } = useParams();
+export default function Player({ playerUid: playerUidOverride, dynastyId: dynastyIdOverride } = {}) {
+  const { playerUid: routePlayerUid } = useParams();
+  const playerUid = playerUidOverride ?? routePlayerUid;
   const location = useLocation();
-  const [dynastyId, setDynastyId] = useState(null);
+  const [dynastyId, setDynastyId] = useState(dynastyIdOverride ?? null);
   const [playerRows, setPlayerRows] = useState([]);
   const [completedSeasons, setCompletedSeasons] = useState(new Set());
   const [identity, setIdentity] = useState(null);
@@ -411,11 +412,15 @@ export default function Player() {
   const [leadersBySeason, setLeadersBySeason] = useState(new Map());
 
   useEffect(() => {
+    if (dynastyIdOverride) {
+      setDynastyId(dynastyIdOverride);
+      return undefined;
+    }
     (async () => {
       const id = await getActiveDynastyId();
       setDynastyId(id);
     })();
-  }, []);
+  }, [dynastyIdOverride]);
 
   useEffect(() => {
     let alive = true;

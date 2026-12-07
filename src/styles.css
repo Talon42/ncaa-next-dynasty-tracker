@@ -2275,6 +2275,22 @@ table tr:first-child th {
   color: inherit;
 }
 
+.recruitProfileExpanded {
+  width: min(1500px, calc(100vw - 32px));
+  max-width: 1500px;
+}
+
+.recruitProfileTabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.recruitTransferPlayerPanel {
+  min-width: 0;
+}
+
 .profilePageModal {
   width: min(1500px, calc(100vw - 32px));
   max-width: 1500px;
