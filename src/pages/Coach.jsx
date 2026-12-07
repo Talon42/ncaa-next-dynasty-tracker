@@ -73,16 +73,7 @@ function PrestigeStars({ value }) {
   if (clamped <= 0) return null;
 
   return (
-    <div
-      style={{
-        textAlign: "center",
-        marginTop: -6,
-        marginBottom: 10,
-        fontSize: "2rem",
-        letterSpacing: 2,
-        opacity: 0.95,
-        userSelect: "none",
-      }}
+    <div className="coachPrestigeStars"
       title={`Prestige: ${clamped}/6`}
       aria-label={`Prestige ${clamped} out of 6`}
     >
@@ -619,64 +610,34 @@ export default function Coach() {
   }
 
   return (
-    <div>
-      <div className="headerLogoWrap">
-        <HeaderLogo src={header.teamLogo} fallbackSrc={FALLBACK_LOGO} alt={header.teamName} />
-      </div>
-
-      <h2
-        style={{
-          marginTop: 6,
-          marginBottom: 6,
-          textAlign: "center",
-        }}
-      >
-        {header.name || `Coach ${coachId}`}
-      </h2>
-
-      <PrestigeStars value={header.prestige} />
-      {coachQuote ? (
-        <p
-          className="kicker"
-          style={{
-            textAlign: "center",
-            marginTop: 0,
-            marginBottom: 16,
-            fontStyle: "italic",
-            opacity: 0.75,
-          }}
-        >
-          {coachQuote}
-        </p>
-      ) : null}
-      <div style={{ marginBottom: 18, textAlign: "center" }}>
-        {(() => {
-          const meta = approvalLabel(coachApproval);
-          return (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <span style={{ color: "var(--muted)" }}>
-                Job Security:
-              </span>
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: "4px 12px",
-                  borderRadius: 999,
-                  border: "1px solid var(--border)",
-                  background: "rgba(255,255,255,0.05)",
-                  color: meta.color,
-                  fontWeight: 700,
-                  lineHeight: 1,
-                  letterSpacing: 0.2,
-                }}
-              >
-                {meta.text}
-              </span>
-            </span>
-          );
-        })()}
+    <div className="coachProfilePage">
+      <div className="playerProfileCompactHeader coachProfileHeader">
+        <div className="playerProfileCompactLogo">
+          <HeaderLogo src={header.teamLogo} fallbackSrc={FALLBACK_LOGO} alt={header.teamName} size={90} />
+        </div>
+        <div className="playerProfileCompactDetails">
+          <div className="playerProfileCompactIdentity">
+            <h2>{header.name || `Coach ${coachId}`}</h2>
+          </div>
+          <div className="playerProfileCompactMeta">
+            <span>Coach</span>
+            {coachStats.coachAge != null ? <span>Age: {coachStats.coachAge}</span> : null}
+            {teamStats.yearsWithTeam != null ? <span>Years with Team: {teamStats.yearsWithTeam}</span> : null}
+          </div>
+          {coachQuote ? <div className="playerProfileCompactMeta coachProfileQuote">“{coachQuote}”</div> : null}
+        </div>
+        <div className="coachProfileHeaderStatus">
+          <PrestigeStars value={header.prestige} />
+          {(() => {
+            const meta = approvalLabel(coachApproval);
+            return (
+              <div className="coachJobSecurity">
+                <span className="kicker">Job Security</span>
+                <span className="coachJobSecurityValue" style={{ color: meta.color }}>{meta.text}</span>
+              </div>
+            );
+          })()}
+        </div>
       </div>
 
       <div className="coachProfileCardsRow">
@@ -758,21 +719,21 @@ export default function Coach() {
           </div>
         </div>
 
-        <div className="card coachProfileCard coachTrophyRoomCard">
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
+        <div className="card coachProfileCard coachTrophyRoomCard playerProfileTrophyStrip">
+          <div className="playerProfileTrophyTitle" style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
             <div className="kicker infoCardTitle">
               Trophy Room
             </div>
           </div>
-          <div style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+          <div className="playerProfileTrophyDividerCompact" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
 
           {!trophyWins.length ? (
             <p className="kicker infoCardValue" style={{ margin: 0 }}>
               No postseason wins yet.
             </p>
           ) : (
-            <div style={{ display: "flex" }}>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingLeft: 2, paddingRight: 2 }}>
+            <div className="playerProfileTrophyContent" style={{ display: "flex" }}>
+              <div className="coachTrophyBadges" style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingLeft: 2, paddingRight: 2 }}>
                 {(() => {
                   const order = [];
                   const byKey = new Map();
@@ -1160,7 +1121,8 @@ export default function Coach() {
         </div>
       </div>
 
-      <div className="tableWrap">
+      <h3 className="statsGroupTitle coachHistoryHeading">Coaching History</h3>
+      <div className="tableWrap coachHistoryTable">
         <table className="table">
           <thead>
             <tr>

@@ -2292,9 +2292,23 @@ table tr:first-child th {
 }
 
 .profilePageModal {
-  width: min(1500px, calc(100vw - 32px));
-  max-width: 1500px;
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(1040px, calc(100vw - 32px));
+  max-width: 1040px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  padding: 14px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(20, 20, 20, 0.95);
+  box-shadow: var(--shadow);
   color: inherit;
 }
 
@@ -2309,12 +2323,8 @@ table tr:first-child th {
   display: flex;
   justify-content: flex-end;
   height: 36px;
-  margin-bottom: -36px;
-  pointer-events: none;
-}
-
-.profilePageModal:has(.playerProfileCompactHeader) .profilePageModalToolbar {
   margin-bottom: 10px;
+  pointer-events: none;
 }
 
 .profilePageModalClose {
@@ -2920,47 +2930,139 @@ table tr:first-child th {
   text-overflow: ellipsis;
 }
 
-.coachProfileCardsRow {
+.coachProfilePage {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.coachProfileHeader {
+  margin-bottom: 12px;
+}
+
+.coachProfileHeaderStatus {
   display: flex;
-  gap: 18px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.coachPrestigeStars {
+  margin: 0;
+  color: #f4c75c;
+  font-size: 21px;
+  line-height: 1.1;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.coachJobSecurity {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.coachJobSecurityValue {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.2px;
+}
+
+.coachProfileQuote {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-style: italic;
+}
+
+.coachProfileCardsRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "trophy trophy" "summary tendency";
   align-items: stretch;
-  max-width: 1320px;
-  margin-left: auto;
-  margin-right: auto;
-  margin-bottom: 18px;
+  gap: 12px;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto 16px;
 }
 
 .coachProfileCard {
-  margin-bottom: 0;
   min-width: 0;
+  align-self: stretch;
+  margin-bottom: 0;
 }
 
 .coachCareerSummaryCard {
-  flex: 1 1 360px;
-  max-width: 560px;
+  grid-area: summary;
+  width: 100%;
+  max-width: none;
 }
 
 .coachTrophyRoomCard {
-  flex: 1 1 240px;
-  max-width: 420px;
+  grid-area: trophy;
+  width: 100%;
+  max-width: none;
+  padding: 10px 14px;
+}
+
+.coachTrophyRoomCard .coachTrophyBadges {
+  flex-wrap: nowrap !important;
+  gap: 9px !important;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 5px 8px 5px 2px !important;
+  scrollbar-width: thin;
+}
+
+.coachTrophyRoomCard .coachTrophyBadges > * {
+  flex: 0 0 auto !important;
 }
 
 .coachTendencyCard {
-  flex: 1 1 280px;
-  max-width: 420px;
+  grid-area: tendency;
+  width: 100%;
+  max-width: none;
 }
 
-@media (max-width: 1440px) {
-  .coachProfileCardsRow {
-    flex-direction: column;
-    max-width: 560px;
+.coachHistoryHeading {
+  width: 100%;
+  max-width: 1000px;
+  margin: 16px auto 10px;
+}
+
+.coachHistoryTable {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  overflow-x: auto;
+}
+
+@media (max-width: 700px) {
+  .coachProfileHeaderStatus {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    align-items: flex-start;
+    flex-direction: row;
+    flex-wrap: wrap;
   }
 
-  .coachProfileCardsRow > .coachProfileCard {
-    width: 100%;
-    max-width: 100%;
+  .coachProfileCardsRow {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas: "trophy" "summary" "tendency";
   }
 }
 
