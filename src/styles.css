@@ -2296,25 +2296,6 @@ table tr:first-child th {
   max-width: 1500px;
 }
 
-.recruitClassProfile {
-  width: min(1040px, calc(100vw - 32px));
-}
-
-.recruitClassProfile header.playerProfileCompactHeader {
-  text-align: left;
-}
-
-.recruitClassProfile .recruitClassRank strong {
-  font-size: 26px;
-  line-height: 1;
-}
-
-.recruitClassProfile > h3 {
-  width: 100%;
-  max-width: 1000px;
-  margin: 14px auto 8px;
-}
-
 .recruitClassLink {
   padding: 0;
   border: 0;
