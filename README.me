@@ -67,7 +67,24 @@ Upgrading the portable app:
 - Build: `npm run build`
 - Preview build: `npm run preview`
 - Desktop build: `npm run build:electron`
+- Targeted regression tests: `npm test`
 - Desktop package (Windows zip): `npm run package:electron`
+
+### Source layout
+
+| Directory | What lives there |
+|---|---|
+| `src/app/` | Shell, routes, navigation history, and global search |
+| `src/dynasty/` | Dynasty selection and lifecycle, save refresh, and database maintenance dialogs |
+| `src/features/` | Pages and their query, view, and presentation modules, grouped by feature |
+| `src/components/` | Shared football UI plus the native profile dialog and portal overlay |
+| `src/domain/` | Football rules shared by features, the importer, and migrations |
+| `src/database/` | Dexie schema and migrations, backup and restore, and latest snapshots |
+| `src/import/` | Save folder sources, progression planning, CSV adapter, and the worker and DB08 layout under `decoder/` |
+| `src/services/` and `src/utils/` | Shared lookups, data services, and navigation and preference utilities |
+| `src/styles/index.css` | Ordered CSS entry, including shared, feature, and responsive rules |
+
+`src/main.jsx` starts the renderer. The desktop server, preload, and folder bridge live in `electron/`. `scripts/discover_layout.js` updates the required decoder layout under `src/import/decoder/layouts/`.
 
 ## Core concepts
 
