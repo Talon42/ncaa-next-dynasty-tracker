@@ -2304,6 +2304,11 @@ table tr:first-child th {
   text-align: left;
 }
 
+.recruitClassProfile .recruitClassRank strong {
+  font-size: 26px;
+  line-height: 1;
+}
+
 .recruitClassProfile > h3 {
   width: 100%;
   max-width: 1000px;

@@ -13,6 +13,7 @@ import { loadRecruitLookups, OFFSEASON_RECRUIT_TABLES, readRecruitInterest, RECR
 import { decodeWeight } from "./playerMeasurements";
 import { calculateRecruitTendency } from "./recruitTendency";
 import { correctRecruitingClassScores } from "./recruitingClassScores";
+import { dynastySeasonToRecruitingClassYear } from "./recruitingClassYear";
 import { getConferenceName, isFbsConferenceName } from "./conferences";
 
 const OSPA_AWARDS = new Map([
@@ -1245,9 +1246,7 @@ async function importRecruitingClassRankings(dynasty, byType, seasonYear, progre
     return { archived: false, preservedClassYear: existingYear, count: snapshot.length };
   }
 
-  // Offseason saves after a completed season hold the next incoming class. In
-  // preseason and in-season, the same table describes the current class instead.
-  const classYear = progress?.dynastyPhase?.mcsa === 3 ? seasonYear : seasonYear + 1;
+  const classYear = dynastySeasonToRecruitingClassYear(seasonYear);
   const classRows = rows.map(({ starCounts, ...row }) => ({
     dynastyId: dynasty.id,
     seasonYear: classYear,
