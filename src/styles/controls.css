@@ -5,7 +5,7 @@ label {
   font-weight: var(--app-control-font-weight);
 }
 
-input, select {
+input {
   background: var(--panel-elevated);
   border: 1px solid var(--border);
   color: var(--text);
@@ -14,6 +14,31 @@ input, select {
   outline: none;
   font-size: var(--app-control-font-size);
   font-weight: var(--app-control-font-weight);
+}
+
+select {
+  appearance: none;
+  background-color: transparent;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
+    linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
+  background-position:
+    calc(100% - 6px) calc(50% - 2px),
+    calc(100% - 1px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--text-secondary);
+  padding: 9px 18px 9px 0;
+  outline: none;
+  font-size: var(--app-control-font-size);
+  font-weight: var(--app-control-font-weight);
+  text-align: left;
+  text-align-last: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease, color 120ms ease;
 }
 
 input::placeholder {
@@ -27,9 +52,21 @@ select option {
   color: var(--text);
 }
 
-input:focus, select:focus {
+input:focus {
   border-color: rgba(211, 0, 0, 0.6);
   box-shadow: var(--focus);
+}
+
+select:hover {
+  border-bottom-color: var(--text-secondary);
+  color: var(--text);
+}
+
+select:focus,
+select:focus-visible {
+  border-bottom-color: var(--red);
+  box-shadow: 0 1px 0 var(--red);
+  color: var(--text);
 }
 
 /* Shared control appearance. File buttons use the same presentation as buttons. */
