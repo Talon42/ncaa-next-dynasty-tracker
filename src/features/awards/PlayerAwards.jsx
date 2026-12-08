@@ -598,7 +598,9 @@ export default function PlayerAwards() {
   const renderFilterMenu = (extraClassName) => (
     <CompactFilterMenu isOpen={filtersOpen} setIsOpen={setFiltersOpen} menuRef={filterMenuRef}
       className={extraClassName} contentClassName="filterMenuContent playerStatsFilters"
-      contentStyle={{ display: "flex" }} buttonLabel="Filters" announceExpanded={false}>
+      contentStyle={{ display: "flex" }} buttonLabel="Filters" announceExpanded={false}
+      showTitle
+      footer={<div className="kicker" style={{ marginTop: 10, marginBottom: 0 }}>{filtersSummary}</div>}>
             {tab === "awards" ? (
               <label style={{ display: "grid", gap: 6 }}>
                 <span className="kicker" style={{ margin: 0 }}>Award</span>
@@ -639,7 +641,6 @@ export default function PlayerAwards() {
                 </label>
               </>
             )}
-      <div className="kicker" style={{ marginTop: 10, marginBottom: 0 }}>{filtersSummary}</div>
     </CompactFilterMenu>
   );
 

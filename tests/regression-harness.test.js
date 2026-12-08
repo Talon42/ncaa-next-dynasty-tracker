@@ -126,6 +126,13 @@ test("affected selection composes only the checks required by changed contracts"
   assert.equal(chooseAffected(["src/features/teams/TeamStats.jsx"]).ui, undefined);
   assert.equal(chooseAffected(["src/app/AppLayout.jsx"]).ui, true);
   assert.equal(chooseAffected(["src/features/players/Player.jsx", "src/features/teams/TeamStats.jsx"]).suite, "all");
+  const featureAndComponent = chooseAffected(["src/features/players/Player.jsx", "src/components/filters/CompactFilterMenu.jsx"]);
+  assert.equal(featureAndComponent.suite, "players");
+  assert.equal(featureAndComponent.uiScenario, "filters");
+  assert.equal(featureAndComponent.data, undefined);
+  const shellAndComponent = chooseAffected(["src/app/AppLayout.jsx", "src/components/filters/CompactFilterMenu.jsx"]);
+  assert.equal(shellAndComponent.uiScenario, "full");
+  assert.equal(shellAndComponent.data, undefined);
   const cssDocs = chooseAffected(["src/styles/tables.css", "TESTING.md"]);
   assert.equal(cssDocs.build, true);
   assert.equal(cssDocs.data, undefined);
@@ -136,10 +143,11 @@ test("affected selection composes only the checks required by changed contracts"
   assert.equal(featureCss.ui, undefined);
   assert.equal(chooseAffected(["src/components/filters/CompactFilterMenu.jsx"]).uiScenario, "filters");
   assert.equal(chooseAffected(["src/components/filters/CompactFilterMenu.jsx", "src/styles/controls.css"]).data, undefined);
-  assert.equal(chooseAffected(["src/app/AppLayout.jsx", "src/styles/shell.css"]).uiScenario, "routes");
+  assert.equal(chooseAffected(["src/app/AppLayout.jsx", "src/styles/shell.css"]).uiScenario, "startup");
   assert.equal(chooseAffected(["tests/harness/browser.mjs"]).data, undefined);
   assert.equal(chooseAffected(["tests/harness/folder.mjs"]).uiScenario, "folder");
   assert.equal(chooseAffected(["tests/harness/selection.mjs", "tests/harness/report.mjs"]).ui, undefined);
+  assert.equal(chooseAffected(["tests/harness/run.mjs"]).data, true);
   assert.equal(chooseAffected(["src/features/recruiting/Recruiting.jsx", "src/features/awards/Awards.jsx"]).suite, "all");
   assert.equal(chooseAffected(["src/features/players/Player.jsx", "src/styles/tables.css", "TESTING.md"]).suite, "players");
   assert.equal(chooseAffected(["src/unknown-contract.js"]).data, true);
@@ -154,10 +162,11 @@ test("archive cache fingerprints data and validation inputs but excludes browser
       "tests/validators", "tests/fixtures", "tests/harness"]) await mkdir(join(root, path), { recursive: true });
     for (const path of ["package.json", "package-lock.json", "src/import/decoder.js", "tests/fixtures/input.sav",
       "tests/validators/check.mjs", "tests/harness/replay.mjs", "tests/harness/application.js", "tests/harness/fixtures.mjs",
-      "tests/harness/node-runtime.mjs", "tests/harness/recovery.mjs", "tests/harness/browser.mjs",
+      "tests/harness/node-runtime.mjs", "tests/harness/recovery.mjs", "tests/harness/run.mjs", "tests/harness/browser.mjs",
       "tests/harness/selection.mjs", "tests/harness/report.mjs"]) await writeFile(join(root, path), "baseline");
     const inputs = await cacheFingerprintPaths(root);
-    for (const relevant of ["src/import/decoder.js", "tests/fixtures/input.sav", "tests/validators/check.mjs", "tests/harness/replay.mjs"]) {
+    for (const relevant of ["src/import/decoder.js", "tests/fixtures/input.sav", "tests/validators/check.mjs",
+      "tests/harness/replay.mjs", "tests/harness/run.mjs"]) {
       assert.ok(inputs.includes(relevant), `${relevant} must invalidate cached archives`);
     }
     for (const unrelated of ["tests/harness/browser.mjs", "tests/harness/selection.mjs", "tests/harness/report.mjs"]) {

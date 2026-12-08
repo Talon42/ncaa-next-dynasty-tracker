@@ -13,8 +13,8 @@ const scenario = values.scenario ?? (mode === "ui" ? positionals[1] : undefined)
 if (positionals.length > (mode === "ui" && positionals[1] && !values.scenario ? 2 : 1) || !["dynasty", "affected", "ui", "all"].includes(mode)
   || (values.suite && (mode !== "dynasty" || !targetedSuites.includes(values.suite)))
   || (values.base && mode !== "affected")
-  || (scenario && (mode !== "ui" || !["routes", "filters", "folder", "full"].includes(scenario)))) {
-  console.error("Usage: node tests/harness/run.mjs [dynasty|affected|ui|all] [--suite <domain>] [--base <ref>] [--scenario <routes|filters|folder|full>] [--no-cache]");
+  || (scenario && (mode !== "ui" || !["startup", "filters", "folder", "full"].includes(scenario)))) {
+  console.error("Usage: node tests/harness/run.mjs [dynasty|affected|ui|all] [--suite <domain>] [--base <ref>] [--scenario <startup|filters|folder|full>] [--no-cache]");
   process.exit(2);
 }
 
@@ -37,7 +37,7 @@ const report = new Report(values.suite ? "dynasty-" + values.suite : mode, [opti
 if (options.selection) report.selection.push(options.selection);
 if (scenario) options.uiScenario = scenario;
 const stageBudget = { native: 5_000, build: 10_000, data: 70_000,
-  routes: 10_000, folder: 5_000, filters: 25_000, full: 25_000 };
+  startup: 10_000, folder: 5_000, filters: 25_000, full: 25_000 };
 const budget = mode === "affected"
   ? (stageBudget.native + (options.build ? stageBudget.build : 0) + (options.data ? stageBudget.data : 0) +
     (options.ui ? stageBudget[options.uiScenario ?? "full"] : 0))
@@ -129,7 +129,7 @@ try {
     execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build"], { stdio: "inherit", timeout: 120_000 }));
   if (options.data || options.suite || options.ui) {
     const browserScenario = options.uiScenario ?? "full";
-    const entries = options.data || options.suite ? undefined : browserScenario === "routes" ? []
+    const entries = options.data || options.suite ? undefined : browserScenario === "startup" ? []
       : browserScenario === "filters" ? [fixtureByRole("browserSeason")]
         : browserScenario === "folder" ? [fixtureByRole("browserSeason")]
         : [fixtureByRole("browserSeason"), fixtureByRole("rollover")];
@@ -138,11 +138,15 @@ try {
     const publishCache = options.data || options.suite ? await timed(report.timings, "data", () => runData(fixtures)) : null;
     if (options.ui) {
       const { testFolder } = await import("./folder.mjs");
-      const firstFixture = fixtures[0];
-      if (["folder", "full"].includes(browserScenario)) await testFolder(report, firstFixture);
+      const browserSeason = fixtureByRole("browserSeason");
+      const folderFixture = fixtures.find(({ name }) => name === browserSeason.name);
+      if (["folder", "full"].includes(browserScenario)) {
+        if (!folderFixture) throw new Error(`Browser fixture role ${browserSeason.name} was not loaded for ${browserScenario}`);
+        await testFolder(report, folderFixture);
+      }
       if (browserScenario !== "folder") {
         const { testBrowser } = await import("./browser.mjs");
-        const ready = browserScenario === "full" ? [fixtureByRole("browserSeason"), fixtureByRole("rollover")]
+        const ready = browserScenario === "full" ? [browserSeason, fixtureByRole("rollover")]
           .map((entry) => fixtures.find((fixture) => fixture.name === entry.name)) : fixtures;
         await timed(report.timings, "browser", () => testBrowser(report, ready, browserScenario));
       }

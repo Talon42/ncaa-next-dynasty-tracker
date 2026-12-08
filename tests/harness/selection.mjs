@@ -39,7 +39,7 @@ const isPresentation = (path) => path.startsWith("src/components/");
 const isShell = (path) => path.startsWith("src/app/");
 const isBrowserTest = (path) => path === "tests/harness/browser.mjs";
 const isSelectionOrReport = (path) => path === "tests/harness/selection.mjs" ||
-  path === "tests/harness/report.mjs" || path === "tests/harness/run.mjs" || path === "tests/regression-harness.test.js";
+  path === "tests/harness/report.mjs" || path === "tests/regression-harness.test.js";
 const isDataTest = (path) => path.startsWith("tests/harness/") &&
   !isBrowserTest(path) && !isSelectionOrReport(path) && path !== "tests/harness/cache.mjs";
 const isFeature = (path) => Boolean(suiteForPath(path));
@@ -51,9 +51,11 @@ export function chooseAffected(paths) {
   const suites = new Set(paths.map(suiteForPath).filter(Boolean));
   const docsOnly = paths.every(isDocs);
   const cssOnlyWithDocs = paths.every((path) => isDocs(path) || isCss(path));
-  const featuresAndDocs = paths.every((path) => isFeature(path) || isCss(path) || isDocs(path));
+  const featuresAndPresentation = paths.every((path) => isFeature(path) || isPresentation(path) || isCss(path) || isDocs(path));
   const presentationAndDocs = paths.every((path) => isPresentation(path) || isCss(path) || isDocs(path));
   const shellAndDocs = paths.every((path) => isShell(path) || isCss(path) || isDocs(path));
+  const shellAndPresentation = paths.some(isShell) && paths.some(isPresentation) &&
+    paths.every((path) => isShell(path) || isPresentation(path) || isCss(path) || isDocs(path));
   const testsAndDocs = paths.every((path) => path.startsWith("tests/") || isDocs(path));
   const known = paths.every((path) => isDocs(path) || isCss(path) || isFeature(path) || isPresentation(path) ||
     isShell(path) || path.startsWith("tests/") || path.startsWith("src/domain/") || path.startsWith("src/import/") ||
@@ -62,14 +64,18 @@ export function chooseAffected(paths) {
 
   if (docsOnly) return { native: true, reason: "Documentation-only changes" };
   if (cssOnlyWithDocs) return { native: true, build: true, reason: "Stylesheet and documentation changes" };
-  if (featuresAndDocs) {
+  if (suites.size && featuresAndPresentation) {
+    const hasPresentation = paths.some(isPresentation);
     return { native: true, suite: suites.size === 1 ? [...suites][0] : "all",
-      build: paths.some((path) => path.endsWith(".jsx") || isCss(path)),
-      reason: suites.size > 1 ? "Multiple feature domains changed" : `Affected ${[...suites][0]} feature` };
+      ...(hasPresentation ? { ui: true, uiScenario: "filters" } : {}),
+      build: paths.some((path) => path.endsWith(".jsx") || isCss(path)) || hasPresentation,
+      reason: suites.size > 1 ? "Multiple feature domains changed" : `Affected ${[...suites][0]} feature${hasPresentation ? " and shared component" : ""}` };
   }
+  if (shellAndPresentation) return { native: true, ui: true, build: true, uiScenario: "full",
+    reason: "Application shell and shared component changes" };
   if (presentationAndDocs) return { native: true, ui: true, build: true, uiScenario: "filters",
     reason: "Shared presentation component changes" };
-  if (shellAndDocs) return { native: true, ui: true, build: true, uiScenario: "routes",
+  if (shellAndDocs) return { native: true, ui: true, build: true, uiScenario: "startup",
     reason: "Application shell or navigation changes" };
   if (testsAndDocs) {
     if (paths.every((path) => isDocs(path) || path === "tests/harness/folder.mjs")) return { native: true, ui: true, uiScenario: "folder", reason: "Desktop folder-reader test changes" };

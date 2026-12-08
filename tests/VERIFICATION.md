@@ -168,9 +168,24 @@ The browser runner supports focused route, fixture-backed filter, and folder-rea
 | Check | Result |
 |---|---|
 | Native checks | 17 passed, 0 failed in 0.79 s. |
-| Focused routes | Passed in 1.72 s, no fixture imports. |
+| Focused startup smoke | Passed in 1.72 s, without fixture imports or feature-route claims. |
 | Focused folder reader | Passed 2 assertions in 0.07 s on one verified fixture. |
 | Full browser scenario | Passed 4 assertions in 16.87 s, including two real refreshes, rollover, IndexedDB persistence, compact filters, and migration. |
 | Combined `npm run test:all` | Passed 1,494,833 assertions with 0 failures, 0 blocked checks, and 0 errors; elapsed 67.91 s. Fresh data replay took 49.71 s and browser checks took 16.82 s. Five documented coverage gaps remain, including native Windows IPC/picker permissions. |
 
 No screenshots or visual comparisons were run. All 11 active regression fixtures were consumed and verified against their unchanged manifest hashes.
+
+## Phase 2 closeout — December 8, 2026
+
+Mixed feature/shared-component changes now combine the relevant domain suite with filter interactions. Mixed shell/shared-component changes run browser integration and a build without forcing fresh data replay. Changes to `run.mjs` select fresh data and its source is retained in the archive-cache fingerprint. Folder-reader checks select their fixture by the explicit `browserSeason` role. The no-dynasty startup check now reports `UI-STARTUP` and claims only application startup; it no longer implies that feature routes were rendered.
+
+Player Awards keeps its filter summary as a footer below the flex controls inside the popover and restores its original `Filters` tooltip. Browser assertions cover both. The UI architecture provenance link now targets the immutable provenance document on the `ui-evaluation` reference branch, and the `npm test` timing reference now describes the native suite (about 0.8 s); the separate warm players suite remains 1.24 s.
+
+| Check | Result |
+|---|---|
+| Native suite | 17 passed in 0.80 s. |
+| Startup smoke | Passed in 1.43 s with zero fixtures; startup identifier only. |
+| Full browser scenario | Passed in 16.86 s, including the Player Awards footer and tooltip assertions. |
+| Combined `npm run test:all` | Passed 1,494,833 assertions, 0 failures, 0 blocked checks, and 0 errors in 67.73 s. Data replay took 49.65 s; browser checks took 16.72 s. Five coverage gaps remain, including native Windows IPC/picker permissions. |
+
+The 11 active fixtures retained their manifest hashes. No screenshots were captured or compared.

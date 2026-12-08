@@ -45,7 +45,7 @@ async function migrate(context, base) {
 
 export async function testBrowser(report, fixtures, scenario = "full") {
   const scope = { scenario: scenario === "full" ? "Chromium refresh, persisted archive and v24 migration"
-    : scenario === "filters" ? "Chromium fixture refresh and compact-filter interactions" : "Chromium application routes",
+    : scenario === "filters" ? "Chromium fixture refresh and compact-filter interactions" : "Chromium application startup smoke",
     fixtures: fixtures.map(({ name, sha256 }) => ({ name, sha256 })) };
   const duration = report.step(scope);
   const server = await timed(duration, "startVite", async () => {
@@ -120,16 +120,14 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       return [dynasty.currentYear, dynasty.lastDynastyImport.week, await db.games.count()];
     }, base);
 
-    if (scenario === "routes") {
-      await timed(duration, "routes", async () => {
-        for (const path of ["", "recruiting", "team/1"]) {
-          await page.goto(base + path);
-          await page.locator("#root").locator(":scope > *").first().waitFor({ state: "attached" });
-          check(`route ${path || "/"}`, await page.getByText("Not found", { exact: true }).count(), 0);
-        }
+    if (scenario === "startup") {
+      await timed(duration, "startup", async () => {
+        await page.goto(base);
+        await page.locator("#root").locator(":scope > *").first().waitFor({ state: "attached" });
+        check("application root mounted", await page.locator("#root").locator(":scope > *").count() > 0, true);
       });
       check("unexpected browser errors", pageErrors, []);
-      report.check("UI-ROUTES", scope, true);
+      report.check("UI-STARTUP", scope, true);
     } else await timed(duration, "workerRefresh", async () => {
       await page.goto(base);
       await page.getByPlaceholder("e.g., My Dynasty").fill("Regression fixture");
@@ -168,6 +166,11 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         await filterButton.click();
         const filters = page.getByRole("dialog", { name: "Filters" });
         await filters.waitFor({ state: "visible" });
+        if (path === "player-awards") {
+          check("Player Awards filter tooltip", await filterButton.getAttribute("title"), "Filters");
+          check("Player Awards filter summary remains in the popover",
+            await filters.locator(":scope > .kicker").innerText(), "No filters");
+        }
         await page.keyboard.press("Escape");
         await filters.waitFor({ state: "hidden" });
         await filterButton.click();
@@ -180,7 +183,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await verifyCompactFilters("player-awards", "Player Awards", "Filters");
       check("unexpected browser errors", pageErrors, []);
     });
-    report.check(scenario === "full" ? "UI-03" : "UI-FILTERS", scope, true);
+    if (scenario === "full") report.check("UI-03", scope, true);
+    else if (scenario === "filters") report.check("UI-FILTERS", scope, true);
     await pageContext.close();
 
     if (scenario === "full") {

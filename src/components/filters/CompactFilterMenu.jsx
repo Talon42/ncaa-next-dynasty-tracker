@@ -55,6 +55,7 @@ export default function CompactFilterMenu({
   setIsOpen,
   menuRef,
   children,
+  footer,
   className = "",
   contentClassName = "playerStatsFilters filterMenuContent",
   contentStyle,
@@ -84,6 +85,7 @@ export default function CompactFilterMenu({
         <div className="filterMenuPopover" role="dialog" aria-label="Filters">
           <div className="filterMenuHeader">Filters</div>
           <div className={contentClassName} style={contentStyle}>{children}</div>
+          {footer}
         </div>
       ) : null}
     </div>
