@@ -12,6 +12,12 @@
 
 The former broad `feedbackAndResponsive.css` and `footballTables.css` have been removed. Their shell, table, identity, team, coach, game-view, navigation, dialog-surface, and loading rules now live with those owners. The order in `index.css` remains explicit; avoid recreating broad catch-all stylesheets.
 
+## Shared spacing and density
+
+`base.css` defines the shared spacing scale as `--space-4`, `--space-8`, `--space-12`, `--space-16`, `--space-24`, and `--space-32` (pixel values matching their suffixes). Use these for shared component gaps and padding; keep exceptional measurements local. The shared control height is 36 px, and the shell's related-component gap uses 16 px.
+
+For compact statistical layouts, use approximately 32 px for ordinary table body rows and sidebar navigation rows, 8 px between an icon and its label, 12 px between filter controls, and 16 px between a toolbar and its table. Keep section spacing near 24 px and major section spacing near 32 px. Table rows should reach these dimensions through cell padding and normal content flow, never fixed heights that can crop logos, text, or specialized content. Matchup cards, postseason brackets, profiles, and recruiting presentations retain their feature-specific spacing where it serves those layouts.
+
 ## Components and interactions
 
 Place a component in `src/components/` when multiple features share its presentation or interaction contract. Keep feature queries, calculations, URL state, and domain rules with their feature or `src/domain/`. Preserve specialized football tables and identity renderers when their data contracts differ; sharing a CSS treatment does not require a generic renderer.

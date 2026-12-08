@@ -6,10 +6,12 @@ label {
 }
 
 input {
+  box-sizing: border-box;
+  height: var(--app-control-height);
   background: var(--panel-elevated);
   border: 1px solid var(--border);
   color: var(--text);
-  padding: 9px 10px;
+  padding: var(--space-8) 10px;
   border-radius: var(--app-control-radius);
   outline: none;
   font-size: var(--app-control-font-size);
@@ -19,7 +21,7 @@ input {
 select {
   appearance: none;
   box-sizing: border-box;
-  height: 36px;
+  height: var(--app-control-height);
   background-color: transparent;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
@@ -78,7 +80,8 @@ button,
   background: var(--panel-elevated);
   color: var(--text);
   border: 1px solid var(--border);
-  padding: 10px 12px;
+  min-height: var(--app-control-height);
+  padding: 6px 12px;
   border-radius: var(--app-control-radius);
   cursor: pointer;
   transition: transform 120ms ease, border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;

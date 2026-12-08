@@ -326,7 +326,7 @@ body.mobile-drawer-open {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-12);
 }
 
 .brandRow h1 {
@@ -426,13 +426,13 @@ body.mobile-drawer-open {
   border: 0;
   border-left: 2px solid transparent;
   background: transparent;
-  padding: 8px 10px;
+  padding: 6px 10px;
   border-radius: 0;
   color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
+  gap: var(--space-8);
   transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
   font-size: var(--app-sidebar-item-font-size);
   font-weight: var(--app-sidebar-item-font-weight);

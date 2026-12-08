@@ -198,7 +198,7 @@ table tr:first-child th {
 }
 
 .table tbody td {
-  padding: 8px 12px;
+  padding: 6px var(--space-12);
   font-size: var(--app-table-cell-font-size);
   font-weight: var(--app-table-cell-font-weight);
   border-bottom: 1px solid var(--border);
@@ -211,7 +211,7 @@ table tr:first-child th {
 .teamCol td,
 .table thead th.teamCol,
 .table tbody td.teamCol {
-  padding: 8px 12px;
+  padding: 6px var(--space-12);
 }
 
 .table th.statCol,

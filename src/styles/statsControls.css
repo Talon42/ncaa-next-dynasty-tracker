@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12);
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
@@ -58,9 +58,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
+  gap: var(--space-12);
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-16);
 }
 
 .playerStatsSubTabs {
@@ -68,7 +68,7 @@
   align-items: center;
   gap: 0;
   flex-wrap: nowrap;
-  height: 36px;
+  height: var(--app-control-height);
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -79,7 +79,7 @@
 .playerStatsSubTabsRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-8);
   min-width: 0;
 }
 
@@ -87,11 +87,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
-  min-height: 36px;
+  height: var(--app-control-height);
+  min-height: var(--app-control-height);
   box-sizing: border-box;
   border-radius: 0;
-  padding: 0 14px;
+  padding: 0 var(--space-12);
   font-size: var(--app-control-font-size);
   font-weight: var(--app-control-font-weight);
   line-height: 1.4;
@@ -141,8 +141,8 @@
 }
 
 .playerStatsSubTabsRow .qualifierToggleBtn {
-  height: 36px;
-  min-height: 36px;
+  height: var(--app-control-height);
+  min-height: var(--app-control-height);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -151,7 +151,7 @@
 .playerStatsFilters {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   flex-wrap: wrap;
 }
 
@@ -168,8 +168,8 @@
 
 .filterMenuBtn {
   display: none;
-  width: 36px;
-  height: 36px;
+  width: var(--app-control-height);
+  height: var(--app-control-height);
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--panel-elevated);
@@ -197,7 +197,7 @@
   transform: none;
   width: max-content;
   max-width: 92vw;
-  padding: 12px;
+  padding: var(--space-12);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--panel-elevated);
@@ -218,7 +218,7 @@
   width: 100%;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
+  gap: var(--space-12);
 }
 
 .filterMenuContent select,
@@ -281,7 +281,7 @@
 
 .playerStatsFilters input {
   max-width: 180px;
-  height: 36px;
+  height: var(--app-control-height);
   box-sizing: border-box;
   padding: 0 10px;
   font-size: var(--app-control-font-size);

@@ -26,7 +26,15 @@
 
   --font: "Inter", sans-serif;
 
-  --gap: 14px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --app-control-height: 36px;
+
+  --gap: var(--space-16);
   --sidebar-w: 292px;
 
   --focus: 0 0 0 3px rgba(211, 0, 0, 0.22);
@@ -57,7 +65,7 @@
 
   --app-header-menu-font-size: 0.9rem;
   --app-header-menu-font-weight: 400;
-  --app-header-control-height: 36px;
+  --app-header-control-height: var(--app-control-height);
 
   --app-infocard-title-font-size: 0.8rem;
   --app-infocard-title-font-weight: 600;
@@ -126,7 +134,7 @@ a { color: inherit; }
 .tableLogoLabel {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .logoGlowGold {
