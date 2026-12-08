@@ -11,14 +11,14 @@
   /* Design system */
   --red: #D30000;
   --text: #FAFAFA;
-  --text-secondary: #BFBFBF;
+  --text-secondary: #B8B8B8;
   --bg: #111111;
-  --panel: #1A1A1A;
-  --panel-elevated: #202020;
-  --panel-alternate: #242424;
-  --surface-hover: #2A2A2A;
-  --border: #333333;
-  --muted: #969696;
+  --panel: #191919;
+  --panel-elevated: #1E1E1E;
+  --panel-alternate: #222222;
+  --surface-hover: #272727;
+  --border: #303030;
+  --muted: #909090;
 
   --radius: 0px;
   --app-control-radius: 0px;
