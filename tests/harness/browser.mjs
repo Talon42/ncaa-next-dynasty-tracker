@@ -49,7 +49,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
     fixtures: fixtures.map(({ name, sha256 }) => ({ name, sha256 })) };
   const duration = report.step(scope);
   const server = await timed(duration, "startVite", async () => {
-    const vite = await createServer({ server: { port: 0, host: "127.0.0.1", strictPort: true }, clearScreen: false });
+    const vite = await createServer({ server: { port: 0, host: "127.0.0.1", strictPort: false }, clearScreen: false });
     return vite.listen();
   });
   const { port } = server.httpServer.address();

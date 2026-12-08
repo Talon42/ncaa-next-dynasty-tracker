@@ -52,13 +52,94 @@
   text-overflow: ellipsis;
 }
 
-.playerStatsTable tbody td.playerStatsNameCol {
-  font-weight: 600;
-}
-
 .playerStatsTable th.playerStatsNameCol,
 .playerStatsTable td.playerStatsNameCol {
   padding-left: 18px;
+}
+
+.playerStatsTable tbody td.playerStatsNameCol {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-weight: 400;
+}
+
+.playerIdentityCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  white-space: normal;
+}
+
+.playerIdentityLogoLink {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+}
+
+.playerIdentityLogo {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.playerIdentityText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  gap: 0;
+}
+
+.playerIdentityPrimary {
+  display: block;
+  overflow: hidden;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playerIdentitySecondary {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: 400;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playerIdentityHeaderContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+}
+
+.playerIdentitySortButton {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.playerIdentitySortButton:hover,
+.playerIdentitySortButton:focus-visible {
+  color: var(--text);
 }
 
 .playerInlineTeamAbbr {

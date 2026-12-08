@@ -32,7 +32,6 @@ export default function TeamRosterTable({
         <table className="table statsTable playerStatsTable teamRostersTable">
           <colgroup>
             <col className="playerStatsRankCol" />
-            <col className="playerStatsJerseyCol" />
             <col className="playerStatsNameColWidth" />
             {showPosColumn ? <col className="playerStatsMetaCol" /> : null}
             <col className="playerStatsMetaCol" />
@@ -44,19 +43,26 @@ export default function TeamRosterTable({
             <tr>
               <th style={{ whiteSpace: "nowrap" }}>RNK</th>
               <th
-                onClick={() => clickSort("jerseyNumber")}
-                style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap", textAlign: "left" }}
-                title="Sort"
-              >
-                #{sortIndicator("jerseyNumber")}
-              </th>
-              <th
                 onClick={() => clickSort("playerName")}
                 style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
                 title="Sort"
                 className="playerStatsNameCol"
               >
-                NAME{sortIndicator("playerName")}
+                <span className="playerIdentityHeaderContent">
+                  <span>NAME{sortIndicator("playerName")}</span>
+                  <button
+                    type="button"
+                    className="playerIdentitySortButton"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      clickSort("jerseyNumber");
+                    }}
+                    title="Sort by jersey number"
+                    aria-label="Sort by jersey number"
+                  >
+                    #{sortIndicator("jerseyNumber")}
+                  </button>
+                </span>
               </th>
               {showPosColumn ? (
                 <th
@@ -97,55 +103,50 @@ export default function TeamRosterTable({
                 <td data-label="RNK" className="rankCol">
                   {rankLabels[idx] || ""}
                 </td>
-                <td data-label="#" style={{ textAlign: "left" }}>
-                  {r.jerseyNumber ?? ""}
-                </td>
                 <td data-label="NAME" className="playerStatsNameCol">
-                  {r.playerUid ? (
-                    <ProfileLink to={`/player/${r.playerUid}`} className="tableLink">
-                      <span className="rosterNameCell">
-                        {showTeamLogo && r.logoUrl ? (
-                          <img
-                            className="teamLogo"
-                            src={r.logoUrl}
-                            alt=""
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              e.currentTarget.style.display = "none";
-                            }}
-                          />
-                        ) : null}
+                  <div className="playerIdentityCell">
+                  {showTeamLogo && r.logoUrl ? (
+                    <Link
+                      to={`/team/${r.tgid}`}
+                      className="playerIdentityLogoLink"
+                      title={r.teamName}
+                      aria-label={`View ${r.teamName}`}
+                    >
+                      <img
+                        className="playerIdentityLogo"
+                        src={r.logoUrl}
+                        alt=""
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    </Link>
+                  ) : null}
+                  <span className="playerIdentityText">
+                    {r.playerUid ? (
+                      <ProfileLink to={`/player/${r.playerUid}`} className="playerIdentityPrimary">
                         {r.playerName}
-                        {showTeamAbbr && r.teamAbbr ? (
-                          <span className="playerInlineTeamAbbr">
-                            {r.teamAbbr}
-                          </span>
-                        ) : null}
+                      </ProfileLink>
+                    ) : (
+                      <span className="playerIdentityPrimary">{r.playerName}</span>
+                    )}
+                    {(r.jerseyNumber != null || (
+                      showTeamAbbr && r.teamName && r.teamName !== "Unknown" &&
+                      r.teamName !== r.tgid && !r.teamName.startsWith("TGID ")
+                    )) ? (
+                      <span className="playerIdentitySecondary">
+                        {[
+                          r.jerseyNumber != null ? `#${r.jerseyNumber}` : "",
+                          showTeamAbbr && r.teamName !== "Unknown" && r.teamName !== r.tgid && !r.teamName.startsWith("TGID ")
+                            ? r.teamName
+                            : "",
+                        ].filter(Boolean).join(" • ")}
                       </span>
-                    </ProfileLink>
-                  ) : (
-                    <span className="rosterNameCell">
-                      {showTeamLogo && r.logoUrl ? (
-                        <img
-                          className="teamLogo"
-                          src={r.logoUrl}
-                          alt=""
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                      ) : null}
-                      {r.playerName}
-                      {showTeamAbbr && r.teamAbbr ? (
-                        <span className="playerInlineTeamAbbr">
-                          {r.teamAbbr}
-                        </span>
-                      ) : null}
-                    </span>
-                  )}
+                    ) : null}
+                  </span>
+                  </div>
                 </td>
                 {showPosColumn ? (
                   <td data-label="POS" className="centerCol">

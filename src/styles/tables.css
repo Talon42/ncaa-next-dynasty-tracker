@@ -289,10 +289,6 @@ table tr:first-child th {
   --ps-stat-w: 56px;
 }
 
-.playerStatsTable col.playerStatsJerseyCol {
-  width: 30px;
-}
-
 .playerStatsTable col.playerStatsRankCol {
   width: 42px;
 }
@@ -327,6 +323,10 @@ table tr:first-child th {
   min-width: var(--ps-meta-w);
   max-width: var(--ps-meta-w);
   white-space: nowrap;
+}
+
+.playerStatsTable tbody td {
+  vertical-align: middle;
 }
 
 .playerStatsTable th.statCol,

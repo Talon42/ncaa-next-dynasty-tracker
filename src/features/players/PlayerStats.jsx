@@ -458,7 +458,8 @@ export default function PlayerStats() {
       const identity = r.playerUid ? identityByUid.get(String(r.playerUid)) || null : null;
       const first = String(identity?.firstName ?? r.firstName ?? "").trim();
       const last = String(identity?.lastName ?? r.lastName ?? "").trim();
-      const jersey = Number.isFinite(Number(r.jersey)) ? Number(r.jersey) : null;
+      const hasJersey = r.jersey != null && String(r.jersey).trim() !== "";
+      const jersey = hasJersey && Number.isFinite(Number(r.jersey)) ? Number(r.jersey) : null;
       const nameBase = `${first} ${last}`.trim() || `PGID ${r.pgid}`;
       const name = nameBase;
       const teamName = tgid ? teamNameByTgid.get(tgid) || `TGID ${tgid}` : "Unknown";

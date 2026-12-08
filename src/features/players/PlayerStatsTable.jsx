@@ -27,7 +27,6 @@ export default function PlayerStatsTable({
         >
           <colgroup>
             <col className="playerStatsRankCol" />
-            <col className="playerStatsJerseyCol" />
             <col className="playerStatsNameColWidth" />
             <col className="playerStatsMetaCol" />
             <col className="playerStatsMetaCol" />
@@ -40,24 +39,23 @@ export default function PlayerStatsTable({
             {isReturnsTab ? (
               <>
                 <tr className="statsGroupRow">
-                  <th colSpan={3} className="tableGroupDivider"></th>
+                  <th colSpan={2} className="tableGroupDivider"></th>
                   <th colSpan={3}></th>
                   <th colSpan={5} className="tableGroupHeader tableGroupDivider">KICKOFFS</th>
                   <th colSpan={5} className="tableGroupHeader tableGroupDivider">PUNTS</th>
                 </tr>
                 <tr className="returnsGroupRowCompact">
-                  <th colSpan={5}></th>
+                  <th colSpan={4}></th>
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">KICKOFFS</th>
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">PUNTS</th>
                 </tr>
                 <tr className="returnsGroupRowTiny">
-                  <th colSpan={5}></th>
+                  <th colSpan={4}></th>
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">KICKOFFS</th>
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">PUNTS</th>
                 </tr>
                 <tr className="statsGroupRow">
                   <th style={{ whiteSpace: "nowrap" }}>RNK</th>
-                  <th style={{ whiteSpace: "nowrap", textAlign: "left" }}>#</th>
                   <th
                     onClick={() => clickSort("playerName")}
                     style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
@@ -118,18 +116,17 @@ export default function PlayerStatsTable({
             ) : isKickingTab ? (
               <>
                 <tr className="statsGroupRow">
-                  <th colSpan={6}></th>
+                  <th colSpan={5}></th>
                   <th colSpan={4} className="tableGroupHeader tableGroupDivider">FIELD GOALS</th>
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">EXTRA POINTS</th>
                 </tr>
                 <tr className="kickingGroupRowCompact">
-                  <th colSpan={5}></th>
+                  <th colSpan={4}></th>
                   <th colSpan={4} className="tableGroupHeader tableGroupDivider">FIELD GOALS</th>
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">EXTRA POINTS</th>
                 </tr>
                 <tr className="statsGroupRow">
                   <th style={{ whiteSpace: "nowrap" }}>RNK</th>
-                  <th style={{ whiteSpace: "nowrap", textAlign: "left" }}>#</th>
                   <th
                     onClick={() => clickSort("playerName")}
                     style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
@@ -186,7 +183,7 @@ export default function PlayerStatsTable({
             ) : isDefenseTab ? (
               <>
                 <tr className="statsGroupRow">
-                  <th colSpan={5}></th>
+                  <th colSpan={4}></th>
                   <th colSpan={4} className="tableGroupHeader tableGroupDivider">TACKLES</th>
                   <th colSpan={4} className="tableGroupHeader tableGroupDivider">INTERCEPTIONS</th>
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">FUMBLES</th>
@@ -194,7 +191,6 @@ export default function PlayerStatsTable({
                 </tr>
                 <tr>
                   <th style={{ whiteSpace: "nowrap" }}>RNK</th>
-                  <th style={{ whiteSpace: "nowrap", textAlign: "left" }}>#</th>
                   <th
                     onClick={() => clickSort("playerName")}
                     style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
@@ -262,14 +258,13 @@ export default function PlayerStatsTable({
             ) : isScoringTab ? (
               <>
                 <tr className="scoringGroupFull">
-                  <th colSpan={3}></th>
+                  <th colSpan={2}></th>
                   <th colSpan={3}></th>
                   <th colSpan={4} className="tableGroupHeader tableGroupDivider">TOUCHDOWNS</th>
                     <th colSpan={4} className="tableGroupHeader tableGroupDivider">SCORING</th>
                   </tr>
                 <tr>
                   <th style={{ whiteSpace: "nowrap" }}>RNK</th>
-                  <th style={{ whiteSpace: "nowrap", textAlign: "left" }}>#</th>
                 <th
                   onClick={() => clickSort("playerName")}
                   style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
@@ -324,7 +319,6 @@ export default function PlayerStatsTable({
             ) : (
               <tr>
                 <th style={{ whiteSpace: "nowrap" }}>RNK</th>
-                <th style={{ whiteSpace: "nowrap", textAlign: "left" }}>#</th>
                 <th
                   onClick={() => clickSort("playerName")}
                   style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
@@ -345,7 +339,7 @@ export default function PlayerStatsTable({
                   onClick={() => clickSort("classYear")}
                   style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
                   title="Sort"
-                  className="rankCol"
+                  className="centerCol"
                 >
                   YR{sortIndicator("classYear")}
                 </th>
@@ -385,28 +379,16 @@ export default function PlayerStatsTable({
                 >
                   {rankLabels[idx]}
                 </td>
-                <td data-label="#" style={{ textAlign: "left" }}>
-                  <span
-                    style={{
-                      display: "inline-block",
-                      minWidth: 28,
-                      color: "var(--muted)",
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                  >
-                    {r.jerseyNumber != null ? `#${r.jerseyNumber}` : ""}
-                  </span>
-                </td>
                 <td data-label="Player" className="playerStatsNameCol">
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <div className="playerIdentityCell">
                     {r.tgid && r.logoUrl ? (
                       <Link
                         to={`/team/${r.tgid}`}
-                        style={{ color: "inherit", textDecoration: "none" }}
+                        className="playerIdentityLogoLink"
                         title={r.teamName}
                       >
                         <img
-                          className="teamLogo"
+                          className="playerIdentityLogo"
                           src={r.logoUrl}
                           alt=""
                           loading="lazy"
@@ -414,23 +396,32 @@ export default function PlayerStatsTable({
                         />
                       </Link>
                     ) : null}
-                    {r.playerUid ? (
-                      <ProfileLink
-                        to={`/player/${r.playerUid}`}
-                        state={{ seasonYear }}
-                        style={{ color: "inherit", textDecoration: "none" }}
-                      >
-                        {r.playerNameBase || r.playerName}
-                      </ProfileLink>
-                    ) : (
-                      <span>{r.playerNameBase || r.playerName}</span>
-                    )}
-                    {r.teamAbbr ? (
-                      <span className="playerInlineTeamAbbr">
-                        {r.teamAbbr}
-                      </span>
-                    ) : null}
-                  </span>
+                    <span className="playerIdentityText">
+                      {r.playerUid ? (
+                        <ProfileLink
+                          to={`/player/${r.playerUid}`}
+                          state={{ seasonYear }}
+                          className="playerIdentityPrimary"
+                        >
+                          {r.playerNameBase || r.playerName}
+                        </ProfileLink>
+                      ) : (
+                        <span className="playerIdentityPrimary">{r.playerNameBase || r.playerName}</span>
+                      )}
+                      {(r.jerseyNumber != null || (
+                        r.teamName && r.teamName !== "Unknown" && r.teamName !== r.tgid && !r.teamName.startsWith("TGID ")
+                      )) ? (
+                        <span className="playerIdentitySecondary">
+                          {[
+                            r.jerseyNumber != null ? `#${r.jerseyNumber}` : "",
+                            r.teamName && r.teamName !== "Unknown" && r.teamName !== r.tgid && !r.teamName.startsWith("TGID ")
+                              ? r.teamName
+                              : "",
+                          ].filter(Boolean).join(" • ")}
+                        </span>
+                      ) : null}
+                    </span>
+                  </div>
                 </td>
                   <td
                     data-label="POS"
