@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { dirname } from "node:path";
+import { chromium } from "playwright-core";
+import { createServer } from "vite";
+import { timed } from "./report.mjs";
+
+const databaseName = "dynasty-tracker-v1";
+const check = (name, actual, expected) => assert.deepEqual(actual, expected, name);
+
+async function migrate(context, base) {
+  const page = await context.newPage();
+  try {
+    await page.goto(base + "__regression/blank");
+    return await page.evaluate(async ({ base, databaseName }) => {
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.open(databaseName, 240);
+        request.onerror = () => reject(request.error);
+        request.onupgradeneeded = () => {
+          const rankings = request.result.createObjectStore("recruitingClassRankings",
+            { keyPath: ["dynastyId", "seasonYear", "tgid"] });
+          rankings.createIndex("[dynastyId+seasonYear]", ["dynastyId", "seasonYear"]);
+          for (const key of ["dynastyId", "seasonYear", "tgid"]) rankings.createIndex(key, key);
+          rankings.put({ dynastyId: "legacy", seasonYear: 2026, tgid: 1, recruitingPointsHundredths: 18000 });
+          request.result.createObjectStore("settings", { keyPath: "key" }).put({ key: "unrelatedPreference", value: "table" });
+        };
+        request.onsuccess = () => { request.result.close(); resolve(); };
+      });
+      const { db } = await import(base + "src/database/db.js");
+      try {
+        await db.open();
+        const upgraded = await db.recruitingClassRankings.get(["legacy", 2026, 1]);
+        const preference = await db.settings.get("unrelatedPreference");
+        db.close();
+        await db.open();
+        return [db.verno, upgraded.originalRecruitingPointsHundredths, upgraded.recruitingPointsHundredths,
+          preference.value, await db.recruitingClassRankings.count()];
+      } finally {
+        db.close();
+      }
+    }, { base, databaseName });
+  } finally {
+    await page.close();
+  }
+}
+
+export async function testBrowser(report, fixtures) {
+  const scope = { scenario: "Chromium refresh, persisted archive and v24 migration",
+    fixtures: fixtures.map(({ name, sha256 }) => ({ name, sha256 })) };
+  const duration = report.step(scope);
+  const server = await timed(duration, "startVite", async () => {
+    const vite = await createServer({ server: { port: 0, host: "127.0.0.1", strictPort: true }, clearScreen: false });
+    return vite.listen();
+  });
+  const { port } = server.httpServer.address();
+  const base = `http://127.0.0.1:${port}${server.config.base}`;
+  let browser;
+  try {
+    const executable = process.env.DYNASTY_CHROMIUM;
+    browser = await timed(duration, "startChromium", () => chromium.launch({
+      executablePath: executable || undefined,
+      // An explicit serverless Chromium binary can ship SwiftShader alongside it.
+      ...(executable ? { env: { ...process.env, LD_LIBRARY_PATH: [dirname(executable), process.env.LD_LIBRARY_PATH].filter(Boolean).join(":") } } : {}),
+    }));
+    report.browser = browser.version();
+    const pageContext = await browser.newContext();
+    pageContext.setDefaultTimeout(12_000);
+    const files = new Map(fixtures.map((f) => [f.name, f.bytes]));
+    const [first, rollover] = fixtures;
+    let fixture = first.name;
+    await pageContext.route("**/*", async (route) => {
+      const url = route.request().url();
+      if (url === base + "__regression/fixture") {
+        await route.fulfill({ contentType: "application/octet-stream", body: files.get(fixture) });
+      } else if (url === base + "__regression/blank") {
+        await route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Isolated IndexedDB test</title>" });
+      } else if (new URL(url).origin === new URL(base).origin) await route.continue();
+      else await route.abort();
+    });
+    await pageContext.addInitScript((fixtureUrl) => {
+      window.dynastyImport = {
+        pickFolder: async () => ({ token: "test-fixture", name: "Regression fixture" }),
+        readFolder: async () => {
+          const response = await fetch(fixtureUrl);
+          if (!response.ok) throw new Error("Fixture response failed");
+          return new Uint8Array(await response.arrayBuffer());
+        },
+      };
+    }, base + "__regression/fixture");
+    const page = await pageContext.newPage();
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    const button = (name) => page.getByRole("button", { name, exact: true }).filter({ visible: true });
+    const dialog = (heading) => page.locator(".modalCard").filter({ has: page.getByRole("heading", { name: heading, exact: true }) });
+    const refresh = async () => {
+      await button("Refresh Dynasty").first().click();
+      await dialog("Refresh Dynasty").waitFor({ state: "visible" });
+    };
+    const waitForRefreshClose = async () => {
+      try {
+        // Real fixture parsing runs in browser workers and can outlast the native replay.
+        // The importer allows 60 seconds per CSV; leave headroom for the complete refresh.
+        await dialog("Refresh Dynasty").waitFor({ state: "hidden", timeout: 90_000 });
+      } catch (error) {
+        const details = await dialog("Refresh Dynasty").innerText().catch(() => "dialog content unavailable");
+        throw new Error(`${error.message}\nRefresh dialog: ${details}`);
+      }
+    };
+    const archived = () => page.evaluate(async (url) => {
+      const { db } = await import(url + "src/database/db.js");
+      const dynasty = (await db.dynasties.toArray())[0];
+      return [dynasty.currentYear, dynasty.lastDynastyImport.week, await db.games.count()];
+    }, base);
+
+    await timed(duration, "workerRefresh", async () => {
+      await page.goto(base);
+      await page.getByPlaceholder("e.g., My Dynasty").fill("Regression fixture");
+      await button("Create Dynasty").click();
+      await button("Select Dynasty Folder").click();
+      await page.getByText("Save folder: Regression fixture", { exact: true }).waitFor();
+      await button("Close modal").click();
+      await refresh();
+      await waitForRefreshClose();
+      check("first refresh", await archived(), [2026, 6, 897]);
+      await page.goto(base + "recruiting");
+      await page.getByRole("heading", { name: "Recruiting", exact: true }).waitFor();
+      const classYear = page.getByRole("combobox", { name: "Recruiting class year" });
+      await classYear.locator("option").first().waitFor({ state: "attached" });
+      check("visible class year", await classYear.inputValue(), "2027");
+      await page.goto(base + "team/1");
+      await page.getByRole("heading", { name: /^Air Force Falcons(?: #\d+)?$/ }).waitFor();
+      await page.goto(base);
+      fixture = rollover.name;
+      await refresh();
+      await button("Import Anyway").click({ timeout: 30_000 });
+      await waitForRefreshClose();
+      check("accepted rollover", await archived(), [2027, 0, 1744]);
+      await page.reload();
+      await page.getByRole("heading", { name: /Schedule/ }).first().waitFor();
+      check("same native IndexedDB after reload", await archived(), [2027, 0, 1744]);
+    });
+    report.check("UI-03", scope, true);
+    await pageContext.close();
+
+    const migrationContext = await browser.newContext();
+    try {
+      await migrationContext.route(base + "__regression/blank", (route) =>
+        route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Isolated migration</title>" }));
+      const result = await timed(duration, "nativeMigration", () => migrate(migrationContext, base));
+      report.equal("STORE-02", { ...scope, table: "recruitingClassRankings" }, result, [25, 18000, 18000, "table", 1]);
+    } finally {
+      await migrationContext.close();
+    }
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
+}

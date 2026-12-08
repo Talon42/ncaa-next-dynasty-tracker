@@ -1,8 +1,8 @@
 ﻿import fs from "node:fs";
-import { readTableLayout } from "../src/tdb/decodeWithLayout.js";
-import { extractDb08ChunksFromDynastySave } from "../src/tdb/extractDynastyDb.js";
-import { parseDb08TableDirectory, sliceDb08TableBytes } from "../src/tdb/db08.js";
-import { OFFSEASON_RECRUIT_TABLES, RECRUIT_FIELDS, TRANSFER_FIELDS } from "../src/recruiting.js";
+import { readTableLayout } from "../src/import/decoder/decodeWithLayout.js";
+import { extractDb08ChunksFromDynastySave } from "../src/import/decoder/extractDynastyDb.js";
+import { parseDb08TableDirectory, sliceDb08TableBytes } from "../src/import/decoder/db08.js";
+import { OFFSEASON_RECRUIT_TABLES, RECRUIT_FIELDS, TRANSFER_FIELDS } from "../src/domain/recruiting/recruiting.js";
 
 const dynastyFile = process.env.DYNASTY_FILE || process.argv[2];
 if (!dynastyFile) {
@@ -44,7 +44,7 @@ if (db2Bytes) {
   }
 }
 
-const url = new URL("../src/tdb/layouts/ncaa_next_required_layout.json", import.meta.url);
+const url = new URL("../src/import/decoder/layouts/ncaa_next_required_layout.json", import.meta.url);
 function formatTables(entries) {
   return Object.entries(entries).map(([name, fields]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(fields)).join(",\n");
 }

@@ -1,0 +1,945 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
+import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
+import { loadTeamLogos } from "../../services/logoService";
+import { getConferenceName } from "../../domain/games/conferences";
+import { countCompletedGamesByTeam, isSeniorBowlTeam } from "../../domain/games/gameResults";
+import { loadDynastyGames } from "../../services/dynastyGames";
+import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../../utils/seasonFilter";
+import { POSITION_LABELS, getPlayerStatsPageDefs, getGpForTab, positionLabel, rowHasStatsForTab } from "../../domain/players/playerStatsUtils";
+import { normalizeTab, valueForStat } from "./playerStatValues";
+import PlayerStatsTable from "./PlayerStatsTable";
+
+
+const POSITION_FILTER_ORDER = [
+  "QB",
+  "HB",
+  "FB",
+  "WR",
+  "TE",
+  "OT",
+  "OG",
+  "C",
+  "Edge",
+  "DT",
+  "LB",
+  "CB",
+  "SS",
+  "FS",
+  "K",
+  "P",
+];
+
+const POSITION_CODE_BY_LABEL = new Map(
+  POSITION_LABELS.map((label, idx) => [label, idx]).filter(([label]) => label)
+);
+
+const POSITION_FILTER_CODES = new Map([
+  ["Edge", ["LE", "RE"]],
+  ["LB", ["LOLB", "MLB", "ROLB"]],
+  ["DT", ["DT"]],
+  ["CB", ["CB"]],
+  ["SS", ["SS"]],
+  ["FS", ["FS"]],
+  ["QB", ["QB"]],
+  ["HB", ["HB"]],
+  ["FB", ["FB"]],
+  ["WR", ["WR"]],
+  ["TE", ["TE"]],
+  ["OT", ["LT", "RT"]],
+  ["OG", ["LG", "RG"]],
+  ["C", ["C"]],
+  ["K", ["K"]],
+  ["P", ["P"]],
+]);
+
+function positionCodesForFilter(filter) {
+  const labels = POSITION_FILTER_CODES.get(filter) || [];
+  return labels
+    .map((label) => POSITION_CODE_BY_LABEL.get(label))
+    .filter((code) => Number.isFinite(code));
+}
+
+const TAB_ORDER = ["Passing", "Rushing", "Receiving", "Defense", "Scoring", "Kicking", "Punting", "Returns"];
+const OFFENSE_TABS = ["Passing", "Rushing", "Receiving"];
+const SPECIAL_TEAMS_TABS = [
+  { key: "Returns", label: "Returning" },
+  { key: "Kicking", label: "Kicking" },
+  { key: "Punting", label: "Punting" },
+];
+const CATEGORY_TABS = ["Offense", "Defense", "Scoring", "Special Teams"];
+
+// P0/P1/P2 stat buckets removed; columns no longer categorized by priority.
+
+function positionCategory(value) {
+  const label = positionLabel(value);
+  if (!label) return null;
+  if (label === "LE" || label === "RE") return "Edge";
+  if (label === "DT") return "DT";
+  if (label === "LOLB" || label === "MLB" || label === "ROLB") return "LB";
+  if (label === "QB") return "QB";
+  if (label === "HB") return "HB";
+  if (label === "FB") return "FB";
+  if (label === "WR") return "WR";
+  if (label === "TE") return "TE";
+  if (label === "LT" || label === "RT") return "OT";
+  if (label === "LG" || label === "RG") return "OG";
+  if (label === "C") return "C";
+  if (label === "CB") return "CB";
+  if (label === "SS") return "SS";
+  if (label === "FS") return "FS";
+  if (label === "K") return "K";
+  if (label === "P") return "P";
+  return null;
+}
+
+function toComparable(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+
+  const n = Number(String(v).trim());
+  if (Number.isFinite(n)) return n;
+
+  const s = String(v).trim();
+  return s ? s.toLowerCase() : null;
+}
+
+function categoryForTab(tab) {
+  if (OFFENSE_TABS.includes(tab)) return "Offense";
+  if (tab === "Defense") return "Defense";
+  if (tab === "Scoring") return "Scoring";
+  if (tab === "Kicking" || tab === "Returns" || tab === "Punting") return "Special Teams";
+  return "Offense";
+}
+
+function playerStatPriorityClass(key) {
+  // P0/P1/P2 column states removed — always return empty class.
+  return "";
+}
+
+function defaultTabForCategory(category) {
+  if (category === "Defense") return "Defense";
+  if (category === "Scoring") return "Scoring";
+  if (category === "Special Teams") return "Returns";
+  return "Passing";
+}
+
+function statsDefsForTab(tab) {
+  return getPlayerStatsPageDefs(tab);
+}
+
+function fallbackTeamAbbr(name) {
+  const cleaned = String(name ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9&]/g, "");
+  if (!cleaned) return "";
+  return cleaned.length > 4 ? cleaned.slice(0, 4) : cleaned;
+}
+
+
+export default function PlayerStats() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [dynastyId, setDynastyId] = useState(null);
+  const [availableYears, setAvailableYears] = useState([]);
+  const [seasonYear, setSeasonYear] = useState(null);
+  const [tab, setTab] = useState("Passing");
+  const [loading, setLoading] = useState(true);
+  const [initLoaded, setInitLoaded] = useState(false);
+  const [seasonLoaded, setSeasonLoaded] = useState(false);
+
+  const [rows, setRows] = useState([]);
+  const [teamSeasons, setTeamSeasons] = useState([]);
+  const [games, setGames] = useState([]);
+  const [logoByTgid, setLogoByTgid] = useState(new Map());
+  const [overrideByTgid, setOverrideByTgid] = useState(new Map());
+  const [identityByUid, setIdentityByUid] = useState(new Map());
+  const [abbrIndex, setAbbrIndex] = useState(null);
+
+  const [confFilter, setConfFilter] = useState("All");
+  const [teamFilter, setTeamFilter] = useState("All");
+  const [posFilter, setPosFilter] = useState("All");
+  const [playerFilter, setPlayerFilter] = useState("");
+  const [qualifiersEnabled, setQualifiersEnabled] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [isCompactFilters, setIsCompactFilters] = useState(false);
+  const filterMenuRef = useRef(null);
+
+  const [sortKey, setSortKey] = useState("playerName");
+  const [sortDir, setSortDir] = useState("asc");
+  const [visibleCount, setVisibleCount] = useState(100);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+
+    const mql = window.matchMedia("(max-width: 1440px)");
+    const sync = () => {
+      const compact = Boolean(mql.matches);
+      setIsCompactFilters(compact);
+      setFiltersOpen(!compact);
+    };
+
+    sync();
+
+    if (typeof mql.addEventListener === "function") {
+      mql.addEventListener("change", sync);
+      return () => mql.removeEventListener("change", sync);
+    }
+
+    mql.addListener(sync);
+    return () => mql.removeListener(sync);
+  }, []);
+
+  useEffect(() => {
+    if (!isCompactFilters || !filtersOpen) return;
+
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setFiltersOpen(false);
+    };
+
+    const onPointerDown = (e) => {
+      const root = filterMenuRef.current;
+      if (!root) return;
+      if (root.contains(e.target)) return;
+      setFiltersOpen(false);
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+    };
+  }, [filtersOpen, isCompactFilters]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const season = params.get("season");
+    const tabParam = params.get("tab");
+    const sort = params.get("sort");
+    const dir = params.get("dir");
+    const conf = params.get("conf");
+    const team = params.get("team");
+    const pos = params.get("pos");
+    const player = params.get("player");
+    const qual = params.get("qual");
+
+    const resolved = getSeasonFromParamOrSaved(season);
+    if (resolved != null) {
+      const n = Number(resolved);
+      if (Number.isFinite(n)) setSeasonYear(n);
+    }
+    if (tabParam === "Special Teams") {
+      setTab("Returns");
+    } else if (tabParam === "Scoring") {
+      setTab("Scoring");
+    } else if (tabParam === "Returning") {
+      setTab("Returns");
+    } else if (tabParam && TAB_ORDER.includes(tabParam)) {
+      setTab(tabParam);
+    }
+    if (sort) setSortKey(sort);
+    if (dir === "asc" || dir === "desc") setSortDir(dir);
+    if (conf) setConfFilter(conf);
+    if (team) setTeamFilter(isSeniorBowlTeam(team) ? "All" : team);
+    if (pos) setPosFilter(pos);
+    if (player) setPlayerFilter(player);
+    setQualifiersEnabled(qual === "1" || qual === "true");
+  }, [location.search]);
+
+  useEffect(() => {
+    (async () => {
+      setLoading(true);
+      const id = await getActiveDynastyId();
+      setDynastyId(id);
+      if (!id) {
+        setAvailableYears([]);
+        setSeasonYear(null);
+        setInitLoaded(true);
+        setLoading(false);
+        return;
+      }
+
+      const years = await getImportedSeasonYears(id);
+
+      setAvailableYears(years);
+      setSeasonYear((cur) => {
+        const picked = pickSeasonFromList({ currentSeason: cur, availableSeasons: years });
+        return picked == null ? null : Number(picked);
+      });
+      setInitLoaded(true);
+      setLoading(false);
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!dynastyId || seasonYear == null) return;
+    const params = new URLSearchParams(location.search);
+    params.set("season", String(seasonYear));
+    params.set("tab", tab);
+    params.set("sort", sortKey);
+    params.set("dir", sortDir);
+    params.set("conf", confFilter);
+    params.set("team", teamFilter);
+    params.set("pos", posFilter);
+    if (qualifiersEnabled) {
+      params.set("qual", "1");
+    } else {
+      params.delete("qual");
+    }
+    if (playerFilter.trim()) {
+      params.set("player", playerFilter.trim());
+    } else {
+      params.delete("player");
+    }
+    writeSeasonFilter(seasonYear);
+    navigate({ pathname: "/player-stats", search: `?${params.toString()}` }, { replace: true });
+  }, [
+    dynastyId,
+    seasonYear,
+    tab,
+    sortKey,
+    sortDir,
+    confFilter,
+    teamFilter,
+    posFilter,
+    qualifiersEnabled,
+    playerFilter,
+    navigate,
+    location.search,
+  ]);
+
+  useEffect(() => {
+    setVisibleCount(100);
+  }, [seasonYear, tab, confFilter, teamFilter, posFilter, qualifiersEnabled, playerFilter]);
+
+  useEffect(() => {
+    if (tab === "Passing") {
+      setSortKey("passYds");
+      setSortDir("desc");
+    } else if (tab === "Rushing") {
+      setSortKey("rushYds");
+      setSortDir("desc");
+    } else if (tab === "Receiving") {
+      setSortKey("recvCat");
+      setSortDir("desc");
+    } else if (tab === "Defense") {
+      setSortKey("defTkl");
+      setSortDir("desc");
+    } else if (tab === "Kicking") {
+      setSortKey("fgm");
+      setSortDir("desc");
+    } else if (tab === "Returns") {
+      setSortKey("krYds");
+      setSortDir("desc");
+    } else if (tab === "Punting") {
+      setSortKey("puntYds");
+      setSortDir("desc");
+    } else if (tab === "Scoring") {
+      setSortKey("scoringPts");
+      setSortDir("desc");
+    }
+  }, [tab]);
+
+  useEffect(() => {
+    let alive = true;
+
+    (async () => {
+      if (!dynastyId || !seasonYear) {
+        setRows([]);
+        setTeamSeasons([]);
+        setGames([]);
+        setLogoByTgid(new Map());
+        setOverrideByTgid(new Map());
+        setSeasonLoaded(false);
+        setLoading(false);
+        return;
+      }
+
+      setSeasonLoaded(false);
+      setLoading(true);
+      const statsQuery = (() => {
+        if (teamFilter !== "All") {
+          return db.playerSeasonStats
+            .where("[dynastyId+seasonYear+tgid]")
+            .equals([dynastyId, seasonYear, teamFilter]);
+        }
+        if (posFilter !== "All") {
+          const codes = positionCodesForFilter(posFilter);
+          if (codes.length === 1) {
+            return db.playerSeasonStats
+              .where("[dynastyId+seasonYear+position]")
+              .equals([dynastyId, seasonYear, codes[0]]);
+          }
+          if (codes.length > 1) {
+            return db.playerSeasonStats
+              .where("[dynastyId+seasonYear+position]")
+              .anyOf(codes.map((code) => [dynastyId, seasonYear, code]));
+          }
+        }
+        return db.playerSeasonStats.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]);
+      })();
+
+      const [statsRows, seasonTeams, seasonGames] = await Promise.all([
+        statsQuery.toArray(),
+        db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, seasonYear]).toArray(),
+        loadDynastyGames(dynastyId, seasonYear),
+      ]);
+
+      if (!alive) return;
+
+      setRows(statsRows.filter((row) => !isSeniorBowlTeam(row.tgid)));
+      setTeamSeasons(seasonTeams.filter((team) => !isSeniorBowlTeam(team.tgid)));
+      setGames(seasonGames);
+      setSeasonLoaded(true);
+      setLoading(false);
+    })();
+
+    return () => {
+      alive = false;
+    };
+  }, [dynastyId, seasonYear, teamFilter, posFilter]);
+
+  useEffect(() => {
+    if (!dynastyId) {
+      setLogoByTgid(new Map());
+      setOverrideByTgid(new Map());
+      return;
+    }
+
+    let alive = true;
+
+    (async () => {
+      const [teamLogoRows, overrideRows] = await Promise.all([
+        loadTeamLogos(dynastyId),
+        db.logoOverrides.where({ dynastyId }).toArray(),
+      ]);
+
+      if (!alive) return;
+
+      setLogoByTgid(new Map(teamLogoRows.map((r) => [String(r.tgid), r.url])));
+      setOverrideByTgid(new Map(overrideRows.map((r) => [String(r.tgid), r.url])));
+    })();
+
+    return () => {
+      alive = false;
+    };
+  }, [dynastyId]);
+
+  useEffect(() => {
+    if (!dynastyId) {
+      setIdentityByUid(new Map());
+      return;
+    }
+
+    let alive = true;
+
+    (async () => {
+      const identityRows = await db.playerIdentities.where({ dynastyId }).toArray();
+      if (!alive) return;
+      const map = new Map(
+        identityRows
+          .map((r) => {
+            const uid = String(r.playerUid ?? "").trim();
+            return uid ? [uid, r] : null;
+          })
+          .filter(Boolean)
+      );
+      setIdentityByUid(map);
+    })();
+
+    return () => {
+      alive = false;
+    };
+  }, [dynastyId]);
+
+  useEffect(() => {
+    let alive = true;
+
+    (async () => {
+      const index = await loadTeamAbbreviationIndex();
+      if (!alive) return;
+      setAbbrIndex(index);
+    })();
+
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const teamNameByTgid = useMemo(() => {
+    const map = new Map();
+    for (const t of teamSeasons) {
+      const tdna = String(t.tdna ?? "").trim();
+      const tmna = String(t.tmna ?? "").trim();
+      const name = `${tdna}${tdna && tmna ? " " : ""}${tmna}`.trim() || String(t.tgid);
+      map.set(String(t.tgid), name);
+    }
+    return map;
+  }, [teamSeasons]);
+
+  const teamAbbrByTgid = useMemo(() => {
+    const map = new Map();
+    for (const t of teamSeasons) {
+      const tgid = String(t.tgid ?? "");
+      if (!tgid) continue;
+      const explicit = String(t.tmab ?? "").trim();
+      const name = teamNameByTgid.get(tgid) || `${String(t.tdna ?? "").trim()} ${String(t.tmna ?? "").trim()}`.trim();
+      const fromCsv = matchTeamAbbreviation(name, abbrIndex);
+      map.set(tgid, fromCsv || explicit || fallbackTeamAbbr(name));
+    }
+    return map;
+  }, [teamSeasons, teamNameByTgid, abbrIndex]);
+
+  const confByTgid = useMemo(() => {
+    return new Map(teamSeasons.map((t) => [String(t.tgid), t.cgid]));
+  }, [teamSeasons]);
+
+  const mergedRows = useMemo(() => {
+    return rows.map((r) => {
+      const tgid = r.tgid != null ? String(r.tgid) : "";
+      const identity = r.playerUid ? identityByUid.get(String(r.playerUid)) || null : null;
+      const first = String(identity?.firstName ?? r.firstName ?? "").trim();
+      const last = String(identity?.lastName ?? r.lastName ?? "").trim();
+      const jersey = Number.isFinite(Number(r.jersey)) ? Number(r.jersey) : null;
+      const nameBase = `${first} ${last}`.trim() || `PGID ${r.pgid}`;
+      const name = nameBase;
+      const teamName = tgid ? teamNameByTgid.get(tgid) || `TGID ${tgid}` : "Unknown";
+      const teamAbbr = tgid ? teamAbbrByTgid.get(tgid) || "" : "";
+      const confName = tgid ? getConferenceName(confByTgid.get(tgid)) : "Unknown";
+      const logoUrl = overrideByTgid.get(tgid) || logoByTgid.get(tgid) || null;
+      return {
+        ...r,
+        tgid,
+        playerName: name,
+        playerNameBase: nameBase,
+        playerSortName: `${last} ${first}`.trim() || nameBase,
+        teamName,
+        teamAbbr,
+        confName,
+        logoUrl,
+        jerseyNumber: jersey,
+      };
+    });
+  }, [rows, teamNameByTgid, teamAbbrByTgid, confByTgid, logoByTgid, overrideByTgid, identityByUid]);
+
+  const confOptions = useMemo(() => {
+    const uniq = new Set();
+    teamSeasons.forEach((t) => {
+      const confName = getConferenceName(t.cgid);
+      if (confName) uniq.add(confName);
+    });
+    return Array.from(uniq).sort((a, b) => a.localeCompare(b));
+  }, [teamSeasons]);
+
+  const teamOptions = useMemo(() => {
+    return teamSeasons
+      .map((t) => {
+        const tgid = String(t.tgid);
+        const name = teamNameByTgid.get(tgid) || `TGID ${tgid}`;
+        return { tgid, name };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [teamSeasons, teamNameByTgid]);
+
+  const positionOptions = useMemo(() => {
+    const uniq = new Set();
+    rows.forEach((r) => {
+      const label = positionCategory(r.position);
+      if (label) uniq.add(label);
+    });
+    return POSITION_FILTER_ORDER.filter((label) => uniq.has(label));
+  }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    const q = playerFilter.trim().toLowerCase();
+    return mergedRows.filter((r) => {
+      if (q) {
+        const name = String(r.playerName ?? "").toLowerCase();
+        const nameBase = String(r.playerNameBase ?? "").toLowerCase();
+        const pgid = String(r.pgid ?? "").toLowerCase();
+        if (!name.includes(q) && !nameBase.includes(q) && !pgid.includes(q)) return false;
+      }
+      if (confFilter !== "All" && r.confName !== confFilter) return false;
+      if (teamFilter !== "All" && r.tgid !== teamFilter) return false;
+      if (posFilter !== "All" && positionCategory(r.position) !== posFilter) return false;
+      return true;
+    });
+  }, [mergedRows, confFilter, teamFilter, posFilter, playerFilter]);
+
+  const colsForTab = useMemo(() => statsDefsForTab(tab), [tab]);
+  const category = useMemo(() => categoryForTab(tab), [tab]);
+
+  const teamGamesByTgid = useMemo(() => countCompletedGamesByTeam(games), [games]);
+
+  const tabRows = useMemo(() => {
+    if (!colsForTab.length) return filteredRows;
+
+    const applyQualifier =
+      qualifiersEnabled && (tab === "Passing" || tab === "Rushing" || tab === "Receiving");
+
+    return filteredRows.filter((row) => {
+      if (!rowHasStatsForTab(row, colsForTab, normalizeTab(tab))) return false;
+      if (!applyQualifier) return true;
+
+      const tgid = String(row.tgid ?? "");
+      const teamGames = teamGamesByTgid.get(tgid) ?? 0;
+      if (!Number.isFinite(teamGames) || teamGames <= 0) return false;
+
+      if (tab === "Passing") {
+        const att = Number(row.passAtt ?? 0);
+        return Number.isFinite(att) && att / teamGames >= 14;
+      }
+      if (tab === "Rushing") {
+        const att = Number(row.rushAtt ?? 0);
+        return Number.isFinite(att) && att / teamGames >= 10;
+      }
+      if (tab === "Receiving") {
+        const rec = Number(row.recvCat ?? 0);
+        return Number.isFinite(rec) && rec / teamGames >= 1;
+      }
+
+      return true;
+    });
+  }, [filteredRows, colsForTab, tab, qualifiersEnabled, teamGamesByTgid]);
+
+  const sortedRows = useMemo(() => {
+    const dir = sortDir === "desc" ? -1 : 1;
+    const key = sortKey;
+    const arr = [...tabRows];
+
+    arr.sort((a, b) => {
+      const av =
+        key === "playerName"
+          ? a.playerSortName
+          : key === "teamName"
+            ? a.teamName
+          : valueForStat(a, key, tab);
+      const bv =
+        key === "playerName"
+          ? b.playerSortName
+          : key === "teamName"
+            ? b.teamName
+            : valueForStat(b, key, tab);
+
+      const ca = toComparable(av);
+      const cb = toComparable(bv);
+
+      if (ca === null && cb === null) return 0;
+      if (ca === null) return 1;
+      if (cb === null) return -1;
+
+      if (typeof ca === "number" && typeof cb === "number") {
+        return (ca - cb) * dir;
+      }
+
+      return String(ca).localeCompare(String(cb)) * dir;
+    });
+
+    return arr;
+  }, [tabRows, sortKey, sortDir, tab]);
+
+  const displayedRows = useMemo(() => sortedRows.slice(0, visibleCount), [sortedRows, visibleCount]);
+
+  const rankLabels = useMemo(() => {
+    const normalizedTab = normalizeTab(tab);
+    const OFFENSE_WORSE_HIGHER_KEYS = new Set(["passSacks", "passInt", "rushFum", "recvFum", "recvDrops"]);
+    const isOffenseTab = tab === "Passing" || tab === "Rushing" || tab === "Receiving";
+    const isNeutralSortKey =
+      sortKey === "playerName" ||
+      sortKey === "teamName" ||
+      sortKey === "position" ||
+      sortKey === "classYear";
+    const bestIsLower = isOffenseTab && OFFENSE_WORSE_HIGHER_KEYS.has(sortKey);
+    const bestFirst = isNeutralSortKey ? true : bestIsLower ? sortDir === "asc" : sortDir === "desc";
+
+    const labelForRow = (row) => {
+      if (sortKey === "gp") return toComparable(getGpForTab(row, normalizedTab));
+      if (sortKey === "playerName") return toComparable(row?.playerSortName);
+      if (sortKey === "teamName") return toComparable(row?.teamName);
+      if (sortKey === "position" || sortKey === "classYear") return toComparable(row?.[sortKey]);
+
+      const raw = valueForStat(row, sortKey, tab);
+      const comparable = toComparable(raw);
+      if (typeof comparable === "number" && Number.isFinite(comparable)) {
+        return Number(comparable.toFixed(6));
+      }
+      return comparable;
+    };
+
+    const labels = new Array(sortedRows.length);
+    let currentRank = 0;
+    let previous = Symbol("rank");
+
+    if (bestFirst) {
+      for (let index = 0; index < sortedRows.length; index += 1) {
+        const key = labelForRow(sortedRows[index]);
+        if (index === 0 || key !== previous) {
+          currentRank += 1;
+          previous = key;
+        }
+        labels[index] = String(currentRank);
+      }
+    } else {
+      for (let index = sortedRows.length - 1; index >= 0; index -= 1) {
+        const key = labelForRow(sortedRows[index]);
+        if (index === sortedRows.length - 1 || key !== previous) {
+          currentRank += 1;
+          previous = key;
+        }
+        labels[index] = String(currentRank);
+      }
+    }
+
+    return labels;
+  }, [sortedRows, sortKey, sortDir, tab]);
+
+  function clickSort(nextKey) {
+    if (sortKey !== nextKey) {
+      setSortKey(nextKey);
+      setSortDir("desc");
+      return;
+    }
+    setSortDir((curDir) => (curDir === "asc" ? "desc" : "asc"));
+  }
+
+  function setTabWithSort(nextTab) {
+    setTab(nextTab);
+    const allowedKeys = new Set([
+      "playerName",
+      "position",
+      "classYear",
+      "gp",
+      ...statsDefsForTab(nextTab).map((d) => d.key),
+    ]);
+    setSortKey((cur) => (allowedKeys.has(cur) ? cur : "playerName"));
+  }
+
+  function sortIndicator(key) {
+    if (sortKey !== key) return "";
+    return sortDir === "asc" ? " ↑" : " ↓";
+  }
+
+  const hasAnyYears = availableYears.length > 0;
+  const isOffenseTab = tab === "Passing" || tab === "Rushing" || tab === "Receiving";
+  const isReturnsTab = tab === "Returns";
+  const isScoringTab = tab === "Scoring";
+  const isDefenseTab = tab === "Defense";
+  const isKickingTab = tab === "Kicking";
+  const isPuntingTab = tab === "Punting";
+  const headerScope = useMemo(() => {
+    if (teamFilter !== "All") return teamNameByTgid.get(teamFilter) || `TGID ${teamFilter}`;
+    if (confFilter !== "All") return confFilter;
+    return "NCAA";
+  }, [teamFilter, confFilter, teamNameByTgid]);
+  const tabLabel = tab === "Returns" ? "Returning" : tab;
+  const headerStatLabel =
+    category === "Offense" || category === "Special Teams" ? tabLabel : category;
+  const headerYear = seasonYear != null ? String(seasonYear) : "";
+  const headerText = `${headerScope} Player ${headerStatLabel} Stats${headerYear ? ` ${headerYear}` : ""}`;
+
+  const filterControls = (
+    <>
+      <select
+        value={seasonYear ?? ""}
+        onChange={(e) => {
+          const next = Number(e.target.value);
+          setSeasonYear(next);
+          writeSeasonFilter(next);
+        }}
+        disabled={!hasAnyYears}
+        aria-label="Year"
+      >
+        {!hasAnyYears ? (
+          <option value="">No stats imported</option>
+        ) : (
+          availableYears.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))
+        )}
+      </select>
+
+      <select
+        value={confFilter}
+        onChange={(e) => {
+          setConfFilter(e.target.value);
+          setTeamFilter("All");
+        }}
+        disabled={!confOptions.length}
+        aria-label="Conference"
+      >
+        <option value="All">All Conferences</option>
+        {confOptions.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </select>
+
+      <select
+        value={teamFilter}
+        onChange={(e) => {
+          const next = e.target.value;
+          setTeamFilter(next);
+          if (next !== "All") setConfFilter("All");
+        }}
+        disabled={!teamOptions.length}
+        aria-label="Team"
+      >
+        <option value="All">All Teams</option>
+        {teamOptions.map((t) => (
+          <option key={t.tgid} value={t.tgid}>
+            {t.name}
+          </option>
+        ))}
+      </select>
+
+      <select
+        value={posFilter}
+        onChange={(e) => setPosFilter(e.target.value)}
+        disabled={!positionOptions.length}
+        aria-label="Position"
+      >
+        <option value="All">All Positions</option>
+        {positionOptions.map((p) => (
+          <option key={p} value={p}>
+            {p}
+          </option>
+        ))}
+      </select>
+
+      <input
+        value={playerFilter}
+        onChange={(e) => setPlayerFilter(e.target.value)}
+        placeholder="Search player"
+        aria-label="Search player"
+      />
+    </>
+  );
+
+  const renderFilterMenu = (extraClassName = "") => {
+    if (!isCompactFilters) return null;
+    return (
+      <div className={["filterMenuWrap", extraClassName].filter(Boolean).join(" ")} ref={filterMenuRef}>
+        <button
+          type="button"
+          className="filterMenuBtn"
+          onClick={() => setFiltersOpen((v) => !v)}
+          aria-label={filtersOpen ? "Hide filters" : "Show filters"}
+          aria-expanded={filtersOpen}
+          aria-haspopup="dialog"
+          title={filtersOpen ? "Hide filters" : "Show filters"}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
+        {filtersOpen ? (
+          <div className="filterMenuPopover" role="dialog" aria-label="Filters">
+            <div className="filterMenuHeader">Filters</div>
+            <div className="playerStatsFilters filterMenuContent">{filterControls}</div>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
+  return (
+    <div>
+      <div className="hrow">
+        <h2>{headerText}</h2>
+      </div>
+
+      <div className="playerStatsCategoryRow">
+        {CATEGORY_TABS.map((cat) => (
+          <button
+            key={cat}
+            className={`toggleBtn playerStatsCategoryBtn${category === cat ? " active" : ""}`}
+            onClick={() => {
+              const nextTab = defaultTabForCategory(cat);
+              setTabWithSort(nextTab);
+            }}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      <div className="playerStatsControlRow flexRowWrap flexRowWrapReverse">
+        {category === "Offense" ? (
+          <div className="playerStatsSubTabsRow">
+            <div className="playerStatsSubTabs">
+              {OFFENSE_TABS.map((t) => (
+                <button
+                  key={t}
+                  className={`toggleBtn playerStatsSubTabBtn${tab === t ? " active" : ""}`}
+                  onClick={() => setTabWithSort(t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <button
+                type="button"
+                className={`toggleBtn qualifierToggleBtn${qualifiersEnabled ? " active" : ""}`}
+                style={{ padding: "6px 10px", fontSize: 12, opacity: 0.95 }}
+                onClick={() => setQualifiersEnabled((v) => !v)}
+                title="Filters out players who don't meet the stat qualifier for this tab"
+              >
+                Q
+              </button>
+            </div>
+            {renderFilterMenu()}
+          </div>
+        ) : null}
+
+        {category === "Special Teams" ? (
+          <div className="playerStatsSubTabsRow">
+            <div className="playerStatsSubTabs">
+              {SPECIAL_TEAMS_TABS.map((t) => (
+                <button
+                  key={t.key}
+                  className={`toggleBtn playerStatsSubTabBtn${tab === t.key ? " active" : ""}`}
+                  onClick={() => setTabWithSort(t.key)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            {renderFilterMenu()}
+          </div>
+        ) : null}
+
+        {!isCompactFilters ? <div className="playerStatsFilters flexRowWrap">{filterControls}</div> : null}
+        {isCompactFilters && category !== "Offense" && category !== "Special Teams"
+          ? renderFilterMenu(category === "Defense" || category === "Scoring" ? "" : "filterMenuWrapSolo")
+          : null}
+      </div>
+
+      {loading || !initLoaded || (dynastyId && seasonYear != null && !seasonLoaded) ? (
+        <div className="muted">Loading...</div>
+      ) : !hasAnyYears ? (
+        <div className="muted">
+          No seasons imported yet. Use Refresh Dynasty to load your save.
+        </div>
+      ) : tabRows.length === 0 ? (
+        <div className="muted">No player stats found for {seasonYear}.</div>
+      ) : (
+        <PlayerStatsTable
+          isReturnsTab={isReturnsTab} isDefenseTab={isDefenseTab} isScoringTab={isScoringTab}
+          isOffenseTab={isOffenseTab} colsForTab={colsForTab} clickSort={clickSort}
+          sortIndicator={sortIndicator} isKickingTab={isKickingTab} isPuntingTab={isPuntingTab}
+          displayedRows={displayedRows} rankLabels={rankLabels} seasonYear={seasonYear} tab={tab}
+          visibleCount={visibleCount} tabRows={tabRows} setVisibleCount={setVisibleCount}
+        />
+      )}
+    </div>
+  );
+}
+

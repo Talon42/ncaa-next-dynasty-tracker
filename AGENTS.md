@@ -23,16 +23,22 @@ This is the active application under development.
 - If you create a helper, keep it:
   - Small and focused (single responsibility)
   - Pure where possible (separate read/write side effects from selection logic)
-  - Named and placed consistently (e.g., `src/seasonFilter.js` for season filter behavior)
+  - Named and placed consistently (e.g., `src/utils/seasonFilter.js` for season filter behavior)
 - When updating behavior, refactor existing callers to use the helper (don’t leave mixed patterns).
 - Avoid helpers that hide important side effects; document any storage/URL mutations in the helper’s header comment.
+
+## Source ownership
+- Keep route composition, the shell, and global navigation in `src/app/`. Keep dynasty lifecycle, folder refresh, and backup dialogs in `src/dynasty/`.
+- Keep each page and its query and presentation modules in `src/features/<feature>/`. Use `src/components/` for shared UI and `src/domain/` for football rules shared with the importer or schema. Preserve the explicit recruiting-to-player profile composition.
+- Keep the Dexie singleton, migrations, backups, and snapshot rebuilds in `src/database/`. Keep decoding and archive import in `src/import/`. The database schema can import pure domain rules. Domain rules must stay independent of React and storage.
+- Keep shared lookups in `src/services/` and navigation or preference utilities in `src/utils/`. Load CSS through `src/styles/index.css` and preserve its cascade order.
 
 ## UI & Styling
 - Preserve existing UI, layout, and CSS unless explicitly asked
 - Do not introduce visual changes as side effects of refactors
 
 ## Workflow & Git
-- When adding a tracked field/table, update both CSV import (csvImport.js) and dynasty import (layout generation + regenerate ncaa_next_required_layout.json).
+- When adding a tracked field/table, update both CSV import (`src/import/csvImport.js`) and dynasty import (layout generation + regenerate `src/import/decoder/layouts/ncaa_next_required_layout.json`).
 - After completing a task, ALWAYS provide Git instructions in chat:
   - Exact `git add`, and `git commit` commands
   - A clear, descriptive commit message
@@ -40,4 +46,4 @@ This is the active application under development.
 ## Verification
 - Clearly state how to verify the change is correct (what pages/actions to check)
 - List all files changed and the reason for each
-- Do not create or run JS test scripts; provide manual/verbal verification steps only (e.g., “Load XYZ file and ensure there are no errors”).
+- Follow [TESTING.md](./TESTING.md) for authoritative test requirements, execution modes, performance budgets, coverage maintenance, and verification reporting. Never use live user data for destructive tests.

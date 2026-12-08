@@ -1,0 +1,571 @@
+/* Team cell */
+.teamCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  min-width: 0;
+}
+
+.teamLogo {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: inline-block;
+}
+
+.teamCell span {
+  white-space: nowrap;
+}
+
+.teamCellName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.teamNameText {
+  min-width: 0;
+}
+
+.teamRankBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(224, 190, 99, 0.45);
+  background: rgba(224, 190, 99, 0.18);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.matchupGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.matchupWeekGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.matchupWeekGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.matchupWeekHeader {
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+.matchupGridPostseason {
+  grid-template-columns: repeat(3, minmax(240px, 1fr));
+}
+
+.matchupCard {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (min-width: 1440px) {
+  .matchupGrid {
+    grid-template-columns: repeat(4, minmax(240px, 1fr));
+  }
+
+  .matchupCard {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .matchupMeta {
+    line-height: 1.5;
+  }
+}
+
+.matchupRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.winnerCaret {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 7px solid var(--red);
+  transform: translateY(-50%);
+}
+
+.matchupTeam {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.matchupLogo {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.matchupTeamName {
+  white-space: normal;
+  overflow: visible;
+  word-break: break-word;
+}
+
+.matchupScore {
+  font-weight: 800;
+  min-width: 56px;
+  text-align: right;
+  position: relative;
+  padding-right: 14px;
+}
+
+
+.matchupMeta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 1440px) {
+  .matchupGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .matchupGridPostseason {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1440px) {
+  .matchupGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .matchupGridPostseason {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Teams page: conference grid (auto-fit within the card) */
+.confGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Equal-height conference cards (no scrollbars; blank space is fine) */
+.confCard {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 12px;
+
+  min-width: 0;
+  min-height: 860px; /* tweak if needed */
+  display: flex;
+  flex-direction: column;
+}
+
+.confTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 10px;
+  flex: 0 0 auto;
+}
+
+/* No scrollbars: let content flow naturally */
+.confTeams {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.confTeamRow {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+  overflow: hidden;
+}
+
+.confTeamRow:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+/* No wrapping; ellipsis instead */
+.confTeamRow .teamCell span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coachProfilePage {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.coachProfileHeader {
+  margin-bottom: 12px;
+}
+
+.coachProfileHeaderStatus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.coachPrestigeStars {
+  margin: 0;
+  color: #f4c75c;
+  font-size: 21px;
+  line-height: 1.1;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.coachJobSecurity {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.coachJobSecurityValue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.2px;
+}
+
+.coachProfileQuote {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 5px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-style: italic;
+}
+
+.coachProfileCardsRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "trophy trophy" "summary tendency";
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto 16px;
+}
+
+.coachProfileCard {
+  min-width: 0;
+  align-self: stretch;
+  margin-bottom: 0;
+}
+
+.coachCareerSummaryCard {
+  grid-area: summary;
+  width: 100%;
+  max-width: none;
+}
+
+.coachTrophyRoomCard {
+  grid-area: trophy;
+  width: 100%;
+  max-width: none;
+  padding: 10px 14px;
+}
+
+.coachTrophyRoomCard .coachTrophyBadges {
+  flex-wrap: nowrap !important;
+  gap: 9px !important;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 5px 8px 5px 2px !important;
+  scrollbar-width: thin;
+}
+
+.coachTrophyRoomCard .coachTrophyBadges > * {
+  flex: 0 0 auto !important;
+}
+
+.coachTendencyCard {
+  grid-area: tendency;
+  width: 100%;
+  max-width: none;
+}
+
+.coachHistoryHeading {
+  width: 100%;
+  max-width: 1000px;
+  margin: 16px auto 10px;
+}
+
+.coachHistoryTable {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  overflow-x: auto;
+}
+
+.sidebar,
+.mobileDrawer,
+.main > .card,
+.routedCard.card {
+  background-color: var(--panel);
+  background-image: none;
+}
+
+.modalCard,
+.profilePageModal {
+  background-color: var(--panel);
+  background-image: var(--app-modal-gradient);
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+@media (max-width: 700px) {
+  .coachProfileHeaderStatus {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    align-items: flex-start;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .coachProfileCardsRow {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas: "trophy" "summary" "tendency";
+  }
+}
+
+
+/* Team/Player stats: keep cell wrapping to avoid extreme width on long labels */
+.statsTableWrap .table {
+  width: 100%;
+}
+
+.statsTableWrap .table th,
+.statsTableWrap .table td {
+  white-space: normal;
+}
+
+.statsGroupTitle {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+
+/* Clear active state for Team Stats group buttons (works anywhere toggleBtn is used) */
+.toggleBtnActive {
+  border-color: rgba(211, 0, 0, 0.55) !important;
+  background: rgba(211, 0, 0, 0.14) !important;
+  box-shadow: 0 0 0 2px rgba(211, 0, 0, 0.14) inset !important;
+  color: var(--text) !important;
+  font-weight: 800 !important;
+}
+
+@media (max-width: 1440px) {
+  .filterMenuPopover {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+  }
+
+  /* P1/P2 column rules removed */
+
+  .playerStatsTable .returnsGroupRowTiny {
+    display: table-row;
+  }
+
+  /* Ensure tables can be wider than the wrapper so horizontal scroll actually happens. */
+  .statsTableWrap .statsTable {
+    width: 100%;
+    min-width: max-content;
+  }
+
+  /* Team Stats: keep stat columns readable when scrolling. */
+  .teamStatsTable {
+    --teamstats-stat-w: 64px;
+  }
+
+  .teamStatsTable col.statColWidth {
+    width: var(--teamstats-stat-w);
+  }
+}
+
+.teamStatsTable .teamCol {
+  width: var(--teamstats-team-w);
+  min-width: var(--teamstats-team-min);
+  max-width: var(--teamstats-team-max);
+  box-sizing: border-box;
+  padding: 5px 30px 5px 4px;
+}
+
+.teamStatsTable .teamNameText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.table .scheduleWeekSpacer td {
+  padding: 6px 0;
+  border-bottom: none;
+  background: transparent;
+}
+
+@media (max-width: 1440px) {
+  .shell {
+    padding: 0 0 24px;
+  }
+
+  .shellGrid {
+    margin-top: 0;
+    width: 100%;
+    grid-template-columns: 1fr !important;
+    gap: 0;
+  }
+
+  .main {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .sidebar {
+    display: none !important;
+  }
+
+  .routedCard,
+  .routedCard.cardWide,
+  .routedCard.cardPlayer,
+  .routedCard.cardStatsWide,
+  .routedCard.cardSchedule {
+    max-width: 100%;
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .routedCard.cardSchedule {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* Legacy .col-p2 rule removed */
+
+  .coachesTable th,
+  .coachesTable td {
+    padding: 6px 8px;
+    font-size: 0.9rem;
+  }
+
+  /* Team Stats: tighten to keep group headers visible at 1024px */
+  .teamStatsTable th,
+  .teamStatsTable td {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .teamStatsTable thead th.tableGroupHeader {
+    font-size: 0.7rem;
+    letter-spacing: 0.2px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  .teamStatsTable .teamCol {
+    width: var(--teamstats-team-w);
+    min-width: var(--teamstats-team-w);
+    max-width: var(--teamstats-team-w);
+    padding-right: 12px;
+  }
+
+  .teamStatsTable .teamCol .teamCell span {
+    min-width: 0;
+  }
+
+  .teamStatsTable {
+    --teamstats-stat-w: 56px;
+    table-layout: fixed;
+  }
+
+  .teamStatsTable col.statColWidth {
+    width: auto;
+  }
+
+  .teamStatsTable .teamNameText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+  }
+
+  /* At <=1024 we show fewer columns; remove vertical dividers. */
+  .teamStatsTable thead th.tableGroupDivider,
+  .teamStatsTable tbody td.tableGroupDivider {
+    border-left: 0 !important;
+  }
+
+  /* Keep a single divider after Team for readability. */
+  .teamStatsTable thead th.teamDivider,
+  .teamStatsTable tbody td.teamDivider {
+    border-left: 1px solid var(--border) !important;
+  }
+}
+
+/* Removed legacy P1/P2 hide rules */

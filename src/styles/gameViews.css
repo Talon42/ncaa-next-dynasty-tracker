@@ -1,0 +1,481 @@
+.pollRankingsPage .hrow {
+  margin-bottom: 10px;
+}
+
+.pollRankingsPage .hrow h2 {
+  margin: 10px 0;
+  font-size: var(--app-header-font-size);
+  font-weight: var(--app-header-font-weight);
+  line-height: var(--app-header-line-height);
+}
+
+.pollRankingsPage .table thead th,
+.pollRankingsPage .table tbody td {
+  padding: 8px 6px;
+}
+
+.pollRankingsPage .table {
+  border-radius: 10px;
+}
+
+.routedCard.cardWide.pollRankingsCard {
+  max-width: 950px;
+}
+
+.bowlResultsTable {
+  table-layout: fixed;
+}
+
+
+
+
+.table .scheduleWeekRow th {
+  padding: 8px 12px;
+  color: var(--muted);
+  background: rgba(211, 0, 0, 0.08);
+  border-bottom: 1px solid rgba(211, 0, 0, 0.22);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table .scheduleWeekHeader th {
+  padding: 8px 12px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.scheduleWeekHeaderTop {
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+.scheduleWeekHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scheduleViewToggle {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.scheduleFilters {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.scheduleHeaderControls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.scheduleControlsDivider {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+  opacity: 0.8;
+}
+
+
+
+.kicker {
+  color: var(--muted);
+  font-size: var(--app-table-cell-font-size);
+  font-weight: var(--app-table-cell-font-weight);
+  margin: 0;
+  line-height: 1.45;
+}
+
+.kicker.infoCardTitle {
+  font-size: var(--app-infocard-title-font-size);
+  font-weight: var(--app-infocard-title-font-weight);
+}
+
+.kicker.infoCardLabelStrong {
+  color: var(--text);
+}
+
+.postseasonMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-weight: var(--app-table-cell-font-weight);
+  font-size: var(--app-table-cell-font-size);
+}
+
+.postseasonMeta img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.postseasonTabs {
+  display: flex;
+  gap: 6px;
+}
+
+.postseasonBowlCell {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-weight: inherit;
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+.postseasonTable .teamCell span {
+  user-select: text;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.postseasonTable td {
+  overflow: hidden;
+}
+
+.postseasonTable .matchupTeam,
+.postseasonTable .teamCell {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.postseasonTable {
+  table-layout: fixed;
+}
+
+.postseasonBowlRow td {
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(42, 42, 42, 0.6);
+  font-size: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  font-weight: 700;
+}
+
+.postseasonBowlLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  font-size: inherit;
+  color: inherit;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: inherit;
+}
+
+.postseasonBowlLogo {
+  width: 1em;
+  height: 1em;
+  object-fit: contain;
+}
+
+.bowlFilterHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0 14px;
+}
+
+.bowlFilterLogo {
+  width: 180px;
+  height: 180px;
+  object-fit: contain;
+}
+
+.bowlFilterTitle {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.postseasonBracket {
+  display: flex;
+  gap: 14px;
+  overflow-x: hidden;
+  padding-bottom: 6px;
+  min-height: 560px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.bracketTableWrap {
+  display: none;
+}
+
+.bracketTableGroup {
+  margin-bottom: 16px;
+}
+
+.bracketCol {
+  min-width: 230px;
+  flex: 1 1 230px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.015);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.bracketColBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bracketColCenter {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.bracketColCenter .bracketColBody {
+  flex: 0;
+  justify-content: center;
+}
+
+.bracketColFinal {
+  background: rgba(211, 0, 0, 0.06);
+  border-color: rgba(211, 0, 0, 0.22);
+  box-shadow: 0 12px 40px rgba(211, 0, 0, 0.10);
+}
+
+.bracketRoundTitle {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 15px;
+  text-align: center;
+}
+
+.bracketCard {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.02);
+  margin-bottom: 0;
+  transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bracketCard:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.bracketCardFinal {
+  border-color: rgba(211, 0, 0, 0.35);
+  background: rgba(211, 0, 0, 0.06);
+  box-shadow: 0 12px 38px rgba(211, 0, 0, 0.14);
+}
+
+.bracketCardEmpty {
+  opacity: 0.75;
+}
+
+.bracketMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 0;
+  justify-content: flex-start;
+}
+
+.bracketMeta img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.bracketMatch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  border-radius: 0;
+}
+
+.bracketMatch + .bracketMatch {
+  margin-top: 6px;
+}
+
+.bracketMatch.isWinner {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 4px 6px;
+}
+
+.bracketMatch.isLoser {
+  opacity: 0.78;
+}
+
+.bracketMatchEmpty {
+  height: 34px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.bracketTeamLink {
+  color: inherit;
+  text-decoration: none;
+  display: inline-block;
+  min-width: 0;
+  flex: 1;
+}
+
+.bracketTeam {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.bracketTeamName {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  word-break: break-word;
+}
+
+.bracketTeam img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.bracketScore {
+  font-weight: 800;
+  min-width: 56px;
+  text-align: right;
+}
+
+@media (max-width: 1440px) {
+  .postseasonBracket {
+    display: none;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  .bracketTableWrap {
+    display: block;
+  }
+
+  .bracketCol {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .bracketRoundTitle {
+    font-size: 14px;
+  }
+
+  .bracketMeta {
+    font-size: 11px;
+  }
+
+  .bracketTeam {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .bracketTeam img {
+    width: 14px;
+    height: 14px;
+  }
+
+  .bracketScore {
+    min-width: 16px;
+    font-size: 11px;
+  }
+
+  .bracketTeamName {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .bracketPill {
+    display: none;
+  }
+}
+
+.scoreWinner {
+  color: var(--text);
+}
+
+.scoreLoser {
+  color: var(--muted);
+}
+
+.bracketPill {
+  margin-left: 8px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: white;
+  background: rgba(211, 0, 0, 0.85);
+  border: 1px solid rgba(211, 0, 0, 0.55);
+  flex: 0 0 auto;
+}
+
+/* Pass 2: subtle bracket connectors */
+@media (min-width: 1440px) {
+  .bracketCol:not(.bracketColFinal) .bracketCard::after {
+    content: "";
+    position: absolute;
+    right: -14px;
+    top: 50%;
+    width: 14px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.champBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: inherit;
+}
+
+.champBadge img {
+  width: 1em;
+  height: 1em;
+  object-fit: contain;
+}

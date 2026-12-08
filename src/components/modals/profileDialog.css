@@ -1,0 +1,66 @@
+.profilePageModal {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(var(--profile-modal-width, 1040px), calc(100vw - var(--profile-modal-gutter, 48px)));
+  max-width: var(--profile-modal-width, 1040px);
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  margin: 0;
+  padding: 14px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(20, 20, 20, 0.95);
+  box-shadow: var(--shadow);
+  color: inherit;
+}
+
+.profilePageModal[data-size="compact"] {
+  --profile-modal-width: 560px;
+  --profile-modal-gutter: 32px;
+}
+
+.profilePageModal[data-size="expanded"] {
+  --profile-modal-width: 1040px;
+  --profile-modal-gutter: 48px;
+}
+
+.profilePageModal::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.profilePageModalToolbar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 5;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
+}
+
+.profilePageModal .playerProfileCompactHeader {
+  padding-right: 56px;
+}
+
+.profilePageModalClose {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translate(50%, -50%);
+  pointer-events: auto;
+}
+
+.profilePageModalContent {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(100vh - 78px);
+  max-height: calc(100dvh - 78px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}

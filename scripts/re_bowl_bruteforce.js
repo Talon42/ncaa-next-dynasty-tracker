@@ -1,6 +1,6 @@
 import fs from "node:fs";
-import { extractDb08ChunksFromDynastySave } from "../src/tdb/extractDynastyDb.js";
-import { parseDb08TableDirectory, sliceDb08TableBytes, readU32LE } from "../src/tdb/db08.js";
+import { extractDb08ChunksFromDynastySave } from "../src/import/decoder/extractDynastyDb.js";
+import { parseDb08TableDirectory, sliceDb08TableBytes, readU32LE } from "../src/import/decoder/db08.js";
 
 function readU16LE(bytes, offset) {
   return ((bytes[offset] ?? 0) | ((bytes[offset + 1] ?? 0) << 8)) >>> 0;
