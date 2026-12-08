@@ -16,7 +16,7 @@ Open the local URL printed by Vite (normally `http://127.0.0.1:5174`). The paren
 
 ## Data and behavior
 
-`data/2026.json` is a compact snapshot generated from immutable fixture `tests/fixtures/saves/03_week6`, after the existing regression loader verifies its manifest size and SHA-256. The generator uses the production decoder, importer, Player Stats row eligibility, permanent identity mapping, statistics definitions, display/derived-value formatters, position/class labels, completed-game counts and passing qualifier logic. It contains 294 eligible passing rows from the 2026 season, including jersey, position, class, games, team/conference identity, local logo paths and production-formatted Passing columns. Search, filters, sorting and tied ranking follow Player Stats behavior; smoke verification compares every rendered row across all demos.
+`data/2026.json` is a compact, committed snapshot based on save `03_week6`. It contains 294 eligible passing rows from the 2026 season, including jersey, position, class, games, team/conference identity, local logo paths and formatted Passing columns.
 
 Use the committed snapshot as read-only. Do not regenerate or independently validate it unless explicitly requested. The root ignore rule excludes other `data/` directories; its narrow exception tracks only this required snapshot. The evaluation Vite server denies `tests/fixtures` and `.regression` so raw saves and verification reports are not served.
 
@@ -38,10 +38,10 @@ Exact revisions, source paths, MIT notices and required evaluation adaptations a
 
 ## Verification
 
-Keep checks lightweight. After changing a demo, briefly confirm it loads and displays, inspect it at the tablet preview width for reasonable responsiveness, and check for obvious browser errors:
+Verification is optional. Briefly inspect changed demos for successful rendering, obvious layout problems and browser errors; manual visual checks are sufficient. To check one demo with the optional smoke script, pass its ID (for example `carbon`). Omit the ID to check all demos:
 
 ```powershell
-node ui-evaluation/smoke.mjs
+npm --prefix ui-evaluation run smoke -- carbon
 ```
 
 For instructions on adding another authentic template integration, see [ADDING_DEMOS.md](./ADDING_DEMOS.md).

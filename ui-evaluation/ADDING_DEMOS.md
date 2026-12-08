@@ -10,10 +10,10 @@ The playground uses a small multi-page Vite app: `index.html` hosts the selector
 4. Add `previews/<id>/index.html`, an entry point and only necessary NCAA-specific glue. Import framework providers, resets and theme tokens in that preview document only. Do not add production routes, CDN resources, live dynasty data, user IndexedDB access or raw save access.
 5. Use `../../shared/use-passing-data.js` and `../../shared/display-stat.js` for the common 2026 fixture view, production Player Stats eligibility, sort/rank semantics, filters, qualifiers and display values. Every preview should show the same season, team/player identity, jersey, position, class, games played and production Passing columns. Mark visible but unsupported navigation/actions as preview-only and disabled.
 6. Register `{ id, label, entry, themes, source }` in `registry.js`. List only themes the demo actually supports. Add any dependencies and lockfile changes only in `ui-evaluation/`.
-7. Run `node ui-evaluation/smoke.mjs` and briefly inspect the changed demo at the desktop and tablet preview widths. Confirm that it loads, displays, responds reasonably at tablet width, and has no obvious browser errors. Keep the check focused; this evaluation branch does not require screenshot matrices or exhaustive behavior and data comparisons.
+7. Briefly inspect the changed demo for successful rendering, obvious layout problems and browser errors. Manual visual checking is sufficient. Automated checks are optional; to smoke-check only this demo, run `npm --prefix ui-evaluation run smoke -- <demo-id>`.
 
-## Run and update data
+## Run the playground
 
-From the repository root: `npm ci`, `npm --prefix ui-evaluation ci`, then `npm run dev:ui`. To regenerate the tracked snapshot, run `npm --prefix ui-evaluation run snapshot` (or `node ui-evaluation/scripts/generate-snapshot.mjs`). It reads only the immutable `03_week6` regression fixture through the production decoder/importer in a disposable database. Do not change fixture bytes or hashes. Logo refresh is a separate optional step: `node ui-evaluation/scripts/download-logos.mjs`.
+From the repository root: `npm ci`, `npm --prefix ui-evaluation ci`, then `npm run dev:ui`. The committed data snapshot is read-only; do not regenerate it unless explicitly requested.
 
 The root `.gitignore` keeps general `data/` directories private; it has an exception scoped only to `ui-evaluation/data/**` for this required fixture-derived snapshot.
