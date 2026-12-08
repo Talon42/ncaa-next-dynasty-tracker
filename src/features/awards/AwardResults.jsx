@@ -269,7 +269,7 @@ export function AllAmericanTables({ allAmericanTypeTables, aaScopeFilter, select
                         textAlign: "center",
                         textTransform: "uppercase",
                         letterSpacing: 0.6,
-                        fontWeight: 800,
+                        fontWeight: "var(--app-table-header-font-weight)",
                         borderBottomColor: headerBorder,
                       }}
                     >

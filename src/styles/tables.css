@@ -357,7 +357,7 @@ table tr:first-child th {
 .statsGroupTitle {
   margin: 0 0 10px;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: var(--app-header-font-weight);
   letter-spacing: 0.2px;
 }
 

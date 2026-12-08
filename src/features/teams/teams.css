@@ -21,7 +21,7 @@
 
 .confTitle {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--app-header-font-weight);
   color: var(--text);
   margin-bottom: 10px;
   flex: 0 0 auto;

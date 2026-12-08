@@ -64,7 +64,7 @@
 }
 
 .mobileTitle {
-  font-weight: 700;
+  font-weight: var(--app-header-font-weight);
   font-size: 14px;
   letter-spacing: 0.2px;
   text-align: right;
@@ -174,7 +174,7 @@ body.mobile-drawer-open {
 }
 
 .mobileDrawerTitle {
-  font-weight: 700;
+  font-weight: var(--app-sidebar-title-font-weight);
   letter-spacing: 0.2px;
 }
 

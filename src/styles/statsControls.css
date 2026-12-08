@@ -91,7 +91,7 @@
   border-radius: 999px;
   padding: 0 14px;
   font-size: var(--app-control-font-size);
-  font-weight: 400;
+  font-weight: var(--app-control-font-weight);
   line-height: 1.4;
   color: var(--muted);
   background: transparent;
@@ -188,7 +188,7 @@
 
 .filterMenuHeader {
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: var(--app-sidebar-label-font-weight);
   letter-spacing: 0.3px;
   text-transform: uppercase;
   color: var(--muted);

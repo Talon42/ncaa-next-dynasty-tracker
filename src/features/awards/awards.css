@@ -95,7 +95,7 @@
 .awardWinnersTable .tableStatLabel {
   color: var(--muted);
   font-size: var(--app-table-header-font-size);
-  font-weight: 500;
+  font-weight: var(--app-table-header-font-weight);
 }
 
 .awardWinnersAwardLogo {
@@ -161,7 +161,7 @@
 
 .awardShowcaseTitle {
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: var(--app-header-font-weight);
   letter-spacing: 0.2px;
   min-width: 0;
 }
