@@ -277,10 +277,16 @@ function buildPlayerNameKey(info) {
 }
 
 function mergeRecoveredStatGroup(archived, recovered, gamesKey, gamesPlayed) {
-  if (!(gamesPlayed > (archived[gamesKey] ?? 0))) return null;
-  // The retained rows may omit a category that was already present in the earlier snapshot.
-  if (Object.keys(recovered).some((key) => archived[key] != null && recovered[key] == null)) return null;
-  return { ...recovered, [gamesKey]: gamesPlayed };
+  const archivedGames = archived[gamesKey] ?? 0;
+  if (!(gamesPlayed >= archivedGames)) return null;
+  if (gamesPlayed === archivedGames && !Object.keys(recovered).some((key) =>
+    recovered[key] != null && recovered[key] !== archived[key])) return null;
+  // Keep known archived values when this source omits a field, while accepting explicit zeros.
+  const merged = { ...recovered };
+  for (const key of Object.keys(recovered)) {
+    if (recovered[key] == null && archived[key] != null) merged[key] = archived[key];
+  }
+  return { ...merged, [gamesKey]: gamesPlayed };
 }
 
 function addPlayerStatRows(accumulator, rowsByType, matches = () => true) {

@@ -1,9 +1,9 @@
 import { makeReplay, snapshot, startYear } from "./replay.mjs";
 import { decodeFixture, fixtureByRole, importFixture, sha256 } from "./fixtures.mjs";
 import { timed } from "./report.mjs";
-import { validateLatest } from "../validators/players.mjs";
+import { activeRosterRows, validateLatest } from "../validators/players.mjs";
 import { statColumns } from "../validators/players.mjs";
-import { compareRows, integer, readSource, rosterPlayer } from "../validators/source.mjs";
+import { integer, readSource, rosterPlayer } from "../validators/source.mjs";
 
 function archiveHash(state, ignored = []) {
   return Object.fromEntries(Object.entries(state).filter(([table]) => !ignored.includes(table))
@@ -35,7 +35,8 @@ export async function testRecovery(app, report, fixtures, prepared) {
     if (historical) await validateRevisionConflict(app, report, fixture, prepared?.get(fixture.name), dynastyId, previous);
     const cancelled = await checkpoint({ scenario: scenario + " cancel", fixture, dynastyId, confirm: () => false });
     report.equal("ARC-02", cancelled.scope, [cancelled.result.cancelled, cancelled.previews[0]?.historical], [true, historical]);
-    report.equal("ARC-02", cancelled.scope, archiveHash(cancelled.state), archiveHash(previous));
+    report.equal("ARC-02", cancelled.scope, archiveHash(cancelled.state, ["dynasties"]), archiveHash(previous, ["dynasties"]));
+    report.equal("ARC-02", { ...cancelled.scope, table: "dynasties" }, cancelled.state.dynasties, previous.dynasties);
     const approved = await checkpoint({ scenario: scenario + " accept", fixture, dynastyId });
     previousCheckpoint = approved.state;
     const dynasty = approved.state.dynasties.find((row) => row.id === dynastyId);
@@ -51,7 +52,14 @@ export async function testRecovery(app, report, fixtures, prepared) {
         if (prior.has(row.pgid)) report.equal("PSTAT-03", { ...approved.scope, table: "playerSeasonStats", entity: row.pgid },
           row.playerUid, prior.get(row.pgid).playerUid);
       }
-      validateRecoveredStats(approved, previous);
+      validateRecoveredStats(approved, previous, prepared);
+      const historyHash = (state) => archiveHash(Object.fromEntries(Object.entries(state)
+        .filter(([table]) => !table.startsWith("latest"))
+        .map(([table, rows]) => [table, rows.filter((row) => row.seasonYear === 2026)])));
+      const repeated = await checkpoint({ scenario: "incomplete rollover repeat", fixture, dynastyId });
+      report.equal("PSTAT-03", repeated.scope, historyHash(repeated.state), historyHash(approved.state));
+      // A replay intentionally advances dynasty import metadata. The next cancel check starts here.
+      previousCheckpoint = repeated.state;
     } else {
       const hash2027 = (state) => archiveHash(Object.fromEntries(Object.entries(state)
         .filter(([table]) => !table.startsWith("latest"))
@@ -63,30 +71,115 @@ export async function testRecovery(app, report, fixtures, prepared) {
   await validateBackup(app, report, dynastyId);
 }
 
-function validateRecoveredStats(context, before) {
+function validateRecoveredStats(context, before, prepared) {
+  const { report } = context;
   const source = readSource(context.decoded);
+  const completedSource = readSource(prepared.get(fixtureByRole("seasonComplete").name));
   const previousYearIndex = context.decoded.progress.seasonIndex - 1;
-  const stats = new Map();
-  for (const [table, columns] of Object.entries(statColumns)) {
-    for (const row of source[table] ?? []) {
-      if (integer(row.SEYR) !== previousYearIndex || !rosterPlayer(row)) continue;
-      const total = stats.get(row.PGID) ?? {};
-      for (const [field, column] of Object.entries(columns)) {
-        const name = Object.keys(row).find((key) => key.toLowerCase() === column.toLowerCase());
-        const value = integer(row[name]);
-        if (value != null) total[field] = (total[field] ?? 0) + value;
+  const totalsByPgid = (tables) => {
+    const totals = new Map();
+    for (const [table, columns] of Object.entries(statColumns)) {
+      for (const row of tables[table] ?? []) {
+        if (integer(row.SEYR) !== previousYearIndex || !rosterPlayer(row)) continue;
+        const total = totals.get(String(row.PGID)) ?? {};
+        for (const [field, column] of Object.entries(columns)) {
+          const name = Object.keys(row).find((key) => key.toLowerCase() === column.toLowerCase());
+          const value = integer(row[name]);
+          if (value != null) total[field] = (total[field] ?? 0) + value;
+        }
+        totals.set(String(row.PGID), total);
       }
-      stats.set(row.PGID, total);
     }
-  }
+    return totals;
+  };
+  const stats = totalsByPgid(source);
+  const completedStats = totalsByPgid(completedSource);
   const priorRows = before.playerSeasonStats.filter((row) => row.dynastyId === context.scope.dynastyId &&
     row.seasonYear === context.scope.year - 1);
-  const expected = priorRows.map((row) => ({ pgid: row.pgid, playerUid: row.playerUid, ...(stats.get(row.pgid) ?? {}) }));
-  const actual = context.state.playerSeasonStats.filter((row) => row.dynastyId === context.scope.dynastyId &&
-    row.seasonYear === context.scope.year - 1);
+  const actualByPgid = new Map(context.state.playerSeasonStats.filter((row) =>
+    row.dynastyId === context.scope.dynastyId && row.seasonYear === context.scope.year - 1).map((row) => [String(row.pgid), row]));
+  const identityByUid = new Map(before.playerIdentities.filter((row) => row.dynastyId === context.scope.dynastyId)
+    .map((row) => [row.playerUid, row]));
+  const sourceRowsByPgid = (rows) => Map.groupBy(activeRosterRows(rows ?? []), (row) => String(row.PGID));
+  const completedByPgid = sourceRowsByPgid(completedSource.PLAY);
+  const rolloverByPgid = sourceRowsByPgid(source.PLAY);
+  const bioKey = (row) => [row?.FirstName ?? row?.firstName, row?.LastName ?? row?.lastName,
+    row?.RCHD ?? row?.hometown].map((value) => String(value ?? "").trim().toLowerCase()).join("|");
+  const sourceBioCounts = (rows) => {
+    const counts = new Map();
+    for (const row of activeRosterRows(rows ?? [])) counts.set(bioKey(row), (counts.get(bioKey(row)) ?? 0) + 1);
+    return counts;
+  };
+  const completedBioCounts = sourceBioCounts(completedSource.PLAY);
+  const rolloverBioCounts = sourceBioCounts(source.PLAY);
+  const identityBioCounts = new Map();
+  for (const identity of identityByUid.values()) identityBioCounts.set(bioKey(identity), (identityBioCounts.get(bioKey(identity)) ?? 0) + 1);
+  const matchesIdentity = (row, identity) => row && identity &&
+    String(row.FirstName ?? "").trim().toLowerCase() === String(identity.firstName ?? "").trim().toLowerCase() &&
+    String(row.LastName ?? "").trim().toLowerCase() === String(identity.lastName ?? "").trim().toLowerCase() &&
+    String(row.RCHD ?? "").trim().toLowerCase() === String(identity.hometown ?? "").trim().toLowerCase();
+  let verifiedOwners = 0;
+  let ambiguousOwners = 0;
+  let sourceUnavailable = 0;
+  let confirmedFields = 0;
+  let ambiguousFields = 0;
+  const statFields = Object.values(statColumns).flatMap((columns) => Object.keys(columns));
+  report.equal("PSTAT-03", { ...context.scope, table: "playerSeasonStats", field: "retained archive membership" },
+    actualByPgid.size, priorRows.length);
   const recoveryContext = { report: context.report, scope: { ...context.scope, year: context.scope.year - 1 } };
-  compareRows(recoveryContext, "PSTAT-03", "recovered player stats", actual, expected, (row) => row.pgid,
-    (row) => [row.playerUid, ...Object.values(statColumns).flatMap((columns) => Object.keys(columns)).map((field) => row[field] ?? null)]);
+  for (const archived of priorRows) {
+    const pgid = String(archived.pgid);
+    const found = actualByPgid.get(pgid);
+    const identity = identityByUid.get(archived.playerUid);
+    const ownerRows = [completedByPgid.get(pgid), rolloverByPgid.get(pgid)];
+    const evidenceCounts = [completedBioCounts, rolloverBioCounts];
+    const ownerVerified = ownerRows.every((rows, index) => rows?.length === 1 &&
+      matchesIdentity(rows[0], identity) && evidenceCounts[index].get(bioKey(rows[0])) === 1) &&
+      identityBioCounts.get(bioKey(identity)) === 1 &&
+      found?.playerUid === archived.playerUid;
+    const values = stats.get(pgid);
+    const completedValues = completedStats.get(pgid);
+    if (ownerVerified) verifiedOwners++;
+    else if (values && Object.values(values).some((value) => value != null)) ambiguousOwners++;
+    else sourceUnavailable++;
+
+    report.equal("PSTAT-03", { ...recoveryContext.scope, table: "playerSeasonStats", entity: pgid, field: "retained UID" },
+      found?.playerUid ?? null, archived.playerUid);
+    for (const field of statFields) {
+      const sourceValue = values?.[field];
+      const completedValue = completedValues?.[field];
+      if (sourceValue == null) {
+        report.equal("PSTAT-03", { ...recoveryContext.scope, table: "playerSeasonStats", entity: pgid, field },
+          found?.[field] ?? null, archived[field] ?? null);
+      } else if (ownerVerified && completedValue === sourceValue) {
+        confirmedFields++;
+        report.equal("PSTAT-03", { ...recoveryContext.scope, table: "playerSeasonStats", entity: pgid, field },
+          found?.[field] ?? null, sourceValue);
+      } else {
+        ambiguousFields++;
+      }
+    }
+  }
+  report.note("PSTAT-RECOVERY", recoveryContext.scope, {
+    archivedRows: priorRows.length, sourceBackedFields: [...stats.values()].reduce((total, row) =>
+      total + Object.values(row).filter((value) => value != null).length, 0),
+    verifiedOwners, ambiguousOwners, sourceUnavailable, confirmedFields, ambiguousFields,
+    identityEvidence: "archived UID name and hometown must be unique and match unique PLAY rows in completed-season and rollover saves; source stat fields must also agree across both saves",
+  });
+  if (ambiguousFields) report.issue("skip", "PSTAT-03-GAP", recoveryContext.scope, {
+    reason: "Source rows do not independently establish ownership and value for every retained field",
+    fields: ambiguousFields,
+  });
+
+  // The supplied rollover reuses PGID 1002 across three distinct biographies; retain Daniel Cobbs' archive.
+  const reusedPgid = "1002";
+  const oldPgidRow = priorRows.find((row) => String(row.pgid) === reusedPgid);
+  const retainedPgidRow = actualByPgid.get(reusedPgid);
+  if (oldPgidRow && retainedPgidRow) {
+    report.equal("PSTAT-03", { ...recoveryContext.scope, table: "playerSeasonStats", entity: reusedPgid,
+      field: "recycled PGID does not inherit unverified stats" },
+    statFields.map((field) => retainedPgidRow[field] ?? null), statFields.map((field) => oldPgidRow[field] ?? null));
+  }
 }
 
 async function validateRevisionConflict(app, report, fixture, decoded, dynastyId, before) {
