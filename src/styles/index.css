@@ -1,14 +1,16 @@
-/* Keep this order so feature rules and responsive overrides retain their cascade. */
+/* Preserve this cascade: foundations, shell, shared UI, features, then cross-feature overrides. */
 @import "./base.css";
 @import "./shell.css";
 @import "./controls.css";
 @import "./tables.css";
 @import "./gameViews.css";
 @import "./statsControls.css";
+/* Dialog and feature styles follow shared primitives because they build on them. */
 @import "../components/modals/portalModal.css";
 @import "../features/recruiting/recruiting.css";
 @import "../components/modals/profileDialog.css";
 @import "../features/recruiting/recruitProfile.css";
+/* Cross-feature responsive and football table rules currently retain legacy overrides. */
 @import "./feedbackAndResponsive.css";
 @import "./footballTables.css";
 @import "./profiles.css";

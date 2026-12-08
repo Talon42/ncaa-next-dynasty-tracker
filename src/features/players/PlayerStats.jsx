@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
@@ -10,6 +10,7 @@ import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from
 import { POSITION_LABELS, getPlayerStatsPageDefs, getGpForTab, positionLabel, rowHasStatsForTab } from "../../domain/players/playerStatsUtils";
 import { normalizeTab, valueForStat } from "./playerStatValues";
 import PlayerStatsTable from "./PlayerStatsTable";
+import CompactFilterMenu, { useCompactFilters } from "../../components/filters/CompactFilterMenu";
 
 
 const POSITION_FILTER_ORDER = [
@@ -162,58 +163,11 @@ export default function PlayerStats() {
   const [posFilter, setPosFilter] = useState("All");
   const [playerFilter, setPlayerFilter] = useState("");
   const [qualifiersEnabled, setQualifiersEnabled] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(true);
-  const [isCompactFilters, setIsCompactFilters] = useState(false);
-  const filterMenuRef = useRef(null);
+  const { isCompact: isCompactFilters, isOpen: filtersOpen, setIsOpen: setFiltersOpen, menuRef: filterMenuRef } = useCompactFilters();
 
   const [sortKey, setSortKey] = useState("playerName");
   const [sortDir, setSortDir] = useState("asc");
   const [visibleCount, setVisibleCount] = useState(100);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-
-    const mql = window.matchMedia("(max-width: 1440px)");
-    const sync = () => {
-      const compact = Boolean(mql.matches);
-      setIsCompactFilters(compact);
-      setFiltersOpen(!compact);
-    };
-
-    sync();
-
-    if (typeof mql.addEventListener === "function") {
-      mql.addEventListener("change", sync);
-      return () => mql.removeEventListener("change", sync);
-    }
-
-    mql.addListener(sync);
-    return () => mql.removeListener(sync);
-  }, []);
-
-  useEffect(() => {
-    if (!isCompactFilters || !filtersOpen) return;
-
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") setFiltersOpen(false);
-    };
-
-    const onPointerDown = (e) => {
-      const root = filterMenuRef.current;
-      if (!root) return;
-      if (root.contains(e.target)) return;
-      setFiltersOpen(false);
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("touchstart", onPointerDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("touchstart", onPointerDown);
-    };
-  }, [filtersOpen, isCompactFilters]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -825,27 +779,8 @@ export default function PlayerStats() {
   const renderFilterMenu = (extraClassName = "") => {
     if (!isCompactFilters) return null;
     return (
-      <div className={["filterMenuWrap", extraClassName].filter(Boolean).join(" ")} ref={filterMenuRef}>
-        <button
-          type="button"
-          className="filterMenuBtn"
-          onClick={() => setFiltersOpen((v) => !v)}
-          aria-label={filtersOpen ? "Hide filters" : "Show filters"}
-          aria-expanded={filtersOpen}
-          aria-haspopup="dialog"
-          title={filtersOpen ? "Hide filters" : "Show filters"}
-        >
-          <span />
-          <span />
-          <span />
-        </button>
-        {filtersOpen ? (
-          <div className="filterMenuPopover" role="dialog" aria-label="Filters">
-            <div className="filterMenuHeader">Filters</div>
-            <div className="playerStatsFilters filterMenuContent">{filterControls}</div>
-          </div>
-        ) : null}
-      </div>
+      <CompactFilterMenu isOpen={filtersOpen} setIsOpen={setFiltersOpen} menuRef={filterMenuRef}
+        className={extraClassName}>{filterControls}</CompactFilterMenu>
     );
   };
 

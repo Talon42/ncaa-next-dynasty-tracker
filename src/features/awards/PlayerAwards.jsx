@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
 import { getConferenceName } from "../../domain/games/conferences";
@@ -9,6 +9,7 @@ import { positionLabel, classLabel } from "../../domain/players/playerStatsUtils
 import { readViewFromSearch, readViewPreference, writeViewPreference } from "../../utils/viewPreference";
 import { awardShortLabel, isHeismanAwardName, awardSortRank } from "./awardLabels";
 import { AwardWinnersTable, AwardShowcase, AllAmericanTables } from "./AwardResults";
+import CompactFilterMenu, { useCompactFilters } from "../../components/filters/CompactFilterMenu";
 
 const PAGE_KEY = "playerAwards";
 
@@ -100,9 +101,7 @@ export default function PlayerAwards() {
   const [awardFilter, setAwardFilter] = useState("All");
   const [aaScopeFilter, setAaScopeFilter] = useState("National"); // "National" | cgid
 
-  const [filtersOpen, setFiltersOpen] = useState(true);
-  const [isCompactFilters, setIsCompactFilters] = useState(false);
-  const filterMenuRef = useRef(null);
+  const { isCompact: isCompactFilters, isOpen: filtersOpen, setIsOpen: setFiltersOpen, menuRef: filterMenuRef } = useCompactFilters();
 
   const defaultSeasonYear = availableSeasons[0] ?? null;
 
@@ -144,47 +143,6 @@ export default function PlayerAwards() {
       }
     })();
   }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mql = window.matchMedia("(max-width: 1440px)");
-    const sync = () => {
-      const compact = Boolean(mql.matches);
-      setIsCompactFilters(compact);
-      setFiltersOpen(!compact);
-    };
-    sync();
-    if (typeof mql.addEventListener === "function") {
-      mql.addEventListener("change", sync);
-      return () => mql.removeEventListener("change", sync);
-    }
-    mql.addListener(sync);
-    return () => mql.removeListener(sync);
-  }, []);
-
-  useEffect(() => {
-    if (!isCompactFilters || !filtersOpen) return;
-
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") setFiltersOpen(false);
-    };
-
-    const onPointerDown = (e) => {
-      const root = filterMenuRef.current;
-      if (!root) return;
-      if (root.contains(e.target)) return;
-      setFiltersOpen(false);
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("touchstart", onPointerDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("touchstart", onPointerDown);
-    };
-  }, [filtersOpen, isCompactFilters]);
 
   useEffect(() => {
     if (!dynastyId) return;
@@ -638,21 +596,9 @@ export default function PlayerAwards() {
   }, [aaScopeFilter, filteredAllAmericans]);
 
   const renderFilterMenu = (extraClassName) => (
-    <div className={["filterMenuWrap", extraClassName].filter(Boolean).join(" ")} ref={filterMenuRef}>
-      <button
-        className="filterMenuBtn"
-        title="Filters"
-        aria-label="Filters"
-        onClick={() => setFiltersOpen((v) => !v)}
-      >
-        <span />
-        <span />
-        <span />
-      </button>
-      {filtersOpen ? (
-        <div className="filterMenuPopover" role="dialog" aria-label="Filters">
-          <div className="filterMenuHeader">Filters</div>
-          <div className="filterMenuContent playerStatsFilters" style={{ display: "flex" }}>
+    <CompactFilterMenu isOpen={filtersOpen} setIsOpen={setFiltersOpen} menuRef={filterMenuRef}
+      className={extraClassName} contentClassName="filterMenuContent playerStatsFilters"
+      contentStyle={{ display: "flex" }} buttonLabel="Filters" announceExpanded={false}>
             {tab === "awards" ? (
               <label style={{ display: "grid", gap: 6 }}>
                 <span className="kicker" style={{ margin: 0 }}>Award</span>
@@ -693,11 +639,8 @@ export default function PlayerAwards() {
                 </label>
               </>
             )}
-          </div>
-          <div className="kicker" style={{ marginTop: 10, marginBottom: 0 }}>{filtersSummary}</div>
-        </div>
-      ) : null}
-    </div>
+      <div className="kicker" style={{ marginTop: 10, marginBottom: 0 }}>{filtersSummary}</div>
+    </CompactFilterMenu>
   );
 
   if (dynastyId === undefined || !seasonLoaded || (tab === "allAmericans" && seasonYear == null)) {

@@ -136,6 +136,26 @@ export async function testBrowser(report, fixtures) {
       await page.reload();
       await page.getByRole("heading", { name: /Schedule/ }).first().waitFor();
       check("same native IndexedDB after reload", await archived(), [2027, 0, 1744]);
+
+      await page.setViewportSize({ width: 1024, height: 768 });
+      const verifyCompactFilters = async (path, heading, buttonName) => {
+        await page.goto(base + path);
+        await page.getByRole("heading", { name: heading }).first().waitFor();
+        const filterButton = page.getByRole("button", { name: buttonName, exact: true });
+        await filterButton.waitFor({ state: "visible" });
+        await filterButton.click();
+        const filters = page.getByRole("dialog", { name: "Filters" });
+        await filters.waitFor({ state: "visible" });
+        await page.keyboard.press("Escape");
+        await filters.waitFor({ state: "hidden" });
+        await filterButton.click();
+        await filters.waitFor({ state: "visible" });
+        await page.getByRole("heading", { name: heading }).first().click();
+        await filters.waitFor({ state: "hidden" });
+      };
+      await verifyCompactFilters("player-stats", /Player .* Stats/, "Show filters");
+      await verifyCompactFilters("team-rosters", /Team Rosters/, "Show filters");
+      await verifyCompactFilters("player-awards", "Player Awards", "Filters");
     });
     report.check("UI-03", scope, true);
     await pageContext.close();
