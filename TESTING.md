@@ -23,15 +23,11 @@ Run on Node 24 with `npm ci` completed. These times are engineering budgets. The
 - Feature-specific `.jsx` changes select their domain checks and a web production build. Feature `.js` domain logic selects its domain checks without building the UI. App-shell/shared JSX changes retain browser checks.
 - Before merging or releasing, run the full suite. Add native Windows smoke when desktop packaging, IPC or file access is affected.
 
-## Provisioning
+## Fixtures and provisioning
 
-Extract the supplied `dynasty.7z` **once**, with the eleven extensionless saves directly under `.regression/fixtures/`. For example, use 7-Zip's **Extract To** on Windows, or run the following from the repository with 7-Zip available.
+The 11 active regression saves are tracked in `tests/fixtures/saves/`; the fixture loader reads them by default and verifies their exact byte size and SHA-256 against [the manifest](tests/fixtures/manifest.json). Five additional saves are tracked there as research fixtures and listed separately in `researchFiles`; they are not loaded by the active timeline or validators. No archive extraction or external fixture package is required.
 
-```sh
-7z x /path/to/dynasty.7z -o.regression/fixtures
-```
-
-Use `DYNASTY_FIXTURES` to point to a separately extracted private fixture directory. In PowerShell use `$env:DYNASTY_FIXTURES = 'C:\\fixtures\\dynasty'`. The runner verifies size and SHA-256 using [the manifest](tests/fixtures/manifest.json) and reads the saves without writing them. Missing or modified required files are failures to complete verification. Keep the saves and generated artifacts outside Git. On CI, provision the exact fixture package through an authorized private store.
+Set `DYNASTY_FIXTURES` only to use an alternate directory containing the active saves. In PowerShell, for example, use `$env:DYNASTY_FIXTURES = 'C:\\fixtures\\dynasty'`. The runner reads fixtures without writing to them. Keep generated caches and reports under the ignored `.regression/` directory (or set `DYNASTY_REPORTS` for reports elsewhere); keep temporary databases and live user data out of Git. Fixture saves are test-only: Vite builds from `index.html` and the production package allowlist contains only `dist-electron/`, `electron/`, and `package.json`, so the saves are excluded from web builds and Electron distributions.
 
 For browser checks provision one Chromium binary with `npx playwright-core install chromium` as a one-time step, or set `DYNASTY_CHROMIUM` to the absolute path of compatible installed Chromium. The runner performs no automatic installs and blocks external browser requests during tests. Browser checks use a temporary profile, the real Refresh Dynasty UI, worker and IndexedDB. They provide fixture bytes through a test-only bridge. The CSV parser permits 60 seconds per file; the UI refresh wait is 90 seconds so cold browser runs are not cut off by the warm 30-second budget. An independent filesystem check covers the desktop reader. Actual Windows Electron IPC, the native picker and OS permissions require separate coverage.
 

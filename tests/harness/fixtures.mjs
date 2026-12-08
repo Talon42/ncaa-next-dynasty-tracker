@@ -1,9 +1,13 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const manifest = JSON.parse(await readFile(new URL("../fixtures/manifest.json", import.meta.url)));
-export const sourceDir = resolve(process.env.DYNASTY_FIXTURES ?? ".regression/fixtures");
+const defaultSourceDir = fileURLToPath(new URL("../fixtures/saves/", import.meta.url));
+export const sourceDir = process.env.DYNASTY_FIXTURES
+  ? resolve(process.env.DYNASTY_FIXTURES)
+  : defaultSourceDir;
 export const sha256 = (content) => createHash("sha256").update(content).digest("hex");
 const requiredRoles = ["timelineStart", "staleSave", "archiveSetup", "historicalRepair", "midRecruiting",
   "rollover", "browserSeason", "latest"];

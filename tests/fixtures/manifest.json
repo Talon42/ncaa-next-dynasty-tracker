@@ -1,7 +1,7 @@
 {
   "archive": "dynasty.7z",
   "sha256": "719e05bc13c461c1ba6ded6f33c69b6aa247a3aa8fdc6da4a04477e21bb9305f",
-  "notes": "Names, sizes and hashes verified from supplied archive. Exact game phases, season indices, weeks, and available tables must be inspected and independently corroborated during implementation; filenames are hints only.",
+  "notes": "The files array is the active 11-save regression timeline; its expected sizes and hashes are unchanged and verified. researchFiles contains five additional tracked saves that are not loaded into the active timeline or validators.",
   "files": [
     {
       "name": "01_preseason",
@@ -68,6 +68,33 @@
       "roles": ["latest", "endRecruiting"],
       "bytes": 3473408,
       "sha256": "a4dc9008ed8c3c6016a4f9f600fff995a8b1a865b849f44a39ae4b53a608fbd4"
+    }
+  ],
+  "researchFiles": [
+    {
+      "name": "12_playersleaving",
+      "bytes": 3473408,
+      "sha256": "c22bc9119539999b66ad2346aca247a1a982a381b82a6abc74d7a2ee4a95de60"
+    },
+    {
+      "name": "13_recruitingstart",
+      "bytes": 3473408,
+      "sha256": "c1ebc515d9dbeafb482a15a8485964fb60d7417662277a0dd7c6c3e0c5458fbd"
+    },
+    {
+      "name": "14_recruitingcomplete",
+      "bytes": 3473408,
+      "sha256": "9305a4db7cb623ac032951a0110785cec4f7572e49245b51231db08f6c07bbbf"
+    },
+    {
+      "name": "15_newpreseason",
+      "bytes": 3473408,
+      "sha256": "2b2bb1251b85ea0caf5a46b6599c949fc80fb9042cae8c61121f4ff9798a7837"
+    },
+    {
+      "name": "16_seasoncomplete",
+      "bytes": 3473408,
+      "sha256": "8e94d9fe8bd6f383273d1873921b63f510c3dd90aca9ecbfbcc112fe869c5ef4"
     }
   ]
 }
