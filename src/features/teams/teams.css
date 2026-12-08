@@ -1,0 +1,154 @@
+.confGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.confCard {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.02);
+  padding: 12px;
+  min-width: 0;
+  min-height: 860px;
+  display: flex;
+  flex-direction: column;
+}
+
+.confTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 10px;
+  flex: 0 0 auto;
+}
+
+.confTeams {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.confTeamRow {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+  overflow: hidden;
+}
+
+.confTeamRow:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.confTeamRow .teamCell span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.teamsPage .confCard,
+.teamsPage .confCard .confTeams,
+.teamsPage .confCard .confTeamRow {
+  border-radius: var(--radius);
+}
+
+.teamStatsTable .teamCol {
+  width: var(--teamstats-team-w);
+  min-width: var(--teamstats-team-min);
+  max-width: var(--teamstats-team-max);
+  box-sizing: border-box;
+  padding: 5px 30px 5px 4px;
+}
+
+.teamStatsTable .teamNameText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+
+@media (max-width: 1440px) {
+  .teamStatsTable th,
+  .teamStatsTable td {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .teamStatsTable thead th.tableGroupHeader {
+    font-size: 0.7rem;
+    letter-spacing: 0.2px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  .teamStatsTable .teamCol {
+    width: var(--teamstats-team-w);
+    min-width: var(--teamstats-team-w);
+    max-width: var(--teamstats-team-w);
+    padding-right: 12px;
+  }
+
+  .teamStatsTable .teamCol .teamCell span {
+    min-width: 0;
+  }
+
+  .teamStatsTable {
+    --teamstats-stat-w: 56px;
+    table-layout: fixed;
+  }
+
+  .teamStatsTable col.statColWidth {
+    width: auto;
+  }
+
+  .teamStatsTable thead th.tableGroupDivider,
+  .teamStatsTable tbody td.tableGroupDivider {
+    border-left: 0 !important;
+  }
+
+  .teamStatsTable thead th.teamDivider,
+  .teamStatsTable tbody td.teamDivider {
+    border-left: 1px solid var(--border) !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .teamStatsTable .teamCol {
+    white-space: nowrap;
+  }
+
+  .teamStatsTable th,
+  .teamStatsTable td {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    font-size: 0.9rem;
+  }
+
+  .teamStatsTable .statCol {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .teamStatsTable thead th.tableGroupDivider::before,
+  .teamStatsTable tbody td.tableGroupDivider::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+    pointer-events: none;
+    z-index: 4;
+  }
+}

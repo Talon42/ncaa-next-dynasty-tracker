@@ -10,7 +10,7 @@ input, select {
   border: 1px solid var(--border);
   color: var(--text);
   padding: 9px 10px;
-  border-radius: 12px;
+  border-radius: var(--app-control-radius);
   outline: none;
   font-size: var(--app-control-font-size);
   font-weight: var(--app-control-font-weight);
@@ -27,13 +27,14 @@ input:focus, select:focus {
   box-shadow: var(--focus);
 }
 
-/* Buttons */
-button {
+/* Shared control appearance. File buttons use the same presentation as buttons. */
+button,
+.fileButton {
   background: rgba(255, 255, 255, 0.04);
   color: var(--text);
   border: 1px solid var(--border);
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--app-control-radius);
   cursor: pointer;
   transition: transform 120ms ease, border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
 
@@ -42,13 +43,17 @@ button {
   line-height: 1.4;
 }
 
-button:hover {
+button:hover,
+.fileButton:hover {
   border-color: rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.06);
   transform: translateY(-1px);
 }
 
-button:active { transform: translateY(0); }
+button:active,
+.fileButton:active {
+  transform: translateY(0);
+}
 
 button.primary {
   background: var(--red);
@@ -78,16 +83,6 @@ button:disabled {
 }
 
 .fileButton {
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text);
-  border: 1px solid var(--border);
-  padding: 10px 12px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
-  font-size: var(--app-control-font-size);
-  font-weight: var(--app-control-font-weight);
-  line-height: 1.4;
   width: 100%;
   justify-content: center;
   text-align: center;
@@ -95,16 +90,6 @@ button:disabled {
 
 .importFileButton {
   width: 50%;
-}
-
-.fileButton:hover {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  transform: translateY(-1px);
-}
-
-.fileButton:active {
-  transform: translateY(0);
 }
 
 .importModal {
@@ -158,7 +143,7 @@ button:disabled {
   width: 100%;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--app-control-radius);
   background: rgba(255, 255, 255, 0.02);
   display: flex;
   flex-direction: column;
@@ -183,7 +168,7 @@ button:disabled {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--app-control-radius);
   background: rgba(255, 255, 255, 0.015);
   display: flex;
   flex-direction: column;
@@ -195,7 +180,7 @@ button:disabled {
   color: #ff9b9b;
   padding: 10px 12px;
   border: 1px solid rgba(255, 155, 155, 0.25);
-  border-radius: 12px;
+  border-radius: var(--app-control-radius);
   background: rgba(255, 155, 155, 0.06);
 }
 
@@ -204,7 +189,7 @@ button:disabled {
   color: #8fd3a5;
   padding: 10px 12px;
   border: 1px solid rgba(143, 211, 165, 0.25);
-  border-radius: 12px;
+  border-radius: var(--app-control-radius);
   background: rgba(143, 211, 165, 0.06);
 }
 
@@ -230,7 +215,7 @@ button:disabled {
   max-height: 120px;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--app-control-radius);
   background: rgba(255, 255, 255, 0.02);
   padding: 8px 10px;
 }
@@ -257,4 +242,12 @@ button:disabled {
 .importActions button {
   padding-top: 12px;
   padding-bottom: 12px;
+}
+
+.toggleBtnActive {
+  border-color: rgba(211, 0, 0, 0.55) !important;
+  background: rgba(211, 0, 0, 0.14) !important;
+  box-shadow: 0 0 0 2px rgba(211, 0, 0, 0.14) inset !important;
+  color: var(--text) !important;
+  font-weight: 800 !important;
 }

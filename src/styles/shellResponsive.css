@@ -1,0 +1,121 @@
+/* Responsive rules for the application frame and its page-width policy. */
+@media (min-width: 1440px) {
+  .mobileDrawerOverlay {
+    background: rgba(0, 0, 0, 0);
+    justify-content: flex-start;
+    align-items: flex-start;
+  }
+
+  .mobileDrawer {
+    position: absolute;
+    top: calc(var(--header-height, 60px) + 8px);
+    left: 12px;
+    width: auto;
+    min-width: 220px;
+    max-width: 420px;
+    max-height: calc(100vh - var(--header-height, 60px) - 16px);
+    height: auto;
+    border-radius: var(--app-control-radius);
+    padding: 12px;
+    overflow: auto;
+  }
+
+  .mobileDrawerHeader {
+    margin-bottom: 8px;
+  }
+}
+
+@media (max-width: 1440px) {
+  .mobileHeader {
+    display: flex;
+    font-size: 1rem;
+  }
+
+  .headerTrigger,
+  .headerNavBtn {
+    font-size: var(--app-header-menu-font-size);
+    font-weight: var(--app-header-menu-font-weight);
+    letter-spacing: 0.2px;
+  }
+
+  .shell {
+    padding: 0 0 24px;
+  }
+
+  .shellGrid {
+    margin-top: 0;
+    width: 100%;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .main {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .routedCard,
+  .routedCard.cardWide,
+  .routedCard.cardPlayer,
+  .routedCard.cardStatsWide,
+  .routedCard.cardSchedule {
+    max-width: 100%;
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .routedCard.cardSchedule {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 1024px) {
+  .mobileHeader {
+    --header-control-h: 30px;
+    padding: 10px 0;
+  }
+
+  .headerMenus {
+    gap: 6px;
+  }
+
+  .headerNavButtons {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .headerTrigger {
+    padding: 0 8px;
+  }
+
+  .headerNavBtn {
+    padding: 4px 6px;
+    max-width: 140px;
+  }
+
+  .headerAddSeason {
+    font-size: 20px;
+  }
+
+  .shell,
+  .shellGrid {
+    max-width: 100%;
+  }
+}
+
+/* Shared surfaces used by the frame and routed pages. */
+.sidebar,
+.mobileDrawer,
+.main > .card,
+.routedCard.card {
+  background-color: var(--panel);
+  background-image: none;
+}

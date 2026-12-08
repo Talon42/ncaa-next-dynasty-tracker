@@ -5,14 +5,19 @@
 @import "./tables.css";
 @import "./gameViews.css";
 @import "./statsControls.css";
+@import "../app/navigation.css";
 /* Dialog and feature styles follow shared primitives because they build on them. */
 @import "../components/modals/portalModal.css";
 @import "../features/recruiting/recruiting.css";
 @import "../components/modals/profileDialog.css";
 @import "../features/recruiting/recruitProfile.css";
-/* Cross-feature responsive and football table rules currently retain legacy overrides. */
-@import "./feedbackAndResponsive.css";
-@import "./footballTables.css";
+@import "./feedback.css";
+@import "./tableIdentity.css";
+@import "./responsiveTables.css";
+@import "./shellResponsive.css";
+@import "../features/teams/teams.css";
+@import "../features/coaches/coaches.css";
+@import "../components/modals/modalSurfaces.css";
 @import "./profiles.css";
 @import "./scrollbars.css";
 @import "../features/awards/awards.css";

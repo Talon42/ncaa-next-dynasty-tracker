@@ -7,8 +7,8 @@
   overflow-y: visible;
   position: relative;
   /* Wrapper handles outer border and rounded corners */
-  border-radius: 14px;
-  border: 1px solid #2a2a2a;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
   overflow: hidden;
 }
 
@@ -61,15 +61,15 @@
 /* Internal vertical column borders (apply to all but last column) */
 .table th:not(:last-child),
 .table td:not(:last-child) {
-  border-right: 1px solid #2a2a2a;
+  border-right: 1px solid var(--border);
 }
 
 /* First row bottom border: applies to thead th, or tbody first row cells if no thead */
 .table thead th {
-  border-bottom: 1px solid #2a2a2a;
+  border-bottom: 1px solid var(--border);
 }
 .table tbody tr:first-child th {
-  border-bottom: 1px solid #2a2a2a;
+  border-bottom: 1px solid var(--border);
 }
 
 /* Global header-bottom border for all tables (header row only).
@@ -156,7 +156,7 @@ table tr:first-child th {
   top: 0;
   bottom: 0;
   width: 1px;
-  background: #2a2a2a;
+  background: var(--border);
   pointer-events: none;
   z-index: 4;
 }
@@ -180,7 +180,7 @@ table tr:first-child th {
 /* Desktop: visible vertical dividers for Team Stats parent/group columns. */
 .teamStatsTable thead th.tableGroupDivider,
 .teamStatsTable tbody td.tableGroupDivider {
-  border-left: 1px solid #2a2a2a !important;
+  border-left: 1px solid var(--border) !important;
   position: relative;
 }
 
@@ -192,7 +192,7 @@ table tr:first-child th {
   top: 0;
   bottom: 0;
   width: 1px;
-  background: #2a2a2a;
+  background: var(--border);
   pointer-events: none;
   z-index: 4;
 }
@@ -344,4 +344,26 @@ table tr:first-child th {
   height: 2px;
   background: rgba(255, 255, 255, 0.22);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2) inset;
+}
+
+.statsTableWrap .table {
+  width: 100%;
+}
+
+.statsTableWrap .table th,
+.statsTableWrap .table td {
+  white-space: normal;
+}
+
+.statsGroupTitle {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.table .scheduleWeekSpacer td {
+  padding: 6px 0;
+  border-bottom: none;
+  background: transparent;
 }

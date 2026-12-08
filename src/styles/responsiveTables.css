@@ -1,0 +1,56 @@
+/* Shared table and player-stat adaptations. Feature-specific tables own their variants. */
+@media (max-width: 1440px) {
+  .playerStatsTable .returnsGroupRowTiny {
+    display: table-row;
+  }
+
+  .playerStatsTable .returnsGroupRowCompact {
+    display: none;
+  }
+
+  .statsTableWrap .statsTable {
+    width: 100%;
+    min-width: max-content;
+  }
+}
+
+@media (max-width: 1024px) {
+  .playerStatsTable {
+    --ps-meta-w: 56px;
+    --ps-stat-w: 56px;
+  }
+
+  .playerStatsTable .kickingGroupRowCompact {
+    display: table-row;
+  }
+
+  .playerStatsTable .statsGroupRow,
+  .playerSeasonTable .statsGroupRow {
+    display: none;
+  }
+
+  .playerStatsTable .scoringGroupFull {
+    display: none;
+  }
+
+  .playerStatsTable .scoringGroupCompact {
+    display: table-row;
+  }
+
+  .table thead th.noDividerBelow1024,
+  .table tbody td.noDividerBelow1024 {
+    border-left: 0;
+  }
+
+  .defenseStatsTable th.statCol,
+  .defenseStatsTable td.statCol {
+    width: 72px;
+    min-width: 72px;
+    max-width: 72px;
+  }
+
+  .table thead th,
+  .table tbody td {
+    padding: 8px;
+  }
+}

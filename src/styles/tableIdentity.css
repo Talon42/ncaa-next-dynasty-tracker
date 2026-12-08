@@ -1,0 +1,91 @@
+/* Shared team and person identity treatments used inside tables and lists. */
+.teamCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  min-width: 0;
+}
+
+.teamLogo {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: inline-block;
+}
+
+.teamCell span {
+  white-space: nowrap;
+}
+
+.teamCellName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.teamNameText {
+  min-width: 0;
+}
+
+.teamRankBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(224, 190, 99, 0.45);
+  background: rgba(224, 190, 99, 0.18);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.playerStatsNameCol {
+  width: var(--ps-name-w, 250px);
+  min-width: var(--ps-name-w, 250px);
+  max-width: var(--ps-name-w, 250px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.playerStatsTable th.playerStatsNameCol,
+.playerStatsTable td.playerStatsNameCol {
+  padding-left: 18px;
+}
+
+.playerInlineTeamAbbr {
+  margin-left: 6px;
+  font-weight: 400;
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+.rosterNameCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rosterNameCell .teamLogo {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 1440px) {
+  .teamLogo {
+    width: calc(20px * 1.1);
+    height: calc(20px * 1.1);
+  }
+}
+
+@media (max-width: 1024px) {
+  .teamLogo {
+    width: calc(20px * 1.2);
+    height: calc(20px * 1.2);
+  }
+}

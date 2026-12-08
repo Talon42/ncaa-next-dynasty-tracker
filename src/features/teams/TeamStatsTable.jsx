@@ -1,14 +1,10 @@
 import { TEAM_LOGO_FALLBACK as FALLBACK_TEAM_LOGO } from "../../components/football/teamLogoFallback";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getVal } from "./teamStatValues";
 
 function TeamCell({ name, logoUrl, rank }) {
   const [src, setSrc] = useState(logoUrl || FALLBACK_TEAM_LOGO);
-
-  useEffect(() => {
-    setSrc(logoUrl || FALLBACK_TEAM_LOGO);
-  }, [logoUrl]);
 
   const rankValue = Number(rank);
   const showRank = Number.isFinite(rankValue) && rankValue > 0 && rankValue <= 25;
@@ -149,7 +145,12 @@ export default function TeamStatsTable({
                    }}
                    title="View team page"
                  >
-                   <TeamCell name={r.teamName} logoUrl={r.logoUrl} rank={r.teamRank} />
+                  <TeamCell
+                    key={`${r.tgid}-${r.logoUrl || ""}`}
+                    name={r.teamName}
+                    logoUrl={r.logoUrl}
+                    rank={r.teamRank}
+                  />
                  </Link>
                </td>
 

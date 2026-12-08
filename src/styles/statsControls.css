@@ -24,48 +24,6 @@
   line-height: var(--app-header-line-height);
 }
 
-.playerStatsNameCol {
-  width: var(--ps-name-w, 250px);
-  min-width: var(--ps-name-w, 250px);
-  max-width: var(--ps-name-w, 250px);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Teams page: ensure conf cards and rows use the design radius. */
-.teamsPage .confCard {
-  border-radius: var(--radius);
-}
-.teamsPage .confCard .confTeams,
-.teamsPage .confCard .confTeamRow {
-  border-radius: var(--radius);
-}
-
-.playerStatsTable th.playerStatsNameCol,
-.playerStatsTable td.playerStatsNameCol {
-  padding-left: 18px;
-}
-
-.playerInlineTeamAbbr {
-  margin-left: 6px;
-  font-weight: 400;
-  font-size: 0.8em;
-  color: var(--muted);
-}
-
-.rosterNameCell {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.rosterNameCell .teamLogo {
-  width: 18px;
-  height: 18px;
-}
-
 .playerStatsCategoryRow {
   display: flex;
   align-items: center;
@@ -252,6 +210,27 @@
   max-width: 100%;
 }
 
+@media (max-width: 1024px) {
+  .filterMenuBtn {
+    display: inline-flex;
+  }
+
+  .playerStatsSubTabsRow {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 1440px) {
+  .filterMenuPopover {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+  }
+}
+
 .playerStatsTable .returnsGroupRowCompact {
   display: none;
 }
@@ -302,33 +281,4 @@
   background-size: 5px 5px, 5px 5px;
   background-repeat: no-repeat;
   padding-right: 24px;
-}
-
-.breadcrumbRow {
-  display: flex;
-  align-items: center;
-}
-
-.breadcrumbBack {
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  padding: 4px 6px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
-}
-
-.breadcrumbBack:hover {
-  border-color: rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text);
-}
-
-.breadcrumbBackIcon {
-  width: 16px;
-  height: 16px;
 }
