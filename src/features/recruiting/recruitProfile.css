@@ -37,7 +37,7 @@
   min-width: 0;
   height: 10px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--app-control-radius);
   background: var(--border);
 }
 

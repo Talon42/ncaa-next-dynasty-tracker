@@ -47,7 +47,6 @@
   border: 1px solid var(--border);
   border-radius: 0;
   background: var(--panel);
-  box-shadow: var(--shadow);
   position: sticky;
   top: 0;
   z-index: 1200;
@@ -101,7 +100,7 @@
 .headerHamburger {
   width: var(--header-control-h);
   height: var(--header-control-h);
-  border-radius: 10px;
+  border-radius: var(--app-control-radius);
   border: 1px solid var(--border);
   background: var(--panel-elevated);
   display: inline-flex;
@@ -199,7 +198,7 @@ body.mobile-drawer-open {
 .headerTrigger {
   background: var(--panel-elevated);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--app-control-radius);
   height: var(--header-control-h);
   padding: 0 10px;
   cursor: pointer;
@@ -265,7 +264,7 @@ body.mobile-drawer-open {
 .headerNavBtn {
   background: var(--panel-elevated);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--app-control-radius);
   padding: 6px 10px;
   cursor: pointer;
   font-size: var(--app-header-menu-font-size);
@@ -281,7 +280,7 @@ body.mobile-drawer-open {
   background: var(--red);
   border-color: rgba(211, 0, 0, 0.9);
   color: var(--text);
-  border-radius: 10px;
+  border-radius: var(--app-control-radius);
   width: var(--header-control-h);
   height: var(--header-control-h);
   display: inline-flex;
@@ -310,9 +309,9 @@ body.mobile-drawer-open {
   position: sticky;
   top: 16px;
   background: var(--panel);
-  border: 1px solid var(--border);
+  border: none;
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: none;
   padding: 14px;
 }
 
@@ -373,7 +372,7 @@ body.mobile-drawer-open {
 .toggleBtn {
   background: var(--panel-elevated);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--app-control-radius);
   padding: 6px 10px;
   cursor: pointer;
   color: var(--text-secondary);
@@ -491,7 +490,11 @@ body.mobile-drawer-open {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: none;
   padding: 14px;
   min-width: 0;
+}
+
+.main > .card:not(.modalCard) {
+  border: none;
 }

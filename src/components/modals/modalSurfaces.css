@@ -2,3 +2,7 @@
 .profilePageModal {
   background-color: var(--panel-elevated);
 }
+
+.modalCard {
+  box-shadow: var(--shadow);
+}

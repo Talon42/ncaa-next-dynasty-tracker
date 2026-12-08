@@ -105,7 +105,7 @@ export default function CoachTendencies({ coachStats, tendencyScale }) {
               style={{
                 position: "relative",
                 height: 16,
-                borderRadius: 999,
+                borderRadius: 0,
                 overflow: "hidden",
                 background: "linear-gradient(90deg, #7b4a1d 0%, #2c6bed 100%)",
                 outline: "1px solid var(--border)",
@@ -188,7 +188,7 @@ export default function CoachTendencies({ coachStats, tendencyScale }) {
                     style={{
                       position: "relative",
                       height: 16,
-                      borderRadius: 999,
+                      borderRadius: 0,
                       overflow: "hidden",
                       background: "linear-gradient(90deg, #7b4a1d 0%, #2c6bed 100%)",
                       outline: "1px solid var(--border)",

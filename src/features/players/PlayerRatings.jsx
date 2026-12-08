@@ -119,7 +119,7 @@ function RatingBar({ value, meanValue, accentHex }) {
       style={{
         position: "relative",
         height: 10,
-        borderRadius: 999,
+        borderRadius: 0,
         background: "var(--panel-elevated)",
         border: "1px solid var(--border)",
         overflow: "hidden",
@@ -143,7 +143,7 @@ function RatingBar({ value, meanValue, accentHex }) {
             border: "1px solid rgba(0,0,0,0.35)",
             boxShadow: "0 1px 2px rgba(0,0,0,0.55)",
             transform: "translate(-50%, -50%) rotate(45deg)",
-            borderRadius: 2,
+            borderRadius: 0,
             zIndex: 3,
             cursor: "default",
           }}
@@ -216,7 +216,7 @@ export default function PlayerRatings({
                 height: 30,
                 padding: "0 10px",
                 fontSize: 12,
-                borderRadius: 999,
+                borderRadius: "var(--app-control-radius)",
                 background: "var(--panel-elevated)",
                 border: "1px solid var(--border)",
                 color: "var(--text)",
@@ -233,7 +233,7 @@ export default function PlayerRatings({
               type="button"
               className={`toggleBtn${showRatingProg ? " primary" : ""}`}
               onClick={() => setShowRatingProg((v) => !v)}
-              style={{ height: 30, padding: "0 12px", fontSize: 12, borderRadius: 999 }}
+              style={{ height: 30, padding: "0 12px", fontSize: 12, borderRadius: "var(--app-control-radius)" }}
               title="Show year-over-year progression"
             >
               Prog

@@ -67,7 +67,6 @@ button.primary {
 }
 
 button.primary:hover {
-  box-shadow: 0 10px 26px rgba(211, 0, 0, 0.20);
   border-color: rgba(255, 60, 60, 0.9);
 }
 
@@ -78,7 +77,6 @@ button.danger {
 
 button.danger:hover {
   background: rgba(211, 0, 0, 0.20);
-  box-shadow: 0 10px 26px rgba(211, 0, 0, 0.12);
 }
 
 button:disabled {
@@ -141,7 +139,7 @@ button:disabled {
   height: 1px;
   background: var(--border);
   opacity: 0.9;
-  border-radius: 999px;
+  border-radius: var(--app-control-radius);
 }
 
 .backupFilePicker {

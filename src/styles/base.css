@@ -20,8 +20,8 @@
   --border: #3F3F3F;
   --muted: #9F9F9F;
 
-  --radius: 14px;
-  --app-control-radius: 12px;
+  --radius: 0px;
+  --app-control-radius: 0px;
   --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
 
   --font: "Inter", sans-serif;
