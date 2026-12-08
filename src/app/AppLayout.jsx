@@ -2,11 +2,116 @@ import { useEffect, useState } from "react";
 import GlobalSearch from "./GlobalSearch";
 import NavigationLinks from "./NavigationLinks";
 
-function MobileHeader({ dynasty, pathname, navigate, drawerOpen, setDrawerOpen }) {
-  const {
-    activeDynasty, otherDynasties, activeId, dynasties, openDynastyActions,
-    setShowNewDynasty, source, maintenance,
-  } = dynasty;
+function DynastyManagement({ dynasty, dynastyOpen, setDynastyOpen, id, onClose = () => {}, showRefresh = true }) {
+  const { activeDynasty, otherDynasties, activeId, dynasties, openDynastyActions, setShowNewDynasty, source, maintenance } = dynasty;
+  const { activeSource, dynastyRefresh, refreshDynasty } = source;
+  const contentId = `${id}-content`;
+
+  return (
+    <section className="sideSection dynastyManagement" aria-labelledby={`${id}-title`}>
+      <div className="sideTitleRow">
+        <button
+          id={`${id}-title`}
+          className="manageDynastiesToggle"
+          type="button"
+          aria-expanded={dynastyOpen}
+          aria-controls={contentId}
+          onClick={() => setDynastyOpen((open) => !open)}
+        >
+          Manage Dynasties
+        </button>
+        <span className="manageDynastiesChevron" aria-hidden="true">{dynastyOpen ? "−" : "+"}</span>
+      </div>
+
+      <div id={contentId} hidden={!dynastyOpen}>
+        <div className="sideTitle dynastyCurrentLabel">Active Dynasty</div>
+        <div className="sideNav dynastyList">
+          {activeDynasty ? (
+            <a
+              href="#"
+              className="active dynastyActiveItem"
+              onClick={(event) => {
+                event.preventDefault();
+                openDynastyActions(activeDynasty);
+                onClose();
+              }}
+              title="Dynasty Options"
+            >
+              <span>{activeDynasty.name}</span>
+              <span className="badge active">Active</span>
+            </a>
+          ) : (
+            <div className="kicker dynastyEmptyState">
+              {dynasties == null || activeId === undefined ? "Loading..." : "No dynasty loaded"}
+            </div>
+          )}
+          {otherDynasties.map((item) => (
+            <a
+              key={item.id}
+              href="#"
+              onClick={(event) => {
+                event.preventDefault();
+                openDynastyActions(item);
+                onClose();
+              }}
+              title={`Open ${item.name} dynasty options`}
+            >
+              <span>{item.name}</span>
+            </a>
+          ))}
+        </div>
+
+        <div className="sidebarActionStack">
+          {showRefresh && activeDynasty ? (
+            <button
+              className="primary"
+              onClick={() => {
+                refreshDynasty();
+                onClose();
+              }}
+              disabled={!activeSource || Boolean(dynastyRefresh)}
+            >
+              Refresh Dynasty
+            </button>
+          ) : null}
+          <button
+            className="sidebarBtn"
+            onClick={() => {
+              setShowNewDynasty(true);
+              onClose();
+            }}
+          >
+            + New Dynasty
+          </button>
+          <button
+            className="sidebarBtn"
+            onClick={() => {
+              maintenance.openBackup();
+              onClose();
+            }}
+          >
+            Import / Export
+          </button>
+          <button
+            className="sidebarBtn"
+            onClick={() => {
+              maintenance.setShowOptimizeModal(true);
+              onClose();
+            }}
+          >
+            Optimize Database
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function MobileHeader({
+  dynasty, pathname, navigate, search, backgroundLocation, pageLocation,
+  drawerOpen, setDrawerOpen, dynastyOpen, setDynastyOpen,
+}) {
+  const { activeDynasty, source } = dynasty;
   const { activeSource, dynastyRefresh, refreshDynasty } = source;
 
   return (
@@ -41,81 +146,19 @@ function MobileHeader({ dynasty, pathname, navigate, drawerOpen, setDrawerOpen }
           onClick={() => setDrawerOpen(false)}
           role="presentation"
         >
-          <aside className="mobileDrawer" onClick={(e) => e.stopPropagation()}>
+          <aside className="mobileDrawer" onClick={(event) => event.stopPropagation()}>
             <div className="mobileDrawerHeader">
               <div className="mobileDrawerTitle">Navigation</div>
-              <button className="headerHamburger isClose" onClick={() => setDrawerOpen(false)}>
+              <button className="headerHamburger isClose" onClick={() => setDrawerOpen(false)} aria-label="Close navigation">
                 <span />
                 <span />
               </button>
             </div>
-            <div className="sideSection" style={{ borderTop: "none", paddingTop: 0, marginTop: 0 }}>
-              <div className="sideTitle" style={{ marginBottom: 8 }}>
-                Pages
-              </div>
-              <NavigationLinks pathname={pathname} navigate={navigate} />
-            </div>
-            <div className="sideSection">
-              <div className="sideTitleRow">
-                <div className="sideTitle">Dynasties</div>
-              </div>
-              <div className="sideNav">
-                {activeDynasty ? (
-                  <a
-                    href="#"
-                    className="active"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      openDynastyActions(activeDynasty);
-                      setDrawerOpen(false);
-                    }}
-                    title="Dynasty Options"
-                  >
-                    <span>{activeDynasty.name}</span>
-                    <span className="badge active">Active</span>
-                  </a>
-                ) : (
-                  <span className="kicker">
-                    {dynasties == null || activeId === undefined ? "Loading..." : "No dynasty loaded"}
-                  </span>
-                )}
-                {otherDynasties.map((d) => (
-                  <a
-                    key={d.id}
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      openDynastyActions(d);
-                      setDrawerOpen(false);
-                    }}
-                  >
-                    <span>{d.name}</span>
-                  </a>
-                ))}
-              </div>
-              <div className="sidebarActionStack">
-                <button
-                  className="sidebarBtn"
-                  onClick={() => {
-                    setShowNewDynasty(true);
-                    setDrawerOpen(false);
-                  }}
-                  style={{ width: "100%" }}
-                >
-                  + New Dynasty
-                </button>
-                <button
-                  className="sidebarBtn"
-                  onClick={() => {
-                    maintenance.openBackup();
-                    setDrawerOpen(false);
-                  }}
-                  style={{ width: "100%" }}
-                >
-                  Import / Export
-                </button>
-              </div>
-            </div>
+            <NavigationLinks pathname={pathname} navigate={navigate} />
+            <GlobalSearch search={search} navigate={navigate}
+              backgroundLocation={backgroundLocation} pageLocation={pageLocation} />
+            <DynastyManagement dynasty={dynasty} dynastyOpen={dynastyOpen} setDynastyOpen={setDynastyOpen}
+              id="compact-dynasty-management" onClose={() => setDrawerOpen(false)} showRefresh={false} />
           </aside>
         </div>
       ) : null}
@@ -124,108 +167,15 @@ function MobileHeader({ dynasty, pathname, navigate, drawerOpen, setDrawerOpen }
 }
 
 function Sidebar({ dynasty, pathname, navigate, search, dynastyOpen, setDynastyOpen }) {
-  const { activeDynasty, otherDynasties, openDynastyActions, setShowNewDynasty, source, maintenance } = dynasty;
-  const { activeSource, dynastyRefresh, refreshDynasty } = source;
-
   return (
     <aside className="sidebar">
-      <div className="brandRow" style={{ marginBottom: 10 }}>
+      <div className="brandRow">
         <h1>NCAA Next Dynasty Tracker</h1>
       </div>
-
-      {/* Navigation */}
-      <div className="sideSection" style={{ borderTop: "none", paddingTop: 0, marginTop: 0 }}>
-        <div className="sideTitle" style={{ marginBottom: 8 }}>
-          Navigation
-        </div>
-
-        <NavigationLinks pathname={pathname} navigate={navigate} />
-      </div>
-
+      <NavigationLinks pathname={pathname} navigate={navigate} />
       {search}
-
-      {/* Dynasties */}
-      <div className="sideSection">
-        <div className="sideTitleRow">
-          <div className="sideTitle">Dynasties</div>
-          <button className="toggleBtn" onClick={() => setDynastyOpen((v) => !v)}>
-            {dynastyOpen ? "Collapse" : "Expand"}
-          </button>
-        </div>
-
-        {dynastyOpen ? (
-          <>
-            <div className="sideNav">
-              {activeDynasty ? (
-                <>
-                  <a
-                    href="#"
-                    className="active"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      openDynastyActions(activeDynasty);
-                    }}
-                    title="Dynasty Options"
-                  >
-                    <span>{activeDynasty.name}</span>
-                    <span className="badge active">Active</span>
-                  </a>
-                </>
-              ) : null}
-
-              {otherDynasties.map((d) => (
-                <a
-                  key={d.id}
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    openDynastyActions(d);
-                  }}
-                >
-                  <span>{d.name}</span>
-                </a>
-              ))}
-            </div>
-
-            <div className="sidebarActionStack">
-              {activeDynasty ? (
-                <button
-                  className="primary"
-                  onClick={refreshDynasty}
-                  style={{ width: "100%" }}
-                  disabled={!activeSource || Boolean(dynastyRefresh)}
-                >
-                  Refresh Dynasty
-                </button>
-              ) : null}
-
-              <button
-                className="sidebarBtn"
-                onClick={() => setShowNewDynasty(true)}
-                style={{ width: "100%" }}
-              >
-                + New Dynasty
-              </button>
-
-              <button
-                className="sidebarBtn"
-                onClick={maintenance.openBackup}
-                style={{ width: "100%" }}
-              >
-                Import / Export
-              </button>
-
-              <button
-                className="sidebarBtn"
-                onClick={() => maintenance.setShowOptimizeModal(true)}
-                style={{ width: "100%" }}
-              >
-                Optimize Database
-              </button>
-            </div>
-          </>
-        ) : null}
-      </div>
+      <DynastyManagement dynasty={dynasty} dynastyOpen={dynastyOpen} setDynastyOpen={setDynastyOpen}
+        id="desktop-dynasty-management" />
     </aside>
   );
 }
@@ -254,15 +204,17 @@ export default function AppLayout({
     };
   }, [mobileDrawerOpen]);
 
-  function navigateFromMenu(href) {
-    navigate(href);
+  function navigateFromMenu(href, options) {
+    navigate(href, options);
     setMobileDrawerOpen(false);
   }
 
   return (
     <div className="shell">
       <MobileHeader dynasty={dynasty} pathname={pageLocation.pathname} navigate={navigateFromMenu}
-        drawerOpen={mobileDrawerOpen} setDrawerOpen={setMobileDrawerOpen} />
+        search={search} backgroundLocation={backgroundLocation} pageLocation={pageLocation}
+        drawerOpen={mobileDrawerOpen} setDrawerOpen={setMobileDrawerOpen}
+        dynastyOpen={dynastyOpen} setDynastyOpen={setDynastyOpen} />
       {!dynasty.clearingStorage && (
         <div className="container">
           <div className="shellGrid">

@@ -1,40 +1,88 @@
-const pages = [
-  { key: "player-awards", label: "Player Awards", title: "Player Awards", path: "/player-awards" },
-  { key: "coaches-poll", label: "Coaches Poll Rankings", title: "Coaches Poll Rankings", path: "/coaches-poll" },
-  { key: "coaches", label: "Coaches", title: "Coaches", path: "/coaches" },
+const navigationGroups = [
   {
-    key: "standings",
-    label: "Conference Standings",
-    title: "Conference Standings",
-    path: "/standings",
-    getHref: () => `/standings?conf=All&ts=${Date.now()}`,
+    label: "Schedule",
+    items: [
+      { key: "schedule", label: "Schedule / Results", path: "/", icon: "calendar" },
+      {
+        key: "standings",
+        label: "Conference Standings",
+        path: "/standings",
+        icon: "chart",
+        getHref: () => `/standings?conf=All&ts=${Date.now()}`,
+      },
+      { key: "coaches-poll", label: "Coaches Poll Rankings", path: "/coaches-poll", icon: "ranking" },
+      { key: "postseason", label: "Postseason", path: "/postseason", icon: "trophy" },
+    ],
   },
-  { key: "postseason", label: "Postseason", title: "Postseason", path: "/postseason" },
-  { key: "schedule", label: "Schedule / Results", title: "Schedule / Results", path: "/" },
-  { key: "team-stats", label: "Team Stats", title: "Team Stats", path: "/team-stats" },
-  { key: "player-stats", label: "Player Stats", title: "Player Stats", path: "/player-stats" },
-  { key: "team-rosters", label: "Team Rosters", title: "Team Rosters", path: "/team-rosters" },
-  { key: "recruiting", label: "Recruiting", title: "Recruiting", path: "/recruiting" },
-  { key: "teams", label: "Teams", title: "Teams", path: "/teams" },
-].sort((a, b) => a.label.localeCompare(b.label));
+  {
+    label: "Statistics",
+    items: [
+      { key: "player-stats", label: "Player Stats", path: "/player-stats", icon: "playerChart" },
+      { key: "team-stats", label: "Team Stats", path: "/team-stats", icon: "teamChart" },
+      { key: "player-awards", label: "Player Awards", path: "/player-awards", icon: "award" },
+    ],
+  },
+  {
+    label: "Personnel",
+    items: [
+      { key: "teams", label: "Teams", path: "/teams", icon: "shield" },
+      { key: "team-rosters", label: "Team Rosters", path: "/team-rosters", icon: "users" },
+      { key: "coaches", label: "Coaches", path: "/coaches", icon: "user" },
+      { key: "recruiting", label: "Recruiting", path: "/recruiting", icon: "target" },
+    ],
+  },
+];
+
+const iconShapes = {
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></>,
+  chart: <><path d="M4 19V5M4 19h17" /><path d="m7 15 4-4 3 2 6-7" /></>,
+  ranking: <><path d="M8 6h13M8 12h13M8 18h13" /><path d="M3 6h.01M3 12h.01M3 18h.01" /></>,
+  trophy: <><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" /><path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4" /></>,
+  playerChart: <><path d="M3 3v18h18" /><path d="m7 14 4-4 4 3 6-7" /><circle cx="7" cy="7" r="2" /></>,
+  teamChart: <><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="5" rx="1" /><rect x="13" y="10" width="8" height="11" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /></>,
+  award: <><circle cx="12" cy="8" r="5" /><path d="m8.5 12-1 9 4.5-2 4.5 2-1-9M7 5H4v2a4 4 0 0 0 3 4M17 5h3v2a4 4 0 0 1-3 4" /></>,
+  shield: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" /><path d="m9 12 2 2 4-4" /></>,
+  users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
+  user: <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>,
+  target: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
+};
+
+function NavIcon({ name }) {
+  return (
+    <svg className="sideNavIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {iconShapes[name]}
+    </svg>
+  );
+}
 
 export default function NavigationLinks({ pathname, navigate }) {
   return (
-    <div className="sideNav">
-      {pages.map((item) => (
-        <a
-          key={item.key}
-          href="#"
-          className={pathname === item.path ? "active" : ""}
-          onClick={(event) => {
-            event.preventDefault();
-            navigate(item.getHref ? item.getHref() : item.path);
-          }}
-          title={item.title}
-        >
-          <span>{item.label}</span>
-        </a>
+    <nav className="sideNav" aria-label="Primary navigation">
+      {navigationGroups.map((group) => (
+        <section className="sideNavGroup" key={group.label} aria-label={group.label}>
+          <div className="sideNavGroupTitle">{group.label}</div>
+          {group.items.map((item) => {
+            const active = pathname === item.path;
+            return (
+              <a
+                key={item.key}
+                href={item.getHref ? item.getHref() : item.path}
+                className={active ? "active" : ""}
+                aria-current={active ? "page" : undefined}
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigate(item.getHref ? item.getHref() : item.path);
+                }}
+                title={item.label}
+              >
+                <NavIcon name={item.icon} />
+                <span>{item.label}</span>
+              </a>
+            );
+          })}
+        </section>
       ))}
-    </div>
+    </nav>
   );
 }
