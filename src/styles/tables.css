@@ -310,6 +310,7 @@ table tr:first-child th {
   text-align: center;
 }
 
+.table tbody tr { background: var(--panel); }
 .table tbody tr:nth-child(even) { background: var(--panel-alternate); }
 .table tbody tr:hover { background: var(--surface-hover); }
 

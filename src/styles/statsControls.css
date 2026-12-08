@@ -116,7 +116,7 @@
 
 .playerStatsSubTabBtn.active {
   color: var(--text);
-  background: #363636;
+  background: var(--panel-alternate);
   font-weight: 600;
   box-shadow: none;
 }
@@ -289,7 +289,7 @@
   color: var(--text-secondary);
   background-color: transparent;
   border: 0;
-  border-bottom: 1px solid #555555;
+  border-bottom: 1px solid var(--border);
   border-radius: 0;
 }
 
