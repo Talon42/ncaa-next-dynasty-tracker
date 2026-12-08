@@ -33,6 +33,7 @@ Maintain existing source ownership:
 - When tracking additional save fields or tables, update the importer, decoder layout, persistence model, and relevant consumers as applicable. Regenerate decoder layouts through the existing tooling.
 - Establish source-backed evidence before changing data interpretation. Do not guess at ambiguous game database behavior.
 - Never use live user data for destructive testing.
+- Treat committed dynasty save fixtures as immutable reference data. Never modify, overwrite, or regenerate fixture hashes to accommodate failing tests.
 
 ## Verification and Workflow
 
