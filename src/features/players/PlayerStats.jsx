@@ -768,6 +768,7 @@ export default function PlayerStats() {
       </select>
 
       <input
+        className="filterSearchInput"
         value={playerFilter}
         onChange={(e) => setPlayerFilter(e.target.value)}
         placeholder="Search player"
