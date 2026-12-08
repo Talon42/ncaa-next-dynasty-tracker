@@ -1,49 +1,44 @@
-# AI Rules for This Repository
-This is the active application under development.
+# AGENTS.md
 
-## Rules
-- You may modify files in this repo.
-- Show a plan and a brief diff summary before applying large changes (avoid long inline code/diff snippets unless requested).
+## Project
 
-## General
-- Avoid unnecessary or risky refactors
-- Preserve existing behavior unless a change is explicitly intended
-- Full-file rewrites are allowed when they simplify or improve consistency
-- If behavior changes, explain what changed and why
+NCAA Next Dynasty Tracker is a React/Vite application using Dexie/IndexedDB, supporting web and Electron deployments. It imports NCAA Next dynasty saves and maintains historical teams, players, coaches, statistics, recruiting, and results.
 
-## Code Changes
-- Briefly explain or summarize code changes with reasoning before asking to apply changes.
-- Prefer brief verbal summaries over long proposed diff/code snippets in chat (provide full diffs only if asked).
-- Standardize existing patterns instead of introducing parallel ones
-- For tasks, briefly outline the planned approach before making code changes
+## Development
 
-## Shared helpers
-- Prefer centralized helpers when the same logic appears in 2+ places (parsing URL params, persistence, formatting, validation, etc.).
-- Before adding new per-page logic, search for an existing helper in `src/` and reuse it if it fits.
-- If you create a helper, keep it:
-  - Small and focused (single responsibility)
-  - Pure where possible (separate read/write side effects from selection logic)
-  - Named and placed consistently (e.g., `src/utils/seasonFilter.js` for season filter behavior)
-- When updating behavior, refactor existing callers to use the helper (don’t leave mixed patterns).
-- Avoid helpers that hide important side effects; document any storage/URL mutations in the helper’s header comment.
+- Make focused, maintainable changes that satisfy the request without unnecessary refactoring or complexity.
+- Preserve existing functionality, UI, and styling unless changes are intentional.
+- Reuse existing components, helpers, and established patterns. Centralize genuinely shared logic without premature abstraction.
+- Keep functions focused, separate business logic from side effects, and document non-obvious behavior.
+- Plan complex changes briefly; proceed directly with straightforward tasks. Avoid unnecessary confirmation, research, and repeated work.
 
-## Source ownership
-- Keep route composition, the shell, and global navigation in `src/app/`. Keep dynasty lifecycle, folder refresh, and backup dialogs in `src/dynasty/`.
-- Keep each page and its query and presentation modules in `src/features/<feature>/`. Use `src/components/` for shared UI and `src/domain/` for football rules shared with the importer or schema. Preserve the explicit recruiting-to-player profile composition.
-- Keep the Dexie singleton, migrations, backups, and snapshot rebuilds in `src/database/`. Keep decoding and archive import in `src/import/`. The database schema can import pure domain rules. Domain rules must stay independent of React and storage.
-- Keep shared lookups in `src/services/` and navigation or preference utilities in `src/utils/`. Load CSS through `src/styles/index.css` and preserve its cascade order.
+## Architecture
 
-## UI & Styling
-- Preserve existing UI, layout, and CSS unless explicitly asked
-- Do not introduce visual changes as side effects of refactors
+Maintain existing source ownership:
 
-## Workflow & Git
-- When adding a tracked field/table, update both CSV import (`src/import/csvImport.js`) and dynasty import (layout generation + regenerate `src/import/decoder/layouts/ncaa_next_required_layout.json`).
-- After completing a task, ALWAYS provide Git instructions in chat:
-  - Exact `git add`, and `git commit` commands
-  - A clear, descriptive commit message
+- `src/app/` — application shell, routes, and navigation.
+- `src/dynasty/` — dynasty lifecycle, refresh, and backup workflows.
+- `src/features/` — feature-specific pages, queries, calculations, and presentation.
+- `src/components/` — shared UI components.
+- `src/domain/` — shared football rules, independent of React and storage.
+- `src/database/` — Dexie schema, migrations, persistence, and snapshots.
+- `src/import/` — save decoding, CSV conversion, and archive import.
+- `src/services/` and `src/utils/` — shared services and utilities.
+- `src/styles/` — styles loaded through `index.css`, preserving cascade order.
 
-## Verification
-- Clearly state how to verify the change is correct (what pages/actions to check)
-- List all files changed and the reason for each
-- Follow [TESTING.md](./TESTING.md) for authoritative test requirements, execution modes, performance budgets, coverage maintenance, and verification reporting. Never use live user data for destructive tests.
+## Data Integrity
+
+- Preserve historical records, dynasty isolation, season boundaries, and permanent player identities. Never assume PGIDs uniquely identify players across seasons.
+- Maintain compatibility with existing databases and backups. Use non-destructive migrations when required.
+- When tracking additional save fields or tables, update the importer, decoder layout, persistence model, and relevant consumers as applicable. Regenerate decoder layouts through the existing tooling.
+- Establish source-backed evidence before changing data interpretation. Do not guess at ambiguous game database behavior.
+- Never use live user data for destructive testing.
+
+## Verification and Workflow
+
+- Verification is mandatory for code changes without requiring a user request. Follow [TESTING.md](./TESTING.md) for test selection, execution, performance, and reporting requirements.
+- Extend relevant regression coverage for new behavior and bug fixes. Never weaken tests merely to obtain passing results.
+- Prefer targeted verification during development and full regression at appropriate milestones. Do not substitute manual instructions for available automated checks.
+- Preserve unrelated work and the current branch. Commit, push, merge, or create branches only when authorized.
+- After every completed file-changing task, provide exact, copy/paste-ready git add and git commit commands together in a fenced Markdown code block. Stage only task-related files and use a concise, descriptive commit message. If already committed, report the commit instead.
+- Conclude with a concise summary of changes, actual verification results, and unresolved limitations. Do not claim unperformed checks passed.
