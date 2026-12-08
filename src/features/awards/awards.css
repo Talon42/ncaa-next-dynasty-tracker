@@ -11,7 +11,7 @@
   gap: 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--panel);
   padding: 14px;
   box-shadow: var(--shadow);
 }
@@ -134,7 +134,7 @@
   width: 170px;
   height: 170px;
   border-radius: 16px;
-  border: 1px dashed rgba(255, 255, 255, 0.18);
+  border: 1px dashed var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -200,7 +200,7 @@
   padding: 6px 10px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--panel-elevated);
 }
 
 .awardStatLabel {

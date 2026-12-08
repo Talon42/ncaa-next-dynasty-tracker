@@ -14,7 +14,7 @@
   overflow: visible;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: rgba(20, 20, 20, 0.95);
+  background: var(--panel-elevated);
   box-shadow: var(--shadow);
   color: inherit;
 }

@@ -42,7 +42,7 @@
 .table .scheduleWeekHeader th {
   padding: 8px 12px;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--panel-elevated);
   border-bottom: 1px solid var(--border);
   font-size: 12px;
   letter-spacing: 0.35px;
@@ -168,7 +168,7 @@
 
 .postseasonBowlRow td {
   padding: 6px 12px;
-  border-bottom: 1px solid rgba(42, 42, 42, 0.6);
+  border-bottom: 1px solid var(--border);
   font-size: inherit;
   letter-spacing: inherit;
   color: inherit;
@@ -236,8 +236,8 @@
   flex: 1 1 230px;
   padding: 10px;
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.015);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--panel);
+  border: 1px solid var(--border);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -276,7 +276,7 @@
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--panel-elevated);
   margin-bottom: 0;
   transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
   position: relative;
@@ -286,8 +286,8 @@
 }
 
 .bracketCard:hover {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--border);
+  background: var(--surface-hover);
 }
 
 .bracketCardFinal {
@@ -330,8 +330,8 @@
 }
 
 .bracketMatch.isWinner {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--panel-elevated);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 4px 6px;
 }
@@ -342,8 +342,8 @@
 
 .bracketMatchEmpty {
   height: 34px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px dashed rgba(255, 255, 255, 0.08);
+  background: var(--panel);
+  border: 1px dashed var(--border);
 }
 
 .bracketTeamLink {
@@ -445,7 +445,7 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  color: white;
+  color: var(--text);
   background: rgba(211, 0, 0, 0.85);
   border: 1px solid rgba(211, 0, 0, 0.55);
   flex: 0 0 auto;
@@ -460,7 +460,7 @@
     top: 50%;
     width: 14px;
     height: 1px;
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--border);
   }
 }
 
@@ -513,7 +513,7 @@
 .matchupCard {
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--panel);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;

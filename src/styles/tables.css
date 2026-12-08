@@ -126,7 +126,7 @@ table tr:first-child th {
   font-weight: var(--app-table-header-font-weight);
   letter-spacing: 0.35px;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--panel-elevated);
   border-bottom: 1px solid var(--border);
   padding: 8px 12px;
   white-space: nowrap;
@@ -201,7 +201,7 @@ table tr:first-child th {
   padding: 8px 12px;
   font-size: var(--app-table-cell-font-size);
   font-weight: var(--app-table-cell-font-weight);
-  border-bottom: 1px solid rgba(42,42,42,0.85);
+  border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 
@@ -310,8 +310,8 @@ table tr:first-child th {
   text-align: center;
 }
 
-.table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.015); }
-.table tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
+.table tbody tr:nth-child(even) { background: var(--panel-alternate); }
+.table tbody tr:hover { background: var(--surface-hover); }
 
 .playerSeasonNoteCell {
   padding: 10px 12px;
@@ -335,13 +335,13 @@ table tr:first-child th {
   content: "";
   flex: 1 1 0;
   height: 1px;
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--border);
 }
 
 .table tbody tr.playerTotalsDivider td {
   padding: 0;
   height: 2px;
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--border);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2) inset;
 }
 

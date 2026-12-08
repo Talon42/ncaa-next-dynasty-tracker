@@ -48,7 +48,7 @@ export default function CoachHonors({ trophyWins }) {
                       position: "relative",
                       background: isNationalChampionship
                         ? "linear-gradient(135deg, rgba(216,180,90,0.24), rgba(255,255,255,0.06))"
-                        : "rgba(255,255,255,0.06)",
+                        : "var(--panel-elevated)",
                       border: isNationalChampionship ? `1px solid ${champBorder}` : "1px solid var(--border)",
                       boxShadow: isNationalChampionship
                         ? "0 0 0 1px rgba(216,180,90,0.55), 0 2px 10px rgba(216,180,90,0.25), 0 2px 8px rgba(0,0,0,0.25)"
@@ -186,9 +186,9 @@ export default function CoachHonors({ trophyWins }) {
                         borderRadius: 999,
                         fontSize: 12,
                         fontWeight: "var(--app-font-weight)",
-                        background: "rgba(0,0,0,0.75)",
+                        background: "var(--panel-elevated)",
                         color: "white",
-                        border: "1px solid rgba(255,255,255,0.2)",
+                        border: "1px solid var(--border)",
                       }}
                       aria-hidden="true"
                     >

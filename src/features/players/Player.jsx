@@ -776,7 +776,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
         style={{ width: 58, height: 58, objectFit: "contain", display: "block" }} />
       <div style={{
         position: "absolute", top: -4, right: -4, minWidth: 28, height: 24, padding: "0 7px",
-        borderRadius: 999, border: "1px solid var(--border)", background: "rgba(17,17,17,0.94)",
+        borderRadius: 999, border: "1px solid var(--border)", background: "var(--panel-elevated)",
         boxShadow: "0 2px 8px rgba(0,0,0,0.35)", display: "flex", alignItems: "center",
         justifyContent: "center", fontSize: 13, fontWeight: 900, lineHeight: 1,
         fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",

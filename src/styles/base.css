@@ -10,15 +10,14 @@
 :root {
   /* Design system */
   --red: #d30000;
-  --text: #f1f1f1;
-  --bg: #0f0f10;
-  --panel: #141414;
-  --muted: #a9a9a9;
-  --border: #2a2a2a;
-
-  --app-noise-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23grain)' opacity='.07'/%3E%3C/svg%3E");
-  --app-background-gradient: radial-gradient(ellipse at 50% 0%, #232325 0%, #141415 58%, #0e0e10 100%);
-  --app-modal-gradient: linear-gradient(145deg, #19191a 0%, #141414 58%, #121213 100%);
+  --text: #F1F1F1;
+  --bg: #181818;
+  --panel: #202020;
+  --panel-elevated: #292929;
+  --panel-alternate: color-mix(in srgb, var(--panel) 75%, var(--panel-elevated));
+  --surface-hover: #303030;
+  --muted: #B5B5B5;
+  --border: #363636;
 
   --radius: 14px;
   --app-control-radius: 12px;
@@ -83,11 +82,6 @@ body {
   font-size: var(--app-font-size);
   font-weight: var(--app-font-weight);
   background-color: var(--bg);
-  background-image: var(--app-noise-texture), var(--app-background-gradient);
-  background-size: 256px 256px, 100% 100%;
-  background-position: 0 0, center;
-  background-repeat: repeat, no-repeat;
-  background-attachment: fixed, fixed;
   color: var(--text);
   min-width: auto; /* Or 100% if you want it to always take full width */
 }

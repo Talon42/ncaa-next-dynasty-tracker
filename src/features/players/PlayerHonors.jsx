@@ -48,7 +48,7 @@ export default function PlayerHonors({ embeddedProfile, trophyBadges }) {
                         justifyContent: "center",
                         background: isHeisman
                           ? "linear-gradient(135deg, rgba(216,180,90,0.24), rgba(255,255,255,0.06))"
-                          : "rgba(255,255,255,0.06)",
+                          : "var(--panel-elevated)",
                         border: isHeisman ? `1px solid ${champBorder}` : "1px solid var(--border)",
                         boxShadow: isHeisman
                           ? "0 0 0 1px rgba(216,180,90,0.55), 0 2px 10px rgba(216,180,90,0.25), 0 2px 8px rgba(0,0,0,0.25)"
@@ -91,7 +91,7 @@ export default function PlayerHonors({ embeddedProfile, trophyBadges }) {
                           padding: "0 5px",
                           borderRadius: 999,
                           border: "1px solid var(--border)",
-                          background: "rgba(17,17,17,0.94)",
+                          background: "var(--panel-elevated)",
                           boxShadow: "0 2px 8px rgba(0,0,0,0.35)",
                           display: "flex",
                           alignItems: "center",

@@ -35,7 +35,7 @@ export default function Home() {
     opacity: 1,
     color: active ? "var(--text)" : "var(--muted)",
     borderColor: active ? "rgba(211, 0, 0, 0.55)" : "var(--border)",
-    background: active ? "rgba(211, 0, 0, 0.14)" : "rgba(255, 255, 255, 0.03)",
+    background: active ? "rgba(211, 0, 0, 0.14)" : "var(--panel-elevated)",
     boxShadow: active ? "0 0 0 2px rgba(211, 0, 0, 0.14) inset" : "none",
   });
 

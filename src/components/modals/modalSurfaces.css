@@ -1,8 +1,4 @@
 .modalCard,
 .profilePageModal {
-  background-color: var(--panel);
-  background-image: var(--app-modal-gradient);
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-color: var(--panel-elevated);
 }
