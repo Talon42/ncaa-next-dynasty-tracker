@@ -1,5 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { breakpoints } from "@carbon/layout";
 import { Button, Checkbox, Column, Content, DataTable, Grid, Header, HeaderContainer, HeaderGlobalAction, HeaderGlobalBar, HeaderMenuButton, HeaderName, Select, SelectItem, SideNav, SideNavItems, SideNavLink, Table, TableBody, TableCell, TableContainer, TableHead, TableHeader, TableRow, Tabs, TabList, Tab, Tag, TextInput, Theme, Tile, Tooltip } from "@carbon/react";
 import { Calendar, ChartLine, Home, Notification, Search, Settings, Trophy, User, UserMultiple } from "@carbon/icons-react";
 import { displayStat } from "../../shared/display-stat.js";
@@ -12,11 +13,19 @@ import "./carbon.scss";
 import "./carbon.css";
 
 const nav = [[Home,"Overview"],[Calendar,"Schedule"],[User,"Teams"],[ChartLine,"Player Stats"],[UserMultiple,"Team Stats"],[UserMultiple,"Recruiting"],[Trophy,"Awards"]];
+const desktopShellQuery = `(min-width: ${breakpoints.lg.width})`;
 
 function App() {
   const view = usePassingData();
+  const [isDesktopShell, setIsDesktopShell] = useState(() => window.matchMedia(desktopShellQuery).matches);
   const theme = new URLSearchParams(location.search).get("theme") === "dark" ? "g100" : "white";
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => {
+    const desktopShell = window.matchMedia(desktopShellQuery);
+    const updateDesktopShell = () => setIsDesktopShell(desktopShell.matches);
+    desktopShell.addEventListener("change", updateDesktopShell);
+    return () => desktopShell.removeEventListener("change", updateDesktopShell);
+  }, []);
   const headers = [
     { key:"rank", header:"RNK" },{ key:"jersey", header:"#" },{ key:"player", header:"PLAYER" },
     { key:"position", header:"POS" },{ key:"classYear", header:"YR" },{ key:"gp", header:"G" },
@@ -26,16 +35,16 @@ function App() {
   const rowsForCarbon = rows.map((row)=>({ id:row.id, rank:row.rank, jersey:row.jersey==null?"":`#${row.jersey}`, player:row.playerName, position:row.position, classYear:row.classYear, gp:row.gp, ...row.values, logo:row.logo, teamName:row.teamName, playerName:row.playerName, values:row.values }));
   const onHeaderClick = (event,key) => key && event.currentTarget && view.sortBy(key);
 
-  return <Theme theme={theme}><HeaderContainer render={({isSideNavExpanded,onClickSideNavExpand})=><div className="carbon-app">
+  return <Theme theme={theme}><HeaderContainer key={isDesktopShell ? "desktop-shell" : "responsive-shell"} isSideNavExpanded={isDesktopShell} render={({isSideNavExpanded,onClickSideNavExpand})=><div className="carbon-app">
     <Header aria-label="NCAA Next">
       <HeaderMenuButton aria-label={isSideNavExpanded ? "Close menu" : "Open menu"} isActive={isSideNavExpanded} isCollapsible onClick={onClickSideNavExpand}/>
       <HeaderName href="#" prefix="NCAA Next" onClick={(event)=>event.preventDefault()}>Dynasty Tracker</HeaderName>
       <HeaderGlobalBar><Tooltip label="Search preview only"><HeaderGlobalAction aria-label="Search" disabled><Search/></HeaderGlobalAction></Tooltip><Tooltip label="Notifications preview only"><HeaderGlobalAction aria-label="Notifications" disabled><Notification/></HeaderGlobalAction></Tooltip><HeaderGlobalAction aria-label="Profile preview only" disabled><User/></HeaderGlobalAction></HeaderGlobalBar>
-    <SideNav id="carbon-nav" aria-label="Primary navigation" expanded={isSideNavExpanded} isPersistent={false}>
+    </Header>
+    <SideNav id="carbon-nav" aria-label="Primary navigation" expanded={isSideNavExpanded} isPersistent>
       <SideNavItems>{nav.map(([Icon,label])=><SideNavLink key={label} href="#" isActive={label==="Player Stats"} aria-current={label==="Player Stats"?"page":undefined} aria-disabled={label!=="Player Stats"||undefined} tabIndex={label==="Player Stats"?undefined:-1} onClick={(event)=>event.preventDefault()} renderIcon={Icon}>{label}</SideNavLink>)}<div className="carbon-nav-section">Search</div><SideNavLink href="#" aria-disabled="true" tabIndex={-1} onClick={(event)=>event.preventDefault()} renderIcon={Search}>Find players</SideNavLink></SideNavItems>
       <div className="carbon-sidebar-user"><Tag type="gray" size="sm">AF</Tag><div><b>Air Force Falcons</b><small>2026 Dynasty</small></div></div>
     </SideNav>
-    </Header>
     <Content className="carbon-content">
       <Grid fullWidth className="carbon-page">
         <Column sm={4} md={8} lg={16}><div className="carbon-breadcrumb">Players <span>/</span> Passing · 2026 Season</div><div className="carbon-title-row"><div><h1>Player Passing Stats</h1><p>Passing leaders for the current dynasty</p></div><Button kind="tertiary" renderIcon={Settings} disabled title="Preview only">Actions</Button></div></Column>

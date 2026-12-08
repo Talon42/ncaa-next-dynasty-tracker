@@ -8,4 +8,8 @@ export const demos = [
   { id: "patternfly", label: "PatternFly", entry: "/previews/patternfly/index.html", themes: ["light", "dark"], source: "https://github.com/patternfly/patternfly-react v6.7.0 @ 371c441e48399d85b67eff220edb965f40807453 (MIT)" },
   { id: "carbon", label: "Carbon Design System", entry: "/previews/carbon/index.html", themes: ["light", "dark"], source: "https://github.com/carbon-design-system/carbon v1.122.1 @ a2cee90e7ac2c531ba390be017ba1dcbb110ae21 (Apache-2.0)" },
   { id: "tremor", label: "Tremor", entry: "/previews/tremor/index.html", themes: ["light", "dark"], source: "https://github.com/tremorlabs/template-dashboard-oss @ a20f619680e4582122c331bacf2efdef6daf460f (Apache-2.0)" },
+  { id: "minimal-ui", label: "Minimal UI", entry: "/previews/minimal/index.html", themes: ["light"], source: "https://github.com/minimal-ui-kit/material-kit-react @ 69e780a40c455d664b2e13c525faf1d492a072a7 (MIT)" },
+  { id: "devias-kit", label: "Devias Kit", entry: "/previews/devias/index.html", themes: ["light", "dark"], source: "https://github.com/devias-io/material-kit-react @ 6423e1a2f092c50d7e1e22f3e43344df02af41de (MIT)" },
+  { id: "coreui", label: "CoreUI", entry: "/previews/coreui/index.html", themes: ["light", "dark"], source: "https://github.com/coreui/coreui-free-react-admin-template @ 2609f5995035973e00c16ec723165a5fff87cceb (MIT)" },
+  { id: "vital-admin", label: "Vital Admin", entry: "/previews/vital/index.html", themes: ["light", "dark"], source: "https://github.com/Miftah-Fentaw/React-admin-template @ 57fa6d25b3b82d2f6578d4fa1795bea1643bb40b (MIT)" },
 ];
