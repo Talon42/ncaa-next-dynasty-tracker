@@ -177,7 +177,7 @@ function RatingRow({ label, value, meanValue, deltaValue, showDelta, accentHex }
           fontSize: "var(--app-table-header-font-size)",
           fontWeight: "var(--app-table-header-font-weight)",
           letterSpacing: "0.35px",
-          color: "var(--muted)",
+          color: "var(--text-secondary)",
         }}
       >
         {label}

@@ -1,6 +1,6 @@
 /* Forms */
 label {
-  color: var(--muted);
+  color: var(--text-secondary);
   font-size: var(--app-control-font-size);
   font-weight: var(--app-control-font-weight);
 }
@@ -14,6 +14,11 @@ input, select {
   outline: none;
   font-size: var(--app-control-font-size);
   font-weight: var(--app-control-font-weight);
+}
+
+input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
 }
 
 /* Dropdown list items */

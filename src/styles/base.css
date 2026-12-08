@@ -10,14 +10,15 @@
 :root {
   /* Design system */
   --red: #D30000;
-  --text: #F5F5F5;
-  --bg: #121212;
-  --panel: #242424;
-  --panel-elevated: #303030;
-  --panel-alternate: #292929;
-  --surface-hover: #383838;
-  --muted: #B5B5B5;
-  --border: #404040;
+  --text: #FAFAFA;
+  --text-secondary: #C6C6C6;
+  --bg: #111111;
+  --panel: #1C1C1C;
+  --panel-elevated: #252525;
+  --panel-alternate: #2B2B2B;
+  --surface-hover: #303030;
+  --border: #3F3F3F;
+  --muted: #9F9F9F;
 
   --radius: 14px;
   --app-control-radius: 12px;
@@ -119,7 +120,7 @@ a { color: inherit; }
   font-size: var(--app-table-header-font-size);
   font-weight: var(--app-table-header-font-weight);
   letter-spacing: 0.35px;
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .tableLogoLabel {

@@ -125,7 +125,7 @@ table tr:first-child th {
   font-size: var(--app-table-header-font-size);
   font-weight: var(--app-table-header-font-weight);
   letter-spacing: 0.35px;
-  color: var(--muted);
+  color: var(--text-secondary);
   background: var(--panel-elevated);
   border-bottom: 1px solid var(--border);
   padding: 8px 12px;
@@ -134,7 +134,7 @@ table tr:first-child th {
 
 .table thead th.tableGroupHeader {
   text-align: center;
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .table thead th.tableGroupDivider,

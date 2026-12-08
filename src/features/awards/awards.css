@@ -93,7 +93,7 @@
 }
 
 .awardWinnersTable .tableStatLabel {
-  color: var(--muted);
+  color: var(--text-secondary);
   font-size: var(--app-table-header-font-size);
   font-weight: var(--app-table-header-font-weight);
 }
