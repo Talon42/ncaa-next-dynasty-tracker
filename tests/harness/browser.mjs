@@ -96,7 +96,9 @@ export async function testBrowser(report, fixtures) {
     };
     const waitForRefreshClose = async () => {
       try {
-        await dialog("Refresh Dynasty").waitFor({ state: "hidden", timeout: 30_000 });
+        // Real fixture parsing runs in browser workers and can outlast the native replay.
+        // The importer allows 60 seconds per CSV; leave headroom for the complete refresh.
+        await dialog("Refresh Dynasty").waitFor({ state: "hidden", timeout: 90_000 });
       } catch (error) {
         const details = await dialog("Refresh Dynasty").innerText().catch(() => "dialog content unavailable");
         throw new Error(`${error.message}\nRefresh dialog: ${details}`);

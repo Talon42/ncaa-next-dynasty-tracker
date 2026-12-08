@@ -47,12 +47,13 @@ export function chooseAffected(paths) {
   const featureOnly = paths.every((path) => suiteForPath(path));
   const needsUI = paths.some((path) => path.startsWith("src/app/") || path.startsWith("src/styles/") ||
     (path.endsWith(".jsx") && !suiteForPath(path)));
+  const featureBuild = featureOnly && paths.some((path) => path.endsWith(".jsx"));
   if (featureOnly && suites.size === 1) {
-    return { native: true, suite: [...suites][0], ui: needsUI,
+    return { native: true, suite: [...suites][0], ui: needsUI, build: featureBuild,
       reason: `Affected ${[...suites][0]} feature${needsUI ? " and browser UI" : ""}` };
   }
   if (featureOnly) {
-    return { native: true, suite: "all", ui: needsUI, reason: "Multiple feature domains changed" };
+    return { native: true, suite: "all", ui: needsUI, build: featureBuild, reason: "Multiple feature domains changed" };
   }
   return { native: true, data: true, ui: true, reason: "Shared, persistence, test, or unclassified changes" };
 }

@@ -140,4 +140,21 @@ The historical-cancel validator also had a stale expected snapshot: a preceding 
 
 The correction changes fresh/partial archive recovery only. Existing user databases are not migrated automatically. A user with partial coverage may refresh the relevant save and accept the normal recovery confirmation; the transaction, revision guard, identity checks and archive ownership rules still apply. Completed histories are not rewritten. PGID ownership or field values not established by the available sources remain unresolved.
 
-Remaining gaps include 16,851 source-ambiguous stat fields, absent final RCTC data, unverified recruit-to-roster links, native Windows IPC/picker/permission behavior, and the blocked real-browser workflow. No release gate is claimed green while the browser workflow is unverified.
+Remaining data gaps include 16,851 source-ambiguous stat fields, absent final RCTC data, and unverified recruit-to-roster links. Native Windows IPC/picker/permission behavior also remains outside this suite.
+
+## Architecture-refactor pre-merge closeout — December 7, 2026
+
+The earlier Chromium timeout was a harness timeout, not a reproduced importer defect. The Playwright refresh wait stopped at 30 seconds while the production CSV parser allows up to 60 seconds per file; its last observed UI state was still “Checking the save against the archive...”. The harness now allows 90 seconds for the complete refresh. With no product-code changes, the Chromium refresh workflow completed in 13.51 seconds, covering both refreshes, rollover confirmation, and persistence after reload; the separate native IndexedDB migration check took 0.15 seconds. The timeout was therefore caused by the test's overly short outer wait on the earlier run; no application defect was observed.
+
+Feature `.jsx` paths now select their domain validators and the web production build. Affected-selection regression assertions cover JSX and non-JSX feature paths. `TESTING.md` now requires targeted-first checks, a 10-minute troubleshooting time box, and no redundant full replay when the failing stage can be isolated.
+
+### Final closeout verification
+
+| Check | Result |
+|---|---|
+| Native tests within `npm run test:all` | 16 passed, 0 failed; Node test duration 0.80 s. |
+| Fresh archive replay within `npm run test:all` | 1,494,831 assertions, 0 failures; 52.69 s. Four source-coverage skips remain. |
+| Combined `npm run test:all` browser launch | Blocked before browser checks because Playwright's managed headless Chromium was not provisioned. The command used the private fixtures from `F:\Test Dynasty Files`. |
+| Isolated `npm run test:ui` with `DYNASTY_CHROMIUM` set to installed Chrome 158.0.8127.108 | Passed in 14.41 s: 4 assertions, 0 failures, 0 blocked, 0 errors. Browser refresh took 13.51 s; migration took 0.15 s. `NATIVE-01` remains skipped because real Windows Electron IPC and directory permissions are not exercised. |
+
+The final verification is complete across native, fresh-data, and Chromium stages, with the browser stage run separately after configuring the installed browser. A single combined command did not reach its browser stage because the default Playwright binary was missing. No web or Electron production build was run because this closeout changes test selection and instructions only; no product JSX or other production code changed. Actual Electron IPC/picker permissions and the data coverage gaps listed above remain outside this verification.

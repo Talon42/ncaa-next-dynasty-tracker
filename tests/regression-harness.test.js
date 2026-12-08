@@ -118,6 +118,8 @@ test("affected selection escalates shared or unknown changes and scopes downstre
   assert.equal(chooseAffected(null).ui, true);
   assert.equal(chooseAffected(["src/features/standings/conferenceRecords.js"]).suite, "games");
   assert.equal(chooseAffected(["src/features/players/playerCareerStats.js"]).suite, "players");
+  assert.equal(chooseAffected(["src/features/players/Player.jsx"]).build, true);
+  assert.equal(chooseAffected(["src/features/players/playerCareerStats.js"]).build, false);
   assert.equal(chooseAffected(["src/features/teams/TeamStats.jsx"]).ui, false);
   assert.equal(chooseAffected(["src/app/AppLayout.jsx"]).ui, true);
   assert.equal(chooseAffected(["src/features/players/Player.jsx", "src/features/teams/TeamStats.jsx"]).suite, "all");
