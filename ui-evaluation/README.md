@@ -18,7 +18,7 @@ Open the local URL printed by Vite (normally `http://127.0.0.1:5174`). The paren
 
 `data/2026.json` is a compact snapshot generated from immutable fixture `tests/fixtures/saves/03_week6`, after the existing regression loader verifies its manifest size and SHA-256. The generator uses the production decoder, importer, Player Stats row eligibility, permanent identity mapping, statistics definitions, display/derived-value formatters, position/class labels, completed-game counts and passing qualifier logic. It contains 294 eligible passing rows from the 2026 season, including jersey, position, class, games, team/conference identity, local logo paths and production-formatted Passing columns. Search, filters, sorting and tied ranking follow Player Stats behavior; smoke verification compares every rendered row across all demos.
 
-Regenerate with `npm --prefix ui-evaluation run snapshot`. This uses a disposable `fake-indexeddb` database and does not open or write to the application's normal IndexedDB. The root ignore rule excludes other `data/` directories; its narrow exception tracks only this required snapshot. The evaluation Vite server denies `tests/fixtures` and `.regression` so raw saves and verification reports are not served.
+Use the committed snapshot as read-only. Do not regenerate or independently validate it unless explicitly requested. The root ignore rule excludes other `data/` directories; its narrow exception tracks only this required snapshot. The evaluation Vite server denies `tests/fixtures` and `.regression` so raw saves and verification reports are not served.
 
 All 138 team marks are local files under `assets/team-logos/`. Previews do not request runtime data or fonts from the network.
 
@@ -36,12 +36,12 @@ All 138 team marks are local files under `assets/team-logos/`. Previews do not r
 
 Exact revisions, source paths, MIT notices and required evaluation adaptations are in [PROVENANCE.md](./PROVENANCE.md) and `licenses/`.
 
-## Verification and screenshots
+## Verification
 
-The smoke compares equivalent sorted and filtered states at Desktop in each supported theme and captures every demo at all three viewport presets. It checks readable controls, navigation and button hover states, exact row parity, sorting/ranks, qualifiers, keyboard operation, outer-page overflow, tablet table scrolling, local logo loads, repeated switch persistence and blocked fixture access. Screenshots and measured switching timings are written beneath ignored `reports/`.
+Keep checks lightweight. After changing a demo, briefly confirm it loads and displays, inspect it at the tablet preview width for reasonable responsiveness, and check for obvious browser errors:
+
+```powershell
 node ui-evaluation/smoke.mjs
 ```
-
-Representative captures are in `reports/screenshots/`. The smoke report at `reports/smoke.json` records the complete screenshot matrix and switch timings.
 
 For instructions on adding another authentic template integration, see [ADDING_DEMOS.md](./ADDING_DEMOS.md).

@@ -1,5 +1,14 @@
 # Testing and verification
 
+## `ui-evaluation` Branch Exception
+
+This branch is a temporary, disposable playground used only to compare UI frameworks and presentations before choosing a production design. The exception below applies only on `ui-evaluation`; it must not carry into production branches. These rules override the procedures later in this file only on this branch. The production verification policy below remains in force on production branches and its infrastructure and coverage must not be modified or weakened for this evaluation.
+
+- Do not run production regression suites, dynasty save validation, database tests, importer tests, data integrity tests, or production application builds for evaluation work.
+- Briefly check only the affected demo pages: confirm they load and display, inspect a narrow viewport for reasonable responsiveness, and check for obvious browser errors. Keep the check targeted; comprehensive end-of-task verification is not required.
+- Use the committed read-only snapshot in `ui-evaluation/data/2026.json`. Do not regenerate it or independently validate its contents unless explicitly requested.
+- Do not add exhaustive behavior assertions, data comparisons, screenshot matrices, or elaborate testing infrastructure for this throwaway environment.
+
 This is the authoritative testing policy for NCAA Next Dynasty Tracker. Identify the affected data and feature contracts before editing. Run a baseline when changing high-risk behavior, extend relevant coverage, and report what actually passed, failed or remained unverified. Use the [coverage inventory](tests/COVERAGE.md) when selecting or extending tests.
 
 ## Commands
@@ -47,5 +56,5 @@ Console summaries link the Markdown and versioned JSON reports under `.regressio
 Update the coverage inventory with real or synthetic evidence when adding a feature or consequential bug fix. Report measured times, changes and any verification that remains incomplete.
 ## Execution efficiency
 
-Choose verification based on the scope and risk of the change. Use targeted checks while iterating, batch related fixes, collect independent failures together where practical, and run comprehensive verification at completion. Reuse running servers, browser instances, and compilation caches; avoid retrying commands blocked by known sandbox or permission restrictions. Keep repetitive output concise while retaining actionable errors. Keep verification especially lightweight for the experimental `ui-evaluation` environment. Do not reduce meaningful coverage or correctness for speed.
+Choose verification based on the scope and risk of the change. Use targeted checks while iterating, batch related fixes, collect independent failures together where practical, and run comprehensive verification at completion. Reuse running servers, browser instances, and compilation caches; avoid retrying commands blocked by known sandbox or permission restrictions. Keep repetitive output concise while retaining actionable errors. On `ui-evaluation`, follow the branch exception above. On production branches, retain meaningful coverage and correctness.
 

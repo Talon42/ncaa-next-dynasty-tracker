@@ -1,5 +1,15 @@
 # AGENTS.md
 
+## `ui-evaluation` Branch Exception
+
+The `ui-evaluation` branch is temporary and disposable. Its only purpose is comparing UI frameworks and visual presentations before a design is selected for production implementation. This exception applies only on this branch and must not carry into production branches.
+
+- Do not run production regression suites, dynasty save validation, database, importer, or data integrity tests, or production application builds for evaluation work.
+- Keep verification to a brief check that affected demo pages load, display correctly, respond reasonably at a narrow viewport, and show no obvious browser errors. Do not require comprehensive verification at the end of each task.
+- Use the existing read-only snapshot. Do not regenerate or independently validate it unless explicitly requested.
+- Keep evaluation checks simple. Do not add exhaustive behavioral assertions, full data comparisons, screenshot matrices, or elaborate test infrastructure.
+- Preserve production testing infrastructure and its coverage unchanged.
+
 ## Project
 
 NCAA Next Dynasty Tracker is a React/Vite application using Dexie/IndexedDB, supporting web and Electron deployments. It imports NCAA Next dynasty saves and maintains historical teams, players, coaches, statistics, recruiting, and results.
@@ -41,7 +51,7 @@ Maintain existing source ownership:
 - Extend relevant regression coverage for new behavior and bug fixes. Never weaken tests merely to obtain passing results.
 - Verify in proportion to change scope and risk: use targeted checks during iteration, batch related fixes and gather independent failures where practical, then run comprehensive verification at completion. Do not substitute manual instructions for available automated checks.
 - Reuse running development servers, browser instances, and compilation caches where practical. Avoid repeating commands blocked by known sandbox or permission restrictions, and keep repetitive tool output concise without hiding actionable errors.
-- Apply lightweight verification to the experimental `ui-evaluation` environment. Do not weaken meaningful coverage or sacrifice correctness for speed.
+- For work on the `ui-evaluation` branch, follow the branch exception above and [TESTING.md](./TESTING.md). These exceptions do not apply to production branches.
 - Avoid unnecessary repository exploration, redundant documentation updates, and unrelated refactoring.
 - Preserve unrelated work and the current branch. Commit, push, merge, or create branches only when authorized.
 - After every completed file-changing task, provide exact, copy/paste-ready git add and git commit commands together in a fenced Markdown code block. Stage only task-related files and use a concise, descriptive commit message. If already committed, report the commit instead.
