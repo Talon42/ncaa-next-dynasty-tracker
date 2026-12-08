@@ -1,0 +1,12 @@
+# Template provenance and notices
+
+Reviewed 2026-12-07. Revisions below are the upstream default-branch HEADs inspected for this evaluation. The previews are adaptations of each free dashboard’s layout and interaction conventions, not copies of their full applications. All are MIT licensed; see the linked upstream license file and retain attribution if source components/styles are copied in future changes.
+
+| Preview | Upstream / reviewed revision | License / implementation notes |
+| --- | --- | --- |
+| Tabler | [tabler/tabler](https://github.com/tabler/tabler), v1.8.1, `8643aca61400c73edf03a5eda67028cbe5607257` | [MIT](https://github.com/tabler/tabler/blob/dev/LICENSE). Free Bootstrap 5 HTML/Sass UI kit; adaptation uses Bootstrap 5 and Tabler’s compact navigation, card and table visual conventions. |
+| shadcn-admin | [satnaing/shadcn-admin](https://github.com/satnaing/shadcn-admin), v2.2.1, `de00d9aecf83d50a2aba9770fdf25c4811b39281` | [MIT](https://github.com/satnaing/shadcn-admin/blob/main/LICENSE). Current upstream uses React 19, Vite 8, Tailwind 4 and shadcn/Radix patterns. Preview uses the repo’s sidebar, compact command bar, token palette and bordered table conventions in an isolated React 19/Vite entry. |
+| Mantine Analytics | [design-sparx/mantine-analytics-dashboard](https://github.com/design-sparx/mantine-analytics-dashboard), v3.2.0, `3428a4cec37bbc647c4e3635d63fb33ce0be9831` | [MIT](https://github.com/design-sparx/mantine-analytics-dashboard/blob/dev/LICENSE). Current upstream is Next 16, React 19 and Mantine 9. The preview uses Mantine 9’s provider, app shell, nav links, controls, badges and table in the separate evaluation package; no Next server is required for this representative page. |
+| TailAdmin | [TailAdmin/free-react-tailwind-admin-dashboard](https://github.com/TailAdmin/free-react-tailwind-admin-dashboard), v2.5.1, `486ed748b21e032a4432effeca4ef3684fa223d3` | [MIT](https://github.com/TailAdmin/free-react-tailwind-admin-dashboard/blob/main/LICENSE.md). Current free source uses React 19 and Tailwind 4. Preview follows its compact blue-accented sidebar, top actions, rounded content card and responsive table conventions. |
+
+Attribution for adapted template appearances remains in this file and `registry.js`. No premium-only templates or assets are included. The NCAA Next source tree remains authoritative for player data and formatter behavior; team logo assets come from the ESPN College Football directory/CDN and are stored locally under `assets/team-logos/` so the preview has no runtime network dependency.

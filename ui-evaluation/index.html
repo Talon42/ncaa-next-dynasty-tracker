@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>NCAA Next UI Evaluation</title>
+    <link rel="stylesheet" href="/shell.css" />
+  </head>
+  <body>
+    <header class="eval-toolbar">
+      <a class="eval-brand" href="/" aria-label="NCAA Next UI Evaluation home"><span class="eval-mark">N</span><span>NCAA Next <small>UI EVALUATION</small></span></a>
+      <div class="eval-controls">
+        <label for="demo-select">Template</label><select id="demo-select" aria-label="Choose a design"></select>
+        <label for="theme-select">Theme</label><select id="theme-select" aria-label="Choose theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+        <label for="viewport-select">Viewport</label><select id="viewport-select" aria-label="Choose preview viewport"><option value="desktop">Desktop</option><option value="narrow">Narrow</option></select>
+        <button id="reset-button" type="button">Reset</button>
+      </div>
+      <div class="eval-status"><i></i> Local preview <span>·</span> fixture data</div>
+    </header>
+    <main class="eval-stage"><iframe id="preview" title="Selected dashboard template" loading="eager"></iframe></main>
+    <script type="module" src="/shell.js"></script>
+  </body>
+</html>
