@@ -8,15 +8,15 @@ export function AwardWinnersTable({
   logoByTgid, seasonYear,
 }) {
   return (
-    <div className="tableWrap" style={{ marginTop: 10 }}>
-      <table className="table">
+    <div className="tableWrap awardWinnersTableWrap" style={{ marginTop: 10 }}>
+      <table className="table awardWinnersTable">
         <thead>
           <tr>
             {isSingleAwardMode ? <th style={{ width: 90 }}>YEAR</th> : null}
-            <th style={{ width: 240 }}>AWARD</th>
-            <th style={{ width: 320 }}>NAME</th>
-            <th style={{ width: 80 }}>YR</th>
-            <th style={{ width: 80 }}>POS</th>
+            <th style={{ width: 260 }}>AWARD</th>
+            <th style={{ width: 230 }}>NAME</th>
+            <th className="centerCol" style={{ width: 50 }}>YR</th>
+            <th className="centerCol" style={{ width: 60 }}>POS</th>
             <th>Season Stats</th>
           </tr>
         </thead>
@@ -29,7 +29,7 @@ export function AwardWinnersTable({
               const summary = (stats.stats || [])
                 .filter((s) => s.key !== "gp")
                 .slice(0, 6)
-                .map((s) => ({ label: s.label, value: s.value }));
+                .map((s) => ({ label: s.label, value: formatAwardWinnerStat(s.value, s.label) }));
               const awardName = String(x.row?.awardName ?? "").trim();
               const awardLogoUrl = awardName ? awardLogoMap.get(awardName.toLowerCase()) || null : null;
               const teamLogoUrl =
@@ -41,11 +41,11 @@ export function AwardWinnersTable({
                     <span className="tableLogoLabel">
                       {awardLogoUrl ? (
                         <img
+                          className="awardWinnersAwardLogo"
                           src={awardLogoUrl}
                           alt=""
                           loading="lazy"
                           referrerPolicy="no-referrer"
-                          style={{ width: 18, height: 18, objectFit: "contain" }}
                         />
                       ) : null}
                       {seasonYear == null && !isSingleAwardMode ? <span className="badge">{x.rowSeasonYear ?? "-"}</span> : null}
@@ -62,11 +62,11 @@ export function AwardWinnersTable({
                     <span className="tableLogoLabel">
                       {teamLogoUrl ? (
                         <img
+                          className="awardWinnersTeamLogo"
                           src={teamLogoUrl}
                           alt=""
                           loading="lazy"
                           referrerPolicy="no-referrer"
-                          style={{ width: 18, height: 18, objectFit: "contain" }}
                         />
                       ) : null}
                       {x.uid ? (
@@ -82,17 +82,18 @@ export function AwardWinnersTable({
                       )}
                     </span>
                   </td>
-                  <td>{x.cls || ""}</td>
-                  <td>{x.pos || ""}</td>
-                  <td>
+                  <td className="centerCol">{x.cls || ""}</td>
+                  <td className="centerCol">{x.pos || ""}</td>
+                  <td className="awardWinnersStatsCell">
                     {summary.length ? (
-                      summary.map((s, idx) => (
-                        <span key={`${s.label}-${idx}`}>
-                          <span className="tableStatLabel">{s.label}</span>{" "}
-                          <span>{s.value}</span>
-                          {idx < summary.length - 1 ? <span>{" • "}</span> : null}
-                        </span>
-                      ))
+                      <div className="awardWinnersStats">
+                        {summary.map((s, idx) => (
+                          <span className="awardWinnersStat" key={`${s.label}-${idx}`}>
+                            <span className="awardWinnersStatValue">{s.value}</span>
+                            <span className="tableStatLabel">{s.label}</span>
+                          </span>
+                        ))}
+                      </div>
                     ) : null}
                   </td>
                 </tr>
@@ -100,13 +101,24 @@ export function AwardWinnersTable({
             })
           ) : (
             <tr>
-              <td colSpan={isSingleAwardMode ? 6 : 5}><span className="kicker">No awards match those filters.</span></td>
+              <td colSpan={isSingleAwardMode ? 7 : 6}><span className="kicker">No awards match those filters.</span></td>
             </tr>
           )}
         </tbody>
       </table>
     </div>
   );
+}
+
+function formatAwardWinnerStat(value, label) {
+  if (value === null || value === undefined || value === "") return "";
+  const text = String(value);
+  const match = text.match(/^(-?)(\d+)(\.\d+)?$/);
+  if (!match) return text;
+  const [, sign, integer, fraction = ""] = match;
+  const groupedInteger = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const formatted = `${sign}${groupedInteger}${fraction}`;
+  return label.endsWith("%") ? `${formatted}%` : formatted;
 }
 
 export function AwardShowcase({ filteredAwards, awardLogoMap, overrideByTgid, logoByTgid, seasonYear }) {

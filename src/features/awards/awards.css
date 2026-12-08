@@ -57,12 +57,65 @@
   justify-content: center;
 }
 
-.playerAwardsPage .table tr.heismanRow {
-  background: rgba(211, 0, 0, 0.06);
+.awardWinnersTableWrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
-.playerAwardsPage .table tr.heismanRow:hover {
-  background: rgba(211, 0, 0, 0.10);
+.awardWinnersTable {
+  min-width: 760px;
+}
+
+.awardWinnersTable .awardWinnersStatsCell {
+  min-width: 360px;
+}
+
+.awardWinnersStats {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 16px;
+}
+
+.awardWinnersStat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.awardWinnersStatValue {
+  color: var(--text);
+  font-size: var(--app-table-cell-font-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.awardWinnersTable .tableStatLabel {
+  color: var(--muted);
+  font-size: var(--app-table-header-font-size);
+  font-weight: 500;
+}
+
+.awardWinnersAwardLogo {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.awardWinnersTeamLogo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.playerAwardsPage .table.awardWinnersTable tr.heismanRow {
+  background: rgba(216, 180, 90, 0.08);
+}
+
+.playerAwardsPage .table.awardWinnersTable tr.heismanRow:hover {
+  background: rgba(216, 180, 90, 0.13);
 }
 
 .awardShowcaseLeft {
