@@ -45,3 +45,7 @@ For browser checks provision one Chromium binary with `npx playwright-core insta
 Console summaries link the Markdown and versioned JSON reports under `.regression/reports/`. Set `DYNASTY_REPORTS` for a different output directory. Reports identify the revision, selected checks, fixture hashes, elapsed times, table and entity keys, expected and actual values, and unsupported scenarios. Required failures, missing inputs and harness errors exit nonzero. Optional coverage gaps remain visible as skips. Set `DYNASTY_PROGRESS=1` for per-checkpoint progress on full runs.
 
 Update the coverage inventory with real or synthetic evidence when adding a feature or consequential bug fix. Report measured times, changes and any verification that remains incomplete.
+## Execution efficiency
+
+Choose verification based on the scope and risk of the change. Use targeted checks while iterating, batch related fixes, collect independent failures together where practical, and run comprehensive verification at completion. Reuse running servers, browser instances, and compilation caches; avoid retrying commands blocked by known sandbox or permission restrictions. Keep repetitive output concise while retaining actionable errors. Keep verification especially lightweight for the experimental `ui-evaluation` environment. Do not reduce meaningful coverage or correctness for speed.
+

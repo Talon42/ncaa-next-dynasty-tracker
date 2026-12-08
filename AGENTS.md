@@ -39,7 +39,10 @@ Maintain existing source ownership:
 
 - Verification is mandatory for code changes without requiring a user request. Follow [TESTING.md](./TESTING.md) for test selection, execution, performance, and reporting requirements.
 - Extend relevant regression coverage for new behavior and bug fixes. Never weaken tests merely to obtain passing results.
-- Prefer targeted verification during development and full regression at appropriate milestones. Do not substitute manual instructions for available automated checks.
+- Verify in proportion to change scope and risk: use targeted checks during iteration, batch related fixes and gather independent failures where practical, then run comprehensive verification at completion. Do not substitute manual instructions for available automated checks.
+- Reuse running development servers, browser instances, and compilation caches where practical. Avoid repeating commands blocked by known sandbox or permission restrictions, and keep repetitive tool output concise without hiding actionable errors.
+- Apply lightweight verification to the experimental `ui-evaluation` environment. Do not weaken meaningful coverage or sacrifice correctness for speed.
+- Avoid unnecessary repository exploration, redundant documentation updates, and unrelated refactoring.
 - Preserve unrelated work and the current branch. Commit, push, merge, or create branches only when authorized.
 - After every completed file-changing task, provide exact, copy/paste-ready git add and git commit commands together in a fenced Markdown code block. Stage only task-related files and use a concise, descriptive commit message. If already committed, report the commit instead.
 - Conclude with a concise summary of changes, actual verification results, and unresolved limitations. Do not claim unperformed checks passed.
