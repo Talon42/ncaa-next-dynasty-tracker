@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { Report } from "./harness/report.mjs";
 import { affectedScope, chooseAffected } from "./harness/selection.mjs";
 import { fixtureByRole } from "./harness/fixtures.mjs";
-import { validatePlayers } from "./validators/players.mjs";
+import { activeRosterRows, matchRosterLifecycle, validatePlayers } from "./validators/players.mjs";
 import { validateHonors } from "./validators/honors.mjs";
 import { validateSchedule, validateCareers } from "./validators/season.mjs";
 import { computePlayerCareerTotals } from "../src/features/players/playerCareerStats.js";
@@ -118,7 +118,8 @@ test("affected selection escalates shared or unknown changes and scopes downstre
   assert.equal(chooseAffected(null).ui, true);
   assert.equal(chooseAffected(["src/features/standings/conferenceRecords.js"]).suite, "games");
   assert.equal(chooseAffected(["src/features/players/playerCareerStats.js"]).suite, "players");
-  assert.equal(chooseAffected(["src/features/teams/TeamStats.jsx"]).ui, true);
+  assert.equal(chooseAffected(["src/features/teams/TeamStats.jsx"]).ui, false);
+  assert.equal(chooseAffected(["src/app/AppLayout.jsx"]).ui, true);
   assert.equal(chooseAffected(["src/features/players/Player.jsx", "src/features/teams/TeamStats.jsx"]).suite, "all");
   assert.equal(chooseAffected(["src/styles/index.css"]).build, true);
   assert.equal(chooseAffected(["TESTING.md"]).native, true);
@@ -160,4 +161,23 @@ test("scenario fixture roles remain stable when chronological fixtures are exten
   assert.equal(fixtureByRole("historicalRepair").name, "04_endseason");
   assert.equal(fixtureByRole("midRecruiting").name, "08_midrecruiting");
   assert.equal(fixtureByRole("rollover").name, "09_newpreseason");
+});
+
+test("lifecycle matching uses unique biographies and excludes reused PGIDs", () => {
+  const before = { pgid: "117", first: "johnique", last: "thomas", home: "2167", position: "7", classYear: 2 };
+  const recycled = { pgid: "117", first: "amarie", last: "archer", home: "12847", position: "6", classYear: 3 };
+  const returned = { ...before, classYear: 3 };
+  const result = matchRosterLifecycle([before], [recycled, returned]);
+  assert.deepEqual(result.pairs, [[before, returned]]);
+  assert.equal(result.ambiguous, 0);
+
+  const collision = { ...returned, pgid: "118" };
+  const ambiguous = matchRosterLifecycle([before], [returned, collision]);
+  assert.equal(ambiguous.pairs.length, 0);
+  assert.equal(ambiguous.ambiguous, 1);
+  assert.deepEqual(activeRosterRows([
+    { PGID: "117", PTYP: "3" },
+    { PGID: "117", PTYP: "0" },
+    { PGID: "118", PTYP: "3" },
+  ]).map((row) => [row.PGID, row.PTYP]), [["117", "0"], ["118", "3"]]);
 });

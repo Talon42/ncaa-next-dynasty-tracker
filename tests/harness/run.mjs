@@ -47,13 +47,15 @@ async function runData(fixtures) {
 
   if (cached) {
     report.selection.push("Cache hit with matching source, fixture, runtime and validator fingerprint");
+    const fixtureInputs = new Map(fixtures.map((fixture) => [fixture.name, fixture]));
     await withApplication(async (app) => {
       const roles = options.suite === "recruiting" || options.suite === "all"
         ? ["midRecruiting", "latest"] : ["latest"];
       for (const role of roles) {
-        const fixture = fixtureByRole(role);
-        const entry = cached[fixture.name];
-        if (!entry) throw new Error(`Validated cache is missing checkpoint ${fixture.name}`);
+        const fixtureRef = fixtureByRole(role);
+        const fixture = fixtureInputs.get(fixtureRef.name);
+        const entry = cached[fixtureRef.name];
+        if (!fixture || !entry) throw new Error(`Validated cache is missing checkpoint ${fixtureRef.name}`);
         const scope = { ...entry.scope, scenario: "cached downstream check" };
         const timing = report.step(scope);
         const decoded = await timed(timing, "decode", () => decodeFixture(app, fixture));
@@ -81,10 +83,15 @@ async function runData(fixtures) {
     const checkpoint = makeReplay(app, report, fixtures, prepared);
     let before;
     let beforeSource;
+    let lifecycleBaseline;
     for (const fixture of fixtures) {
       const { state, scope, source } = await checkpoint({ scenario: "timeline", fixture, dynastyId, before, beforeSource,
-        validate: validateTimeline,
+        validate: (context) => {
+          context.lifecycleBaseline = lifecycleBaseline;
+          return validateTimeline(context);
+        },
       });
+      if (fixture.roles.includes("seasonComplete")) lifecycleBaseline = { state, source };
       if (fixture.roles.includes("midRecruiting") || fixture.roles.includes("latest")) {
         checkpoints[fixture.name] = { state, scope };
       }

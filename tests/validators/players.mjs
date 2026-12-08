@@ -11,6 +11,53 @@ export const statColumns = {
   PSOL: { olPancakes: "SOPA", olSacksAllowed: "SOSA" },
 };
 
+export function activeRosterRows(rows) {
+  const byPgid = new Map();
+  for (const row of rows.filter(rosterPlayer)) {
+    const pgid = String(row.PGID);
+    const bucket = byPgid.get(pgid) ?? [];
+    bucket.push(row);
+    byPgid.set(pgid, bucket);
+  }
+  return [...byPgid.values()].flatMap((bucket) =>
+    bucket.length === 1 ? bucket : bucket.filter((row) => row.PTYP !== "3"));
+}
+
+export function matchRosterLifecycle(priorRows, currentRows) {
+  const progressionCompatible = (prior, next) => next.classYear >= prior.classYear &&
+    next.classYear <= prior.classYear + 1;
+  const stableKey = (row) => [row.first, row.last, row.home, row.position].join("|");
+  const nameKey = (row) => [row.first, row.last].join("|");
+  const currentByStableKey = new Map();
+  const currentByName = new Map();
+  for (const next of currentRows) {
+    const stableBucket = currentByStableKey.get(stableKey(next)) ?? [];
+    stableBucket.push(next);
+    currentByStableKey.set(stableKey(next), stableBucket);
+    const nameBucket = currentByName.get(nameKey(next)) ?? [];
+    nameBucket.push(next);
+    currentByName.set(nameKey(next), nameBucket);
+  }
+  const candidates = priorRows.map((prior) =>
+    (currentByStableKey.get(stableKey(prior)) ?? []).filter((next) => progressionCompatible(prior, next)));
+  const reverseCounts = new Map();
+  for (const matches of candidates) for (const next of matches) reverseCounts.set(next, (reverseCounts.get(next) ?? 0) + 1);
+  const pairs = [];
+  const matchedPrior = new Set();
+  const matchedCurrent = new Set();
+  let ambiguous = 0;
+  for (const [index, matches] of candidates.entries()) {
+    if (matches.length === 1 && reverseCounts.get(matches[0]) === 1) {
+      pairs.push([priorRows[index], matches[0]]);
+      matchedPrior.add(priorRows[index]);
+      matchedCurrent.add(matches[0]);
+    } else if (matches.length || (currentByName.get(nameKey(priorRows[index])) ?? []).length) {
+      ambiguous++;
+    }
+  }
+  return { pairs, matchedPrior, matchedCurrent, ambiguous };
+}
+
 export function validatePlayers(context) {
   const { source, report, scope, state, decoded } = context;
   const players = forSeason(context, "playerSeasonStats");
@@ -128,20 +175,23 @@ export function validateRollover(context) {
   report.equal("PLY-04", { ...key, entity: "17269", field: "incoming identity has prior stats" },
     priorUids.has(incoming?.playerUid), false);
 
-  if (beforeSource?.PLAY && source?.PLAY) validateRosterLifecycle(context, previous, current);
+  if (context.lifecycleBaseline?.source?.PLAY && source?.PLAY) {
+    validateRosterLifecycle(context, previous, current);
+  }
 }
 
 function validateRosterLifecycle(context, previous, current) {
-  const { scope, report, state, before, beforeSource, source } = context;
+  const { scope, report, state, source, lifecycleBaseline } = context;
   const normalize = (value) => String(value ?? "").trim().toLowerCase();
   const bio = (row) => ({
     first: normalize(row.FirstName), last: normalize(row.LastName), home: normalize(row.RCHD),
     position: normalize(row.PPOS), classYear: integer(row.PYER),
     team: String(rosterTeam(row.PGID)), pgid: String(row.PGID),
   });
-  const priorRows = beforeSource.PLAY.filter(rosterPlayer).map(bio);
-  const currentRows = source.PLAY.filter(rosterPlayer).map(bio);
-  const priorMap = new Map(before.playerIdentitySeasonMap
+  const priorRows = activeRosterRows(lifecycleBaseline.source.PLAY).map(bio);
+  const currentRows = activeRosterRows(source.PLAY).map(bio);
+  const priorState = lifecycleBaseline.state;
+  const priorMap = new Map(priorState.playerIdentitySeasonMap
     .filter((row) => row.dynastyId === scope.dynastyId && row.seasonYear === scope.year - 1)
     .map((row) => [String(row.pgid), row.playerUid]));
   const currentMap = new Map(state.playerIdentitySeasonMap
@@ -149,27 +199,9 @@ function validateRosterLifecycle(context, previous, current) {
     .map((row) => [String(row.pgid), row.playerUid]));
   const identities = new Set(state.playerIdentities.filter((row) => row.dynastyId === scope.dynastyId)
     .map((row) => row.playerUid));
-  const progressionCompatible = (oldBio, nextBio) => nextBio.classYear >= oldBio.classYear &&
-    nextBio.classYear <= oldBio.classYear + 1;
-  const stableMatch = (oldBio, nextBio) => oldBio.first === nextBio.first && oldBio.last === nextBio.last &&
-    oldBio.home === nextBio.home && oldBio.position === nextBio.position && progressionCompatible(oldBio, nextBio);
-  const candidates = priorRows.map((prior) => currentRows.filter((next) => stableMatch(prior, next)));
-  const reverseCounts = new Map();
-  for (const matches of candidates) for (const next of matches) reverseCounts.set(next, (reverseCounts.get(next) ?? 0) + 1);
-  const pairs = [];
-  const matchedPrior = new Set();
-  const matchedCurrent = new Set();
-  let ambiguous = 0;
-  for (const [index, matches] of candidates.entries()) {
-    if (matches.length === 1 && reverseCounts.get(matches[0]) === 1) {
-      pairs.push([priorRows[index], matches[0]]);
-      matchedPrior.add(priorRows[index]);
-      matchedCurrent.add(matches[0]);
-    } else if (matches.length || currentRows.some((next) =>
-      priorRows[index].first === next.first && priorRows[index].last === next.last)) {
-      ambiguous++;
-    }
-  }
+  const nameKey = (row) => [row.first, row.last].join("|");
+  const { pairs, matchedPrior, matchedCurrent, ambiguous } =
+    matchRosterLifecycle(priorRows, currentRows);
 
   let transfers = 0;
   let unverifiedBaseline = 0;
@@ -185,7 +217,7 @@ function validateRosterLifecycle(context, previous, current) {
     if (prior.team !== next.team) transfers++;
   }
   let departed = 0;
-  const historical = new Map(before.playerSeasonStats.filter((row) => row.dynastyId === scope.dynastyId)
+  const historical = new Map(priorState.playerSeasonStats.filter((row) => row.dynastyId === scope.dynastyId)
     .map((row) => [row.playerUid, row]));
   for (const prior of priorRows) {
     if (matchedPrior.has(prior)) continue;
@@ -199,10 +231,16 @@ function validateRosterLifecycle(context, previous, current) {
   let incomingCount = 0;
   const previousUids = new Set(priorMap.values());
   const priorByPgid = new Map(priorRows.map((row) => [row.pgid, row]));
+  const priorByName = new Map();
+  for (const prior of priorRows) {
+    const nameBucket = priorByName.get(nameKey(prior)) ?? [];
+    nameBucket.push(prior);
+    priorByName.set(nameKey(prior), nameBucket);
+  }
   for (const next of currentRows) {
     if (matchedCurrent.has(next)) continue;
-    const possiblePrior = priorRows.some((prior) => prior.first === next.first && prior.last === next.last);
-    if (possiblePrior) continue;
+    const sameNamePriors = priorByName.get(nameKey(next)) ?? [];
+    if (sameNamePriors.length) continue;
     incomingCount++;
     const newUid = currentMap.get(next.pgid);
     report.check("PLY-06", { ...scope, table: "playerIdentitySeasonMap", entity: next.pgid,
@@ -220,7 +258,7 @@ function validateRosterLifecycle(context, previous, current) {
     matchedReturning: pairs.length, departed, incoming: incomingCount, recycledPgid: currentRows.filter((row) =>
       priorByPgid.has(row.pgid) && !matchedCurrent.has(row)).length, transfers, ambiguous,
     unverifiedBaseline,
-    identityEvidence: "unique name, hometown, position, and class progression match; unresolved name collisions excluded",
+    identityEvidence: "05_seasoncomplete to rollover; unique name, hometown, position, and class progression; duplicate PTYP=3 PGIDs excluded",
   });
 }
 

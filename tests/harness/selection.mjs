@@ -45,8 +45,8 @@ export function chooseAffected(paths) {
 
   const suites = new Set(paths.map(suiteForPath));
   const featureOnly = paths.every((path) => suiteForPath(path));
-  const needsUI = paths.some((path) => path.endsWith(".jsx") || path.startsWith("src/app/") ||
-    path.startsWith("src/styles/"));
+  const needsUI = paths.some((path) => path.startsWith("src/app/") || path.startsWith("src/styles/") ||
+    (path.endsWith(".jsx") && !suiteForPath(path)));
   if (featureOnly && suites.size === 1) {
     return { native: true, suite: [...suites][0], ui: needsUI,
       reason: `Affected ${[...suites][0]} feature${needsUI ? " and browser UI" : ""}` };

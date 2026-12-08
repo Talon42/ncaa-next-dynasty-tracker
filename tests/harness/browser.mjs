@@ -94,6 +94,14 @@ export async function testBrowser(report, fixtures) {
       await button("Refresh Dynasty").first().click();
       await dialog("Refresh Dynasty").waitFor({ state: "visible" });
     };
+    const waitForRefreshClose = async () => {
+      try {
+        await dialog("Refresh Dynasty").waitFor({ state: "hidden", timeout: 30_000 });
+      } catch (error) {
+        const details = await dialog("Refresh Dynasty").innerText().catch(() => "dialog content unavailable");
+        throw new Error(`${error.message}\nRefresh dialog: ${details}`);
+      }
+    };
     const archived = () => page.evaluate(async (url) => {
       const { db } = await import(url + "src/database/db.js");
       const dynasty = (await db.dynasties.toArray())[0];
@@ -108,7 +116,7 @@ export async function testBrowser(report, fixtures) {
       await page.getByText("Save folder: Regression fixture", { exact: true }).waitFor();
       await button("Close modal").click();
       await refresh();
-      await dialog("Refresh Dynasty").waitFor({ state: "hidden", timeout: 30_000 });
+      await waitForRefreshClose();
       check("first refresh", await archived(), [2026, 6, 897]);
       await page.goto(base + "recruiting");
       await page.getByRole("heading", { name: "Recruiting", exact: true }).waitFor();
@@ -121,7 +129,7 @@ export async function testBrowser(report, fixtures) {
       fixture = rollover.name;
       await refresh();
       await button("Import Anyway").click({ timeout: 30_000 });
-      await dialog("Refresh Dynasty").waitFor({ state: "hidden", timeout: 30_000 });
+      await waitForRefreshClose();
       check("accepted rollover", await archived(), [2027, 0, 1744]);
       await page.reload();
       await page.getByRole("heading", { name: /Schedule/ }).first().waitFor();

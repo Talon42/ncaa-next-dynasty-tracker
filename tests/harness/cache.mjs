@@ -19,8 +19,9 @@ async function files(path) {
 
 export async function fingerprint() {
   const hash = createHash("sha256").update(JSON.stringify([process.version, process.platform, manifest]));
-  // Feature calculations are downstream consumers; fingerprint them so edits force current validators to run.
-  const roots = ["src/import", "src/database", "src/domain", "src/services", "src/utils", "src/features", "public",
+  // Feature code is re-executed by the selected downstream validator on every cache hit.
+  // It does not derive archive snapshots, so presentation edits should not invalidate them.
+  const roots = ["src/import", "src/database", "src/domain", "src/services", "src/utils", "public",
     "tests/harness", "tests/validators", "tests/fixtures"];
   const paths = (await Promise.all(roots.map(files))).flat()
     .concat("package.json", "package-lock.json", "vite.config.js", "electron/dynastyFolder.js").sort();
