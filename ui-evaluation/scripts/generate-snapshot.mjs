@@ -17,14 +17,17 @@ const logoRows = (await readFile(join(root, "public/logos/ncaa_team_logos.csv"),
 const logoByName = new Map(logoRows);
 const abbreviations = new Map((await readFile(join(root, "public/abbreviations.csv"), "utf8")).split(/\r?\n/).slice(1)
   .map((line) => line.split(",")).filter((parts) => parts.length >= 2).map(([name, abbr]) => [name.trim(), abbr.trim()]));
-const helpers = await build({
-  entryPoints: [join(root, "src/features/players/playerStatValues.js")],
-  bundle: true, format: "esm", platform: "node", write: false,
-});
-const { valueForStat } = await import(`data:text/javascript;base64,${Buffer.from(helpers.outputFiles[0].text).toString("base64")}`);
-const { getGpForTab, getPlayerStatsPageDefs, positionLabel, classLabel, formatStat } = await import(`data:text/javascript;base64,${Buffer.from((await build({
-  entryPoints: [join(root, "src/domain/players/playerStatsUtils.js")], bundle: true, format: "esm", platform: "node", write: false,
-})).outputFiles[0].text).toString("base64")}`);
+async function loadBundledModule(entryPoint) {
+  const result = await build({ entryPoints: [join(root, entryPoint)], bundle: true, format: "esm", platform: "node", define: { "import.meta.env.BASE_URL": "\"/\"" }, write: false });
+  return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
+}
+const [{ valueForStat }, playerStats, gameResults] = await Promise.all([
+  loadBundledModule("src/features/players/playerStatValues.js"),
+  loadBundledModule("src/domain/players/playerStatsUtils.js"),
+  loadBundledModule("src/domain/games/gameResults.js"),
+]);
+const { getPlayerStatsPageDefs, formatStat, getGpForTab, positionLabel, classLabel, rowHasStatsForTab } = playerStats;
+const { countCompletedGamesByTeam, isSeniorBowlTeam } = gameResults;
 const columns = getPlayerStatsPageDefs("Passing");
 
 await withApplication(async (app) => {
@@ -32,36 +35,39 @@ await withApplication(async (app) => {
   const decoded = decodeFixture(app, fixture);
   await importFixture(app, dynastyId, decoded);
   const year = 2026;
-  const [stats, teams, identities] = await Promise.all([
+  const [stats, teams, identities, games] = await Promise.all([
     app.db.playerSeasonStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
     app.db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
     app.db.playerIdentities.where({ dynastyId }).toArray(),
+    app.db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
   ]);
-  const names = new Map(identities.map(({ playerUid, firstName, lastName }) => [playerUid, `${firstName} ${lastName}`.trim()]));
+  const identityByUid = new Map(identities.map((identity) => [identity.playerUid, identity]));
   const teamById = new Map(teams.map((team) => [String(team.tgid), team]));
-  const rows = stats.filter((row) => row.tgid && Number(row.gpOff) > 0 && columns.some(({ key }) => {
-    const value = valueForStat(row, key, "Passing");
-    return Number.isFinite(value) && value !== 0;
-  })).map((row) => {
+  const teamGamesByTgid = countCompletedGamesByTeam(games);
+  const rows = stats.filter((row) => row.tgid && !isSeniorBowlTeam(row.tgid) && rowHasStatsForTab(row, columns, "Passing")).map((row) => {
     const team = teamById.get(String(row.tgid));
     const teamName = `${team?.tdna || ""} ${team?.tmna || ""}`.trim() || `Team ${row.tgid}`;
     const logoUrl = logoByName.get(String(team?.tdna ?? "").trim()) || "";
     const logoPath = logoUrl ? `/assets/team-logos/${row.tgid}.png` : "";
     const logoName = team?.tmna || teamName;
+    const identity = identityByUid.get(row.playerUid);
+    const playerName = `${identity?.firstName ?? row.firstName ?? ""} ${identity?.lastName ?? row.lastName ?? ""}`.trim() || `Player ${row.pgid}`;
     const result = {
-      uid: row.playerUid || `${year}-${row.pgid}`, pgid: row.pgid, playerName: names.get(row.playerUid) || `${row.firstName || ""} ${row.lastName || ""}`.trim() || `Player ${row.pgid}`,
-      tgid: String(row.tgid), jersey: row.jersey ?? null, position: positionLabel(row.position), classYear: classLabel(row.classYear),
+      uid: row.playerUid || `${year}-${row.pgid}`, pgid: row.pgid, playerName,
+      playerSortName: `${identity?.lastName ?? row.lastName ?? ""} ${identity?.firstName ?? row.firstName ?? ""}`.trim() || playerName,
+      tgid: String(row.tgid), jersey: row.jersey ?? null, position: positionLabel(row.position), positionCode: row.position, classYear: classLabel(row.classYear), classYearCode: row.classYear,
       teamName, teamAbbr: abbreviations.get(String(team?.tdna ?? "").trim()) || String(teamName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()), conferenceId: String(team?.cgid ?? ""), conference: getConferenceName(team?.cgid),
-      logo: logoPath, logoUrl, logoName, gp: getGpForTab(row, "Passing"),
+      logo: logoPath, logoUrl: logoPath, logoSourceUrl: logoUrl, logoName, gp: getGpForTab(row, "Passing"),
+      teamGames: teamGamesByTgid.get(String(row.tgid)) ?? 0,
     };
     for (const { key } of columns) result[key] = valueForStat(row, key, "Passing");
     result.values = Object.fromEntries(columns.map(({ key }) => [key, formatStat(result[key], key)]));
     return result;
   });
-  rows.sort((a, b) => Number(b.passYds || 0) - Number(a.passYds || 0));
+  rows.sort((a, b) => a.playerSortName.localeCompare(b.playerSortName));
   const payload = {
     meta: { fixture: fixture.name, sha256: fixture.sha256, season: year, rowCount: rows.length,
-      source: "tests/fixtures/saves/03_week6 via production decoder, CSV importer, player stats query and formatter",
+      source: "tests/fixtures/saves/03_week6 via production decoder, CSV importer, Player Stats row eligibility, identity, game qualifier and formatter helpers",
       snapshotGeneratedBy: "node ui-evaluation/scripts/generate-snapshot.mjs", columns },
     seasons: [year], teams: [...new Set(rows.map((row) => row.teamName))].sort(),
     conferences: [...new Set(rows.map((row) => row.conference))].sort(), rows,

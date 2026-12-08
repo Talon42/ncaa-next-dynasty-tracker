@@ -4,20 +4,38 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "smoke": "node smoke.mjs"
+    "build": "vite build",
+    "smoke": "node smoke.mjs",
+    "snapshot": "node scripts/generate-snapshot.mjs"
   },
   "dependencies": {
+    "@base-ui/react": "1.8.0",
+    "@fontsource-variable/inter": "5.2.8",
+    "@fontsource-variable/manrope": "5.2.8",
+    "@fontsource-variable/outfit": "5.2.8",
     "@mantine/core": "^9.6.2",
     "@mantine/hooks": "^9.6.2",
-    "lucide-react": "^1.8.0",
+    "@radix-ui/react-collapsible": "1.1.12",
+    "@radix-ui/react-dialog": "1.1.15",
+    "@radix-ui/react-select": "2.2.6",
+    "@radix-ui/react-separator": "1.1.8",
+    "@radix-ui/react-slot": "1.2.4",
+    "@radix-ui/react-tabs": "1.1.13",
+    "@radix-ui/react-tooltip": "1.2.8",
+    "@tabler/core": "1.8.1",
     "@tabler/icons-react": "^3.47.0",
+    "@tailwindcss/forms": "0.5.10",
     "@tailwindcss/vite": "^4.2.2",
     "@vitejs/plugin-react": "^4.7.0",
-    "bootstrap": "^5.3.8",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "^1.8.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-router-dom": "7.18.7",
+    "tailwind-merge": "3.7.0",
     "tailwindcss": "^4.2.2",
+    "tw-animate-css": "1.4.0",
     "vite": "^7.3.0"
-  },
-  "devDependencies": {}
+  }
 }
