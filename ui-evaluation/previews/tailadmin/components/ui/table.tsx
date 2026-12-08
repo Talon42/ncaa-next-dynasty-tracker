@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 interface TableProps {
   children: ReactNode;
   className?: string;
+  style?: React.CSSProperties;
 }
 
 interface TableHeaderProps {
@@ -26,8 +27,8 @@ interface TableCellProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
   className?: string;
 }
 
-const Table: React.FC<TableProps> = ({ children, className }) => {
-  return <table className={`min-w-full ${className}`}>{children}</table>;
+const Table: React.FC<TableProps> = ({ children, className, style }) => {
+  return <table className={`min-w-full ${className}`} style={style}>{children}</table>;
 };
 
 const TableHeader: React.FC<TableHeaderProps> = ({ children, className }) => {

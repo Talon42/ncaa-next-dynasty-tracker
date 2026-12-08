@@ -3,3 +3,10 @@
   min-width: 0;
   max-width: 100%;
 }
+
+/* Keep the production table's tabular records intact at tablet widths. */
+@media (max-width: 1024px) {
+  .original-production-baseline .playerStatsTable {
+    min-width: 1140px;
+  }
+}

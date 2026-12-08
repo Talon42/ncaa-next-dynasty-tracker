@@ -10,10 +10,11 @@ export default defineConfig({
   root,
   base: "/",
   plugins: [react(), tailwind()],
+  css: { preprocessorOptions: { less: { javascriptEnabled: true }, sass: { quietDeps: true } } },
   resolve: { dedupe: ["react", "react-dom", "react-router-dom"] },
   build: {
     rollupOptions: {
-      input: Object.fromEntries(["index", "original", "tabler", "shadcn-admin", "mantine", "tailadmin"]
+      input: Object.fromEntries(["index", "original", "tabler", "shadcn-admin", "mantine", "tailadmin", "lightence", "patternfly", "carbon", "tremor"]
         .map((name) => [name, resolve(root, name === "index" ? "index.html" : `previews/${name}/index.html`)])),
     },
   },

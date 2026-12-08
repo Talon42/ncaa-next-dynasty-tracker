@@ -1,6 +1,6 @@
 # NCAA Next UI Evaluation Playground
 
-This isolated playground compares the current production Player Stats presentation with four upstream dashboard systems. It uses the same read-only 2026 fixture snapshot for each preview. Preview navigation and controls outside this passing-stat view are disabled and identified as preview-only.
+This isolated playground compares the current production Player Stats presentation with eight upstream dashboard systems. It uses the same read-only 2026 fixture snapshot for each preview. Preview navigation and controls outside this passing-stat view are disabled and identified as preview-only.
 
 ## Run
 
@@ -12,7 +12,7 @@ npm --prefix ui-evaluation ci
 npm run dev:ui
 ```
 
-Open the local URL printed by Vite (normally `http://127.0.0.1:5174`). The parent shell switches between iframe-isolated previews and stores theme, viewport, filters and sorting in local storage. The Original baseline uses the application's current native dark theme; the four templates support light and dark.
+Open the local URL printed by Vite (normally `http://127.0.0.1:5174`). The parent shell switches between iframe-isolated previews and stores theme, viewport, filters and sorting in local storage. Viewport presets model exact preview CSS viewports: Desktop (1920 by 1080), Compact Desktop (1366 by 768) and Tablet landscape (1024 by 768). The preview is scaled uniformly only when the selected dimensions exceed the available host window; scaling does not change the iframe's responsive breakpoints. Desktop is the default. The Original baseline uses the application's current native dark theme; the eight upstream systems support light and dark.
 
 ## Data and behavior
 
@@ -28,17 +28,19 @@ All 138 team marks are local files under `assets/team-logos/`. Previews do not r
 - **shadcn-admin:** pinned upstream sidebar and shadcn/Radix button, input, select, tabs and table source components, with its light/dark CSS token system and Tailwind 4 setup. Source attribution and notices are retained.
 - **TailAdmin:** pinned upstream Base UI button, input, select, sidebar and table components, plus Tailwind 4 tokens and utilities. Its external font request is replaced by the same local Outfit font package.
 - **Mantine Analytics:** Mantine's provider and native AppShell, navigation, controls, table, plus the pinned dashboard theme configuration and analytics layout rhythm.
+- **Lightence:** Ant Design 4 components with Lightence's LESS token overrides and local Lato/Montserrat fonts.
+- **PatternFly:** PatternFly's Page shell, managed PageSidebar navigation, Masthead, toolbar controls and composable responsive data table.
+- **Carbon Design System:** Carbon's HeaderContainer, Header, fixed SideNav, responsive Grid, forms, tabs and DataTable components with Carbon's Sass design tokens.
+- **Tremor:** the OSS dashboard template's shell, navigation and Tailwind tokens, with Tremor's documented reusable form/table components.
 - **Original:** production `AppLayout`, `PlayerStatsTable`, shared Player Stats styles and production stat formatter render the real baseline. Its preview uses the fixture view instead of connecting to the live application database.
 
 Exact revisions, source paths, MIT notices and required evaluation adaptations are in [PROVENANCE.md](./PROVENANCE.md) and `licenses/`.
 
 ## Verification and screenshots
 
-```powershell
+The smoke compares equivalent sorted and filtered states at Desktop in each supported theme and captures every demo at all three viewport presets. It checks readable controls, navigation and button hover states, exact row parity, sorting/ranks, qualifiers, keyboard operation, outer-page overflow, tablet table scrolling, local logo loads, repeated switch persistence and blocked fixture access. Screenshots and measured switching timings are written beneath ignored `reports/`.
 node ui-evaluation/smoke.mjs
 ```
-
-The smoke compares equivalent sorted and filtered states at 1680×1050 in every supported theme, then captures all five demos at a true 430px browser viewport. It checks readable controls, navigation and button hover states, exact row parity, sorting/ranks, qualifiers, keyboard operation, narrow-page overflow, inner table scrolling, local logo loads, repeated switch persistence and blocked fixture access. Screenshots and measured switching timings are written beneath ignored `reports/`.
 
 Representative captures are in `reports/screenshots/`. The smoke report at `reports/smoke.json` records the complete screenshot matrix and switch timings.
 

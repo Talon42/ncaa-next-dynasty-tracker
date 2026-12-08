@@ -1,0 +1,17 @@
+/* Page and Masthead follow the PatternFly React demo app; table controls use PF components. */
+.pf-eval { min-height: 100vh; }
+.pf-eyebrow { margin-bottom: 8px; color: var(--pf-t--global--color--brand--default); font-size: var(--pf-t--global--font--size--xs); font-weight: var(--pf-t--global--font--weight--heading--bold); letter-spacing: .04em; }
+.pf-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-block: var(--pf-t--global--spacer--lg); }
+.pf-heading p, .pf-card-heading p { margin: 5px 0 0; color: var(--pf-t--global--text--color--subtle); }
+.pf-card { padding-block: 0; }
+.pf-card-heading { display: flex; align-items: center; justify-content: space-between; padding: var(--pf-t--global--spacer--md) var(--pf-t--global--spacer--lg); }
+.pf-card-heading h2 { margin: 0; }
+.pf-readonly { color: var(--pf-t--global--color--brand--default); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.pf-categories { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 0 var(--pf-t--global--spacer--lg) var(--pf-t--global--spacer--md); }
+.pf-categories span { margin-left: auto; color: var(--pf-t--global--text--color--subtle); font-size: 13px; }
+.pf-filter-group { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.pf-filter { min-width: 140px; flex: 1 1 140px; }.pf-filter label, .pf-player-search label { display: block; margin-bottom: 4px; font-size: 12px; }
+.pf-player-search { min-width: 200px; flex: 2 1 220px; }
+.pf-table-scroll { max-width: 100%; overflow: auto; }.pf-table-scroll table { min-width: 1190px; }.pf-player-cell { display: flex; align-items: center; gap: 8px; min-width: 200px; }.pf-player-cell img { width: 34px; height: 34px; flex: 0 0 34px; object-fit: contain; }.pf-player-cell span { display: block; min-width: 0; }.pf-player-cell b, .pf-player-cell small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.pf-player-cell small { color: var(--pf-t--global--text--color--subtle); font-size: 11px; }.pf-num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.pf-footer { display: flex; justify-content: space-between; gap: 12px; padding: 12px 20px; color: var(--pf-t--global--text--color--subtle); font-size: 12px; }
+.pf-sidebar-user { display: flex; align-items: center; gap: 10px; padding: 16px; border-top: 1px solid var(--pf-t--global--border--color--default); }.pf-sidebar-user span { min-width: 0; }.pf-sidebar-user b, .pf-sidebar-user small { display: block; }.pf-sidebar-user b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.pf-sidebar-user small { margin-top: 3px; color: var(--pf-t--global--text--color--subtle); }.pf-nav-label { display: inline-flex; align-items: center; gap: 10px; }.pf-nav-caption { margin: 20px 16px 6px; color: var(--pf-t--global--text--color--subtle); font-size: 11px; font-weight: 600; text-transform: uppercase; }

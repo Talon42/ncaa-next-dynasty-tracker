@@ -1,3 +1,4 @@
 node_modules/
-.npm-cache/
+.npm-cache*/
+.upstream-review/
 reports/
