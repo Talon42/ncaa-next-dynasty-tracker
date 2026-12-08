@@ -56,7 +56,7 @@ export default function PlayerStatsTable({
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">PUNTS</th>
                 </tr>
                 <tr className="statsGroupRow">
-                  <th style={{ whiteSpace: "nowrap", textAlign: "center" }}>RNK</th>
+                  <th style={{ whiteSpace: "nowrap" }}>RNK</th>
                   <th style={{ whiteSpace: "nowrap", textAlign: "left" }}>#</th>
                   <th
                     onClick={() => clickSort("playerName")}
@@ -128,7 +128,7 @@ export default function PlayerStatsTable({
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">EXTRA POINTS</th>
                 </tr>
                 <tr className="statsGroupRow">
-                  <th style={{ whiteSpace: "nowrap", textAlign: "center" }}>RNK</th>
+                  <th style={{ whiteSpace: "nowrap" }}>RNK</th>
                   <th style={{ whiteSpace: "nowrap", textAlign: "left" }}>#</th>
                   <th
                     onClick={() => clickSort("playerName")}
@@ -193,7 +193,7 @@ export default function PlayerStatsTable({
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">SCORING</th>
                 </tr>
                 <tr>
-                  <th style={{ whiteSpace: "nowrap", textAlign: "center" }}>RNK</th>
+                  <th style={{ whiteSpace: "nowrap" }}>RNK</th>
                   <th style={{ whiteSpace: "nowrap", textAlign: "left" }}>#</th>
                   <th
                     onClick={() => clickSort("playerName")}
@@ -268,7 +268,7 @@ export default function PlayerStatsTable({
                     <th colSpan={4} className="tableGroupHeader tableGroupDivider">SCORING</th>
                   </tr>
                 <tr>
-                  <th style={{ whiteSpace: "nowrap", textAlign: "center" }}>RNK</th>
+                  <th style={{ whiteSpace: "nowrap" }}>RNK</th>
                   <th style={{ whiteSpace: "nowrap", textAlign: "left" }}>#</th>
                 <th
                   onClick={() => clickSort("playerName")}
@@ -323,7 +323,7 @@ export default function PlayerStatsTable({
               </>
             ) : (
               <tr>
-                <th style={{ whiteSpace: "nowrap", textAlign: "center" }}>RNK</th>
+                <th style={{ whiteSpace: "nowrap" }}>RNK</th>
                 <th style={{ whiteSpace: "nowrap", textAlign: "left" }}>#</th>
                 <th
                   onClick={() => clickSort("playerName")}
@@ -345,7 +345,7 @@ export default function PlayerStatsTable({
                   onClick={() => clickSort("classYear")}
                   style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
                   title="Sort"
-                  className="centerCol"
+                  className="rankCol"
                 >
                   YR{sortIndicator("classYear")}
                 </th>

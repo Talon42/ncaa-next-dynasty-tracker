@@ -52,6 +52,10 @@
   text-overflow: ellipsis;
 }
 
+.playerStatsTable tbody td.playerStatsNameCol {
+  font-weight: 600;
+}
+
 .playerStatsTable th.playerStatsNameCol,
 .playerStatsTable td.playerStatsNameCol {
   padding-left: 18px;

@@ -42,17 +42,17 @@ export function ClassRankingsTable({ classSortKey, classSortDir, clickClassSort,
         </colgroup>
         <thead><tr>{CLASS_RANKING_COLUMNS.map(([key, label]) => (
           <th key={key} scope="col"
-            className={key === "rank" ? "centerCol" : key === "school" ? "playerStatsNameCol" : "statCol"}
+            className={key === "rank" ? "rankCol" : key === "school" ? "playerStatsNameCol" : "statCol"}
             aria-sort={classSortKey === key ? (classSortDir === "asc" ? "ascending" : "descending") : "none"}
             onClick={() => clickClassSort(key)}
             style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
             title={`Sort by ${label}`}>
-            {label.toUpperCase()}{classSortKey === key ? (classSortDir === "asc" ? " ↑" : " ↓") : ""}
+            {label.toUpperCase()}{classSortKey === key ? <span className="tableSortIndicator" aria-hidden="true">{classSortDir === "asc" ? "↑" : "↓"}</span> : null}
           </th>
         ))}</tr></thead>
         <tbody>{sortedClassRows.map((row) => (
           <tr key={row.tgid}>
-            <td data-label="Rank" className="centerCol">{row.rank}</td>
+            <td data-label="Rank" className="rankCol">{row.rank}</td>
             <td data-label="School" className="playerStatsNameCol">
               <span className="rosterNameCell">
                 {row.logoUrl && <img className="teamLogo" src={row.logoUrl} alt="" aria-hidden="true"
@@ -93,7 +93,7 @@ export function ProspectsTable({ sortKey, sortDir, clickSort, displayed, openPro
               aria-sort={sortKey === key ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
               <button type="button" className="recruitSortButton" onClick={() => clickSort(key)}
                 aria-label={`Sort by ${label}${sortKey === key ? `, ${sortDir === "asc" ? "ascending" : "descending"}` : ""}`}>
-                {label.toUpperCase()}{sortKey === key ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                {label.toUpperCase()}{sortKey === key ? <span className="tableSortIndicator" aria-hidden="true">{sortDir === "asc" ? "↑" : "↓"}</span> : null}
               </button>
             </th>
           ))}

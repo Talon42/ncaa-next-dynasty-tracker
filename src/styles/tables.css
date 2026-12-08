@@ -58,15 +58,31 @@
   box-shadow: none !important;
 }
 
-/* Internal vertical column borders (apply to all but last column) */
-.table th:not(:last-child),
-.table td:not(:last-child) {
+/* Column boundaries are opt-in: grouped statistic tables add their own dividers. */
+.table:not(.statsTable):not(.coachesTable) th:not(:last-child),
+.table:not(.statsTable):not(.coachesTable) td:not(:last-child) {
   border-right: 1px solid var(--border);
 }
 
 /* First row bottom border: applies to thead th, or tbody first row cells if no thead */
 .table thead th {
   border-bottom: 1px solid var(--border);
+}
+
+/* Keep clickable sort cues consistent and give the active sort a quiet underline. */
+.table thead th:has(.tableSortIndicator) {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--text-secondary) 42%, transparent) !important;
+}
+
+.tableSortIndicator {
+  display: inline-block;
+  margin-left: 4px;
+  color: var(--text-secondary);
+  font-size: 0.9em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.04em;
 }
 .table tbody tr:first-child th {
   border-bottom: 1px solid var(--border);
@@ -225,6 +241,10 @@ table tr:first-child th {
   font-variant-numeric: tabular-nums;
 }
 
+.playerStatsTable td.statCol {
+  text-align: right;
+}
+
 .playerStatsTable th.statCol,
 .playerStatsTable th.playerStatsGCol {
   text-align: right;
@@ -244,6 +264,16 @@ table tr:first-child th {
 .table th.centerCol,
 .table td.centerCol {
   text-align: center;
+}
+
+.table th.rankCol,
+.table td.rankCol {
+  text-align: left;
+}
+
+.playerStatsTable th:first-child,
+.playerStatsTable td:first-child {
+  text-align: left;
 }
 
 .playerStatsTable th:first-child,
@@ -311,7 +341,7 @@ table tr:first-child th {
 }
 
 .table tbody tr { background: var(--panel); }
-.table tbody tr:nth-child(even) { background: var(--panel-alternate); }
+.table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--panel-alternate) 72%, var(--panel)); }
 .table tbody tr:hover { background: var(--surface-hover); }
 
 .playerSeasonNoteCell {

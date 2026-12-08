@@ -42,7 +42,7 @@ export default function TeamRosterTable({
           </colgroup>
           <thead>
             <tr>
-              <th style={{ whiteSpace: "nowrap", textAlign: "center" }}>RNK</th>
+              <th style={{ whiteSpace: "nowrap" }}>RNK</th>
               <th
                 onClick={() => clickSort("jerseyNumber")}
                 style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap", textAlign: "left" }}
@@ -94,7 +94,7 @@ export default function TeamRosterTable({
           <tbody>
             {displayedRows.map((r, idx) => (
               <tr key={`${r.playerUid || r.pgid || idx}`}>
-                <td data-label="RNK" className="centerCol">
+                <td data-label="RNK" className="rankCol">
                   {rankLabels[idx] || ""}
                 </td>
                 <td data-label="#" style={{ textAlign: "left" }}>

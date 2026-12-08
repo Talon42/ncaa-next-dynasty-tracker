@@ -674,7 +674,7 @@ export default function PlayerStats() {
 
   function sortIndicator(key) {
     if (sortKey !== key) return "";
-    return sortDir === "asc" ? " ↑" : " ↓";
+    return <span className="tableSortIndicator" aria-hidden="true">{sortDir === "asc" ? "↑" : "↓"}</span>;
   }
 
   const hasAnyYears = availableYears.length > 0;
