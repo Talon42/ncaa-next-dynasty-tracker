@@ -9,15 +9,15 @@
 
 :root {
   /* Design system */
-  --red: #d30000;
-  --text: #F1F1F1;
-  --bg: #181818;
-  --panel: #202020;
-  --panel-elevated: #292929;
-  --panel-alternate: color-mix(in srgb, var(--panel) 75%, var(--panel-elevated));
-  --surface-hover: #303030;
+  --red: #D30000;
+  --text: #F5F5F5;
+  --bg: #121212;
+  --panel: #242424;
+  --panel-elevated: #303030;
+  --panel-alternate: #292929;
+  --surface-hover: #383838;
   --muted: #B5B5B5;
-  --border: #363636;
+  --border: #404040;
 
   --radius: 14px;
   --app-control-radius: 12px;
