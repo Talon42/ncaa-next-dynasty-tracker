@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { deserialize, serialize } from "node:v8";
 import { manifest } from "./fixtures.mjs";
 
@@ -17,15 +17,22 @@ async function files(path) {
   return result.flat();
 }
 
-export async function fingerprint() {
-  const hash = createHash("sha256").update(JSON.stringify([process.version, process.platform, manifest]));
-  // Feature code is re-executed by the selected downstream validator on every cache hit.
-  // It does not derive archive snapshots, so presentation edits should not invalidate them.
+export async function cacheFingerprintPaths(root = process.cwd()) {
+  // Feature interaction, selection, reporting and native migration checks do not produce archive checkpoints.
   const roots = ["src/import", "src/database", "src/domain", "src/services", "src/utils", "public",
-    "tests/harness", "tests/validators", "tests/fixtures"];
-  const paths = (await Promise.all(roots.map(files))).flat()
-    .concat("package.json", "package-lock.json", "vite.config.js", "electron/dynastyFolder.js").sort();
-  const contents = await Promise.all(paths.map((path) => readFile(path)));
+    "tests/validators", "tests/fixtures"];
+  const archiveHarness = ["tests/harness/fixtures.mjs", "tests/harness/node-runtime.mjs",
+    "tests/harness/application.js", "tests/harness/replay.mjs", "tests/harness/recovery.mjs"];
+  const nested = (await Promise.all(roots.map((path) => files(resolve(root, path))))).flat()
+    .map((path) => relative(root, path).replaceAll("\\", "/"));
+  return [...new Set([...nested, ...archiveHarness, "package.json", "package-lock.json"])].sort();
+}
+
+export async function fingerprint(root = process.cwd()) {
+  const hash = createHash("sha256").update(JSON.stringify([process.version, process.platform, manifest]));
+  // Fingerprint only inputs that can change freshly validated archive checkpoints.
+  const paths = await cacheFingerprintPaths(root);
+  const contents = await Promise.all(paths.map((path) => readFile(resolve(root, path))));
   for (const [index, path] of paths.entries()) {
     hash.update(path + "\0" + contents[index].length + "\0").update(contents[index]);
   }

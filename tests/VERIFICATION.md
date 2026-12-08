@@ -158,3 +158,19 @@ Feature `.jsx` paths now select their domain validators and the web production b
 | Isolated `npm run test:ui` with `DYNASTY_CHROMIUM` set to installed Chrome 158.0.8127.108 | Passed in 14.41 s: 4 assertions, 0 failures, 0 blocked, 0 errors. Browser refresh took 13.51 s; migration took 0.15 s. `NATIVE-01` remains skipped because real Windows Electron IPC and directory permissions are not exercised. |
 
 The final verification is complete across native, fresh-data, and Chromium stages, with the browser stage run separately after configuring the installed browser. A single combined command did not reach its browser stage because the default Playwright binary was missing. No web or Electron production build was run because this closeout changes test selection and instructions only; no product JSX or other production code changed. Actual Electron IPC/picker permissions and the data coverage gaps listed above remain outside this verification.
+
+## Development-workflow corrections — December 8, 2026
+
+The affected selector now composes checks for mixed changes instead of escalating unrelated categories to fresh replay and browser integration. Regression assertions cover CSS plus documentation, feature plus shared CSS, shared components, shell/navigation, browser-only tests, selection/reporting, rankings, multiple feature domains, importer/persistence, and unknown paths. Rankings map to the games/standings contract. The archive cache now fingerprints archive-producing code, validators, source assets, dependencies, and fixture data while excluding browser, selection, and reporting code. Focused cache assertions confirm that importer/fixture changes invalidate and browser-only changes do not.
+
+The browser runner supports focused route, fixture-backed filter, and folder-reader scenarios. The full scenario retains real refresh, rollover, persistence, migration, and folder-reader coverage. It ignores only Chromium's exact `ERR_FAILED` console message for requests the harness deliberately blocks; page exceptions and other console errors remain failures.
+
+| Check | Result |
+|---|---|
+| Native checks | 17 passed, 0 failed in 0.79 s. |
+| Focused routes | Passed in 1.72 s, no fixture imports. |
+| Focused folder reader | Passed 2 assertions in 0.07 s on one verified fixture. |
+| Full browser scenario | Passed 4 assertions in 16.87 s, including two real refreshes, rollover, IndexedDB persistence, compact filters, and migration. |
+| Combined `npm run test:all` | Passed 1,494,833 assertions with 0 failures, 0 blocked checks, and 0 errors; elapsed 67.91 s. Fresh data replay took 49.71 s and browser checks took 16.82 s. Five documented coverage gaps remain, including native Windows IPC/picker permissions. |
+
+No screenshots or visual comparisons were run. All 11 active regression fixtures were consumed and verified against their unchanged manifest hashes.

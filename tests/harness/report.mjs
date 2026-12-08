@@ -4,7 +4,9 @@ import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
 export const outputDir = resolve(process.env.DYNASTY_REPORTS ?? ".regression/reports");
-const git = (args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+const git = (args) => execFileSync("git", args, {
+  encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10_000,
+}).trim();
 
 export class Report {
   started = performance.now();

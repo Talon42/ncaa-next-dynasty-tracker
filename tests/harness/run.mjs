@@ -6,13 +6,15 @@ import { affectedScope, chooseAffected, targetedSuites } from "./selection.mjs";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { suite: { type: "string" }, base: { type: "string" }, "no-cache": { type: "boolean" } },
+  options: { suite: { type: "string" }, base: { type: "string" }, scenario: { type: "string" }, "no-cache": { type: "boolean" } },
 });
 const mode = positionals[0] ?? "dynasty";
-if (positionals.length > 1 || !["dynasty", "affected", "ui", "all"].includes(mode)
+const scenario = values.scenario ?? (mode === "ui" ? positionals[1] : undefined);
+if (positionals.length > (mode === "ui" && positionals[1] && !values.scenario ? 2 : 1) || !["dynasty", "affected", "ui", "all"].includes(mode)
   || (values.suite && (mode !== "dynasty" || !targetedSuites.includes(values.suite)))
-  || (values.base && mode !== "affected")) {
-  console.error("Usage: node tests/harness/run.mjs [dynasty|affected|ui|all] [--suite <domain>] [--base <ref>] [--no-cache]");
+  || (values.base && mode !== "affected")
+  || (scenario && (mode !== "ui" || !["routes", "filters", "folder", "full"].includes(scenario)))) {
+  console.error("Usage: node tests/harness/run.mjs [dynasty|affected|ui|all] [--suite <domain>] [--base <ref>] [--scenario <routes|filters|folder|full>] [--no-cache]");
   process.exit(2);
 }
 
@@ -33,7 +35,14 @@ if (mode === "affected") {
 
 const report = new Report(values.suite ? "dynasty-" + values.suite : mode, [options.reason]);
 if (options.selection) report.selection.push(options.selection);
-const budget = { all: 60_000, affected: 10_000, ui: 30_000, dynasty: values.suite ? 5_000 : 30_000 }[mode];
+if (scenario) options.uiScenario = scenario;
+const stageBudget = { native: 5_000, build: 10_000, data: 70_000,
+  routes: 10_000, folder: 5_000, filters: 25_000, full: 25_000 };
+const budget = mode === "affected"
+  ? (stageBudget.native + (options.build ? stageBudget.build : 0) + (options.data ? stageBudget.data : 0) +
+    (options.ui ? stageBudget[options.uiScenario ?? "full"] : 0))
+  : ({ all: stageBudget.native + stageBudget.data + stageBudget.full,
+    ui: stageBudget[options.uiScenario ?? "full"], dynasty: values.suite ? 5_000 : stageBudget.data }[mode]);
 
 async function runData(fixtures) {
   const { withApplication } = await import("./node-runtime.mjs");
@@ -115,22 +124,29 @@ async function runData(fixtures) {
 
 try {
   if (options.native) await timed(report.timings, "native", () =>
-    execFileSync(process.execPath, ["--test", "tests/*.test.js"], { stdio: "inherit" }));
+    execFileSync(process.execPath, ["--test", "tests/*.test.js"], { stdio: "inherit", timeout: 120_000 }));
   if (options.build) await timed(report.timings, "build", () =>
-    execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build"], { stdio: "inherit" }));
+    execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build"], { stdio: "inherit", timeout: 120_000 }));
   if (options.data || options.suite || options.ui) {
-    const entries = options.data || options.suite ? undefined : [fixtureByRole("browserSeason"), fixtureByRole("rollover")];
+    const browserScenario = options.uiScenario ?? "full";
+    const entries = options.data || options.suite ? undefined : browserScenario === "routes" ? []
+      : browserScenario === "filters" ? [fixtureByRole("browserSeason")]
+        : browserScenario === "folder" ? [fixtureByRole("browserSeason")]
+        : [fixtureByRole("browserSeason"), fixtureByRole("rollover")];
     const fixtures = await timed(report.timings, "readAndHash", () => readFixtures(entries));
     report.fixtureCount = fixtures.length;
     const publishCache = options.data || options.suite ? await timed(report.timings, "data", () => runData(fixtures)) : null;
     if (options.ui) {
-      const { testBrowser } = await import("./browser.mjs");
-      const ready = [fixtureByRole("browserSeason"), fixtureByRole("rollover")]
-        .map((entry) => fixtures.find((fixture) => fixture.name === entry.name));
       const { testFolder } = await import("./folder.mjs");
-      await testFolder(report, ready[0]);
-      await timed(report.timings, "browser", () => testBrowser(report, ready));
-      report.issue("skip", "NATIVE-01", {}, { reason: "Native Windows IPC and browser directory permissions not exercised" });
+      const firstFixture = fixtures[0];
+      if (["folder", "full"].includes(browserScenario)) await testFolder(report, firstFixture);
+      if (browserScenario !== "folder") {
+        const { testBrowser } = await import("./browser.mjs");
+        const ready = browserScenario === "full" ? [fixtureByRole("browserSeason"), fixtureByRole("rollover")]
+          .map((entry) => fixtures.find((fixture) => fixture.name === entry.name)) : fixtures;
+        await timed(report.timings, "browser", () => testBrowser(report, ready, browserScenario));
+      }
+      if (browserScenario === "full") report.issue("skip", "NATIVE-01", {}, { reason: "Native Windows IPC and browser directory permissions not exercised" });
     }
     await publishCache?.();
   }

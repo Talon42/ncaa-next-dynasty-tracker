@@ -43,8 +43,9 @@ async function migrate(context, base) {
   }
 }
 
-export async function testBrowser(report, fixtures) {
-  const scope = { scenario: "Chromium refresh, persisted archive and v24 migration",
+export async function testBrowser(report, fixtures, scenario = "full") {
+  const scope = { scenario: scenario === "full" ? "Chromium refresh, persisted archive and v24 migration"
+    : scenario === "filters" ? "Chromium fixture refresh and compact-filter interactions" : "Chromium application routes",
     fixtures: fixtures.map(({ name, sha256 }) => ({ name, sha256 })) };
   const duration = report.step(scope);
   const server = await timed(duration, "startVite", async () => {
@@ -66,10 +67,11 @@ export async function testBrowser(report, fixtures) {
     pageContext.setDefaultTimeout(12_000);
     const files = new Map(fixtures.map((f) => [f.name, f.bytes]));
     const [first, rollover] = fixtures;
-    let fixture = first.name;
+    let fixture = first?.name;
     await pageContext.route("**/*", async (route) => {
       const url = route.request().url();
       if (url === base + "__regression/fixture") {
+        if (!fixture || !files.has(fixture)) return route.abort();
         await route.fulfill({ contentType: "application/octet-stream", body: files.get(fixture) });
       } else if (url === base + "__regression/blank") {
         await route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Isolated IndexedDB test</title>" });
@@ -88,6 +90,14 @@ export async function testBrowser(report, fixtures) {
     }, base + "__regression/fixture");
     const page = await pageContext.newPage();
     await page.setViewportSize({ width: 1600, height: 1000 });
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("console", (message) => {
+      // Cross-origin requests are deliberately blocked by the harness and Chromium reports each abort as ERR_FAILED.
+      if (message.type() === "error" && message.text() !== "Failed to load resource: net::ERR_FAILED") {
+        pageErrors.push(message.text());
+      }
+    });
     const button = (name) => page.getByRole("button", { name, exact: true }).filter({ visible: true });
     const dialog = (heading) => page.locator(".modalCard").filter({ has: page.getByRole("heading", { name: heading, exact: true }) });
     const refresh = async () => {
@@ -110,7 +120,17 @@ export async function testBrowser(report, fixtures) {
       return [dynasty.currentYear, dynasty.lastDynastyImport.week, await db.games.count()];
     }, base);
 
-    await timed(duration, "workerRefresh", async () => {
+    if (scenario === "routes") {
+      await timed(duration, "routes", async () => {
+        for (const path of ["", "recruiting", "team/1"]) {
+          await page.goto(base + path);
+          await page.locator("#root").locator(":scope > *").first().waitFor({ state: "attached" });
+          check(`route ${path || "/"}`, await page.getByText("Not found", { exact: true }).count(), 0);
+        }
+      });
+      check("unexpected browser errors", pageErrors, []);
+      report.check("UI-ROUTES", scope, true);
+    } else await timed(duration, "workerRefresh", async () => {
       await page.goto(base);
       await page.getByPlaceholder("e.g., My Dynasty").fill("Regression fixture");
       await button("Create Dynasty").click();
@@ -120,22 +140,24 @@ export async function testBrowser(report, fixtures) {
       await refresh();
       await waitForRefreshClose();
       check("first refresh", await archived(), [2026, 6, 897]);
-      await page.goto(base + "recruiting");
-      await page.getByRole("heading", { name: "Recruiting", exact: true }).waitFor();
-      const classYear = page.getByRole("combobox", { name: "Recruiting class year" });
-      await classYear.locator("option").first().waitFor({ state: "attached" });
-      check("visible class year", await classYear.inputValue(), "2027");
-      await page.goto(base + "team/1");
-      await page.getByRole("heading", { name: /^Air Force Falcons(?: #\d+)?$/ }).waitFor();
-      await page.goto(base);
-      fixture = rollover.name;
-      await refresh();
-      await button("Import Anyway").click({ timeout: 30_000 });
-      await waitForRefreshClose();
-      check("accepted rollover", await archived(), [2027, 0, 1744]);
-      await page.reload();
-      await page.getByRole("heading", { name: /Schedule/ }).first().waitFor();
-      check("same native IndexedDB after reload", await archived(), [2027, 0, 1744]);
+      if (scenario === "full") {
+        await page.goto(base + "recruiting");
+        await page.getByRole("heading", { name: "Recruiting", exact: true }).waitFor();
+        const classYear = page.getByRole("combobox", { name: "Recruiting class year" });
+        await classYear.locator("option").first().waitFor({ state: "attached" });
+        check("visible class year", await classYear.inputValue(), "2027");
+        await page.goto(base + "team/1");
+        await page.getByRole("heading", { name: /^Air Force Falcons(?: #\d+)?$/ }).waitFor();
+        await page.goto(base);
+        fixture = rollover.name;
+        await refresh();
+        await button("Import Anyway").click({ timeout: 30_000 });
+        await waitForRefreshClose();
+        check("accepted rollover", await archived(), [2027, 0, 1744]);
+        await page.reload();
+        await page.getByRole("heading", { name: /Schedule/ }).first().waitFor();
+        check("same native IndexedDB after reload", await archived(), [2027, 0, 1744]);
+      }
 
       await page.setViewportSize({ width: 1024, height: 768 });
       const verifyCompactFilters = async (path, heading, buttonName) => {
@@ -156,18 +178,21 @@ export async function testBrowser(report, fixtures) {
       await verifyCompactFilters("player-stats", /Player .* Stats/, "Show filters");
       await verifyCompactFilters("team-rosters", /Team Rosters/, "Show filters");
       await verifyCompactFilters("player-awards", "Player Awards", "Filters");
+      check("unexpected browser errors", pageErrors, []);
     });
-    report.check("UI-03", scope, true);
+    report.check(scenario === "full" ? "UI-03" : "UI-FILTERS", scope, true);
     await pageContext.close();
 
-    const migrationContext = await browser.newContext();
-    try {
-      await migrationContext.route(base + "__regression/blank", (route) =>
-        route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Isolated migration</title>" }));
-      const result = await timed(duration, "nativeMigration", () => migrate(migrationContext, base));
-      report.equal("STORE-02", { ...scope, table: "recruitingClassRankings" }, result, [25, 18000, 18000, "table", 1]);
-    } finally {
-      await migrationContext.close();
+    if (scenario === "full") {
+      const migrationContext = await browser.newContext();
+      try {
+        await migrationContext.route(base + "__regression/blank", (route) =>
+          route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Isolated migration</title>" }));
+        const result = await timed(duration, "nativeMigration", () => migrate(migrationContext, base));
+        report.equal("STORE-02", { ...scope, table: "recruitingClassRankings" }, result, [25, 18000, 18000, "table", 1]);
+      } finally {
+        await migrationContext.close();
+      }
     }
   } finally {
     await browser?.close();

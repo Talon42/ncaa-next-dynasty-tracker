@@ -1,6 +1,6 @@
 # UI architecture
 
-`src/styles/index.css` is the single production stylesheet entry point. Its import sequence is the cascade contract: foundations first, shared layout and primitives next, followed by feature owners and the remaining cross-feature adaptations. Keep moved rules in the narrowest stylesheet that owns their rendered behavior, and compare the affected views at desktop and compact widths when changing that order.
+`src/styles/index.css` is the single production stylesheet entry point. Its import sequence is the cascade contract: foundations first, shared layout and primitives next, followed by feature owners and the remaining cross-feature adaptations. Keep moved rules in the narrowest stylesheet that owns their rendered behavior. Automated UI verification is functional only; application owners review visual appearance. Screenshot capture, visual comparisons, pixel testing, screenshot matrices, and aesthetic evaluation are not routine requirements.
 
 ## Style ownership
 
@@ -22,7 +22,7 @@ Player and coach profiles share the compact profile-header treatment; coach-spec
 
 ## Responsive behavior and known defect
 
-The application shell switches from the desktop sidebar to the mobile header and single-column content at 1440 px. The smaller 1024 px rules adjust header spacing and page/table sizing. Keep the effective values and breakpoints stable during organizational work; responsive visual comparisons cover 1920×1080, 1366×768, and 1024×768.
+The application shell switches from the desktop sidebar to the mobile header and single-column content at 1440 px. The smaller 1024 px rules adjust header spacing and page/table sizing. Keep the effective values and breakpoints stable during organizational work. Functional browser checks should cover only interactions relevant to the code change; visual review belongs to the application owner.
 
 Known pre-existing defect: between 1025 px and 1440 px, the three compact-filter pages render compact filter markup, but `.filterMenuBtn` is only revealed at 1024 px and below. At intermediate widths the regular controls are hidden and the compact menu trigger is also hidden. This phase preserves that behavior rather than making an unreviewed product change; browser interaction coverage exercises the menu at 1024 px.
 

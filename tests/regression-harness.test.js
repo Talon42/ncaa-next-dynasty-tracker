@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm, writeFile, rename, unlink } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile, rename, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Report } from "./harness/report.mjs";
 import { affectedScope, chooseAffected } from "./harness/selection.mjs";
+import { cacheFingerprintPaths, fingerprint } from "./harness/cache.mjs";
 import { fixtureByRole } from "./harness/fixtures.mjs";
 import { activeRosterRows, matchRosterLifecycle, validatePlayers } from "./validators/players.mjs";
 import { validateHonors } from "./validators/honors.mjs";
@@ -113,18 +114,63 @@ test("wrong archived score and wrong coach career total produce actionable findi
   assert.deepEqual(r.checks.map((entry) => [entry.id, entry.scope.entity]), [["GAME-01", "1/1/2"], ["COACH-03", "7"]]);
 });
 
-test("affected selection escalates shared or unknown changes and scopes downstream work", () => {
+test("affected selection composes only the checks required by changed contracts", () => {
   assert.equal(chooseAffected(["src/import/decoder/db08.js"]).data, true);
+  assert.equal(chooseAffected(["src/database/db.js", "TESTING.md"]).data, true);
   assert.equal(chooseAffected(null).ui, true);
   assert.equal(chooseAffected(["src/features/standings/conferenceRecords.js"]).suite, "games");
+  assert.equal(chooseAffected(["src/features/rankings/CoachesPollRankings.jsx"]).suite, "games");
   assert.equal(chooseAffected(["src/features/players/playerCareerStats.js"]).suite, "players");
   assert.equal(chooseAffected(["src/features/players/Player.jsx"]).build, true);
   assert.equal(chooseAffected(["src/features/players/playerCareerStats.js"]).build, false);
-  assert.equal(chooseAffected(["src/features/teams/TeamStats.jsx"]).ui, false);
+  assert.equal(chooseAffected(["src/features/teams/TeamStats.jsx"]).ui, undefined);
   assert.equal(chooseAffected(["src/app/AppLayout.jsx"]).ui, true);
   assert.equal(chooseAffected(["src/features/players/Player.jsx", "src/features/teams/TeamStats.jsx"]).suite, "all");
+  const cssDocs = chooseAffected(["src/styles/tables.css", "TESTING.md"]);
+  assert.equal(cssDocs.build, true);
+  assert.equal(cssDocs.data, undefined);
+  assert.equal(cssDocs.ui, undefined);
+  const featureCss = chooseAffected(["src/features/teams/TeamStats.jsx", "src/styles/tables.css"]);
+  assert.equal(featureCss.suite, "teams");
+  assert.equal(featureCss.data, undefined);
+  assert.equal(featureCss.ui, undefined);
+  assert.equal(chooseAffected(["src/components/filters/CompactFilterMenu.jsx"]).uiScenario, "filters");
+  assert.equal(chooseAffected(["src/components/filters/CompactFilterMenu.jsx", "src/styles/controls.css"]).data, undefined);
+  assert.equal(chooseAffected(["src/app/AppLayout.jsx", "src/styles/shell.css"]).uiScenario, "routes");
+  assert.equal(chooseAffected(["tests/harness/browser.mjs"]).data, undefined);
+  assert.equal(chooseAffected(["tests/harness/folder.mjs"]).uiScenario, "folder");
+  assert.equal(chooseAffected(["tests/harness/selection.mjs", "tests/harness/report.mjs"]).ui, undefined);
+  assert.equal(chooseAffected(["src/features/recruiting/Recruiting.jsx", "src/features/awards/Awards.jsx"]).suite, "all");
+  assert.equal(chooseAffected(["src/features/players/Player.jsx", "src/styles/tables.css", "TESTING.md"]).suite, "players");
+  assert.equal(chooseAffected(["src/unknown-contract.js"]).data, true);
   assert.equal(chooseAffected(["src/styles/index.css"]).build, true);
   assert.equal(chooseAffected(["TESTING.md"]).native, true);
+});
+
+test("archive cache fingerprints data and validation inputs but excludes browser and reporting code", async () => {
+  const root = await mkdtemp(join(tmpdir(), "dynasty-cache-scope-"));
+  try {
+    for (const path of ["src/import", "src/database", "src/domain", "src/services", "src/utils", "public",
+      "tests/validators", "tests/fixtures", "tests/harness"]) await mkdir(join(root, path), { recursive: true });
+    for (const path of ["package.json", "package-lock.json", "src/import/decoder.js", "tests/fixtures/input.sav",
+      "tests/validators/check.mjs", "tests/harness/replay.mjs", "tests/harness/application.js", "tests/harness/fixtures.mjs",
+      "tests/harness/node-runtime.mjs", "tests/harness/recovery.mjs", "tests/harness/browser.mjs",
+      "tests/harness/selection.mjs", "tests/harness/report.mjs"]) await writeFile(join(root, path), "baseline");
+    const inputs = await cacheFingerprintPaths(root);
+    for (const relevant of ["src/import/decoder.js", "tests/fixtures/input.sav", "tests/validators/check.mjs", "tests/harness/replay.mjs"]) {
+      assert.ok(inputs.includes(relevant), `${relevant} must invalidate cached archives`);
+    }
+    for (const unrelated of ["tests/harness/browser.mjs", "tests/harness/selection.mjs", "tests/harness/report.mjs"]) {
+      assert.ok(!inputs.includes(unrelated), `${unrelated} must not invalidate cached archives`);
+    }
+    const before = await fingerprint(root);
+    await writeFile(join(root, "tests/harness/browser.mjs"), "browser-only change");
+    assert.equal(await fingerprint(root), before);
+    await writeFile(join(root, "src/import/decoder.js"), "decoder change");
+    assert.notEqual(await fingerprint(root), before);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("affected scope includes committed, staged, unstaged, renamed, deleted, and untracked paths", async () => {

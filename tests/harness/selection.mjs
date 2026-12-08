@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 
 const git = (args, cwd) => execFileSync("git", args, {
-  cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 4 * 1024 * 1024,
+  cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 4 * 1024 * 1024, timeout: 10_000,
 }).trim();
 
 export const targetedSuites = ["teams", "games", "players", "coaches", "recruiting", "awards"];
@@ -26,7 +26,7 @@ const isDocs = (path) => /(^|\/)[^/]+\.(md|txt)$/i.test(path);
 const suiteForPath = (path) => {
   if (path.startsWith("src/features/teams/")) return "teams";
   if (path.startsWith("src/features/games/") || path.startsWith("src/features/standings/") ||
-      path.startsWith("src/features/postseason/")) return "games";
+      path.startsWith("src/features/postseason/") || path.startsWith("src/features/rankings/")) return "games";
   if (path.startsWith("src/features/players/")) return "players";
   if (path.startsWith("src/features/coaches/")) return "coaches";
   if (path.startsWith("src/features/recruiting/")) return "recruiting";
@@ -34,26 +34,57 @@ const suiteForPath = (path) => {
   return null;
 };
 
+const isCss = (path) => path.endsWith(".css");
+const isPresentation = (path) => path.startsWith("src/components/");
+const isShell = (path) => path.startsWith("src/app/");
+const isBrowserTest = (path) => path === "tests/harness/browser.mjs";
+const isSelectionOrReport = (path) => path === "tests/harness/selection.mjs" ||
+  path === "tests/harness/report.mjs" || path === "tests/harness/run.mjs" || path === "tests/regression-harness.test.js";
+const isDataTest = (path) => path.startsWith("tests/harness/") &&
+  !isBrowserTest(path) && !isSelectionOrReport(path) && path !== "tests/harness/cache.mjs";
+const isFeature = (path) => Boolean(suiteForPath(path));
+
 export function chooseAffected(paths) {
   if (!paths) return { native: true, data: true, ui: true, reason: "Unable to resolve Git change scope" };
-  if (!paths.length || paths.every(isDocs)) {
-    return { native: true, reason: paths.length ? "Documentation only" : "No changed paths" };
-  }
-  if (paths.every((path) => path.endsWith(".css"))) {
-    return { native: true, build: true, reason: "Stylesheet-only changes" };
-  }
+  if (!paths.length) return { native: true, reason: "No changed paths" };
 
-  const suites = new Set(paths.map(suiteForPath));
-  const featureOnly = paths.every((path) => suiteForPath(path));
-  const needsUI = paths.some((path) => path.startsWith("src/app/") || path.startsWith("src/styles/") ||
-    (path.endsWith(".jsx") && !suiteForPath(path)));
-  const featureBuild = featureOnly && paths.some((path) => path.endsWith(".jsx"));
-  if (featureOnly && suites.size === 1) {
-    return { native: true, suite: [...suites][0], ui: needsUI, build: featureBuild,
-      reason: `Affected ${[...suites][0]} feature${needsUI ? " and browser UI" : ""}` };
+  const suites = new Set(paths.map(suiteForPath).filter(Boolean));
+  const docsOnly = paths.every(isDocs);
+  const cssOnlyWithDocs = paths.every((path) => isDocs(path) || isCss(path));
+  const featuresAndDocs = paths.every((path) => isFeature(path) || isCss(path) || isDocs(path));
+  const presentationAndDocs = paths.every((path) => isPresentation(path) || isCss(path) || isDocs(path));
+  const shellAndDocs = paths.every((path) => isShell(path) || isCss(path) || isDocs(path));
+  const testsAndDocs = paths.every((path) => path.startsWith("tests/") || isDocs(path));
+  const known = paths.every((path) => isDocs(path) || isCss(path) || isFeature(path) || isPresentation(path) ||
+    isShell(path) || path.startsWith("tests/") || path.startsWith("src/domain/") || path.startsWith("src/import/") ||
+    path.startsWith("src/database/") || path.startsWith("src/dynasty/") || path.startsWith("src/services/") ||
+    path.startsWith("src/utils/"));
+
+  if (docsOnly) return { native: true, reason: "Documentation-only changes" };
+  if (cssOnlyWithDocs) return { native: true, build: true, reason: "Stylesheet and documentation changes" };
+  if (featuresAndDocs) {
+    return { native: true, suite: suites.size === 1 ? [...suites][0] : "all",
+      build: paths.some((path) => path.endsWith(".jsx") || isCss(path)),
+      reason: suites.size > 1 ? "Multiple feature domains changed" : `Affected ${[...suites][0]} feature` };
   }
-  if (featureOnly) {
-    return { native: true, suite: "all", ui: needsUI, build: featureBuild, reason: "Multiple feature domains changed" };
+  if (presentationAndDocs) return { native: true, ui: true, build: true, uiScenario: "filters",
+    reason: "Shared presentation component changes" };
+  if (shellAndDocs) return { native: true, ui: true, build: true, uiScenario: "routes",
+    reason: "Application shell or navigation changes" };
+  if (testsAndDocs) {
+    if (paths.every((path) => isDocs(path) || path === "tests/harness/folder.mjs")) return { native: true, ui: true, uiScenario: "folder", reason: "Desktop folder-reader test changes" };
+    if (paths.every((path) => isDocs(path) || isBrowserTest(path)) ||
+        (paths.some(isBrowserTest) && paths.every((path) => isDocs(path) || isBrowserTest(path) || isSelectionOrReport(path)))) {
+      return { native: true, ui: true, uiScenario: "filters", reason: "Browser interaction or reporting test changes" };
+    }
+    if (paths.every((path) => isDocs(path) || isSelectionOrReport(path))) return { native: true, reason: "Test selection or reporting changes" };
+    if (paths.every((path) => isDocs(path) || path === "tests/harness/cache.mjs")) return { native: true, data: true, reason: "Validated archive cache changes" };
+    if (paths.every((path) => isDocs(path) || isDataTest(path))) return { native: true, data: true, reason: "Data replay or validator changes" };
   }
-  return { native: true, data: true, ui: true, reason: "Shared, persistence, test, or unclassified changes" };
+  if (known && paths.some((path) => path.startsWith("src/import/") || path.startsWith("src/database/") ||
+      path.startsWith("src/domain/") || path.startsWith("src/dynasty/") || path.startsWith("src/services/") ||
+      path.startsWith("src/utils/"))) {
+    return { native: true, data: true, ui: true, reason: "Importer, persistence, shared rules, or lifecycle changes" };
+  }
+  return { native: true, data: true, ui: true, reason: "Unknown or high-risk changes" };
 }
