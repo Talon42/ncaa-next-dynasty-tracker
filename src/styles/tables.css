@@ -217,19 +217,18 @@ table tr:first-child th {
 .table th.statCol,
 .table td.statCol {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .playerStatsTable td.statCol,
 .playerStatsTable td.playerStatsGCol {
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
 }
 
 .playerStatsTable th.statCol,
 .playerStatsTable th.playerStatsGCol {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
 }
 
 .playerStatsTable th.playerStatsGCol,

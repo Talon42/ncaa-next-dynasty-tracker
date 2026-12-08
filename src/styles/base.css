@@ -1,4 +1,12 @@
 /* Theme tokens and global element defaults. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/InterVariable.woff2") format("woff2");
+}
+
 :root {
   /* Design system */
   --red: #d30000;
@@ -16,8 +24,7 @@
   --app-control-radius: 12px;
   --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
 
-  --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji",
-    "Segoe UI Emoji";
+  --font: "Inter", sans-serif;
 
   --gap: 14px;
   --sidebar-w: 292px;
