@@ -52,6 +52,10 @@ export function preferOffseasonRecruitDisplay(inSeasonRecruit, offseasonRecruit)
   }
   return {
     ...inSeasonRecruit,
+    nationalRank: offseasonRecruit.nationalRank ?? inSeasonRecruit.nationalRank,
+    positionRank: offseasonRecruit.positionRank ?? inSeasonRecruit.positionRank,
+    recruitingOriginalPosition: offseasonRecruit.position ?? inSeasonRecruit.recruitingOriginalPosition
+      ?? inSeasonRecruit.position,
     overallRating: isValidRecruitRating(offseasonRecruit.overallRating)
       ? offseasonRecruit.overallRating : inSeasonRecruit?.overallRating,
     ratings,

@@ -834,6 +834,7 @@ function createPlayerStatsAccumulator({
         jersey: info.jersey ?? null,
         position: info.position ?? null,
         classYear: info.classYear ?? null,
+        overall: info.overall ?? null,
         redshirt: info.redshirt ?? null,
         prideStickers: info.prideStickers ?? null,
         pten: info.pten ?? null,

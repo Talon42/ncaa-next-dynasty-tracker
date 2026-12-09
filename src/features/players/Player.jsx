@@ -13,6 +13,7 @@ import { PLAYER_IDS_PER_TEAM } from "../../domain/players/playerRosterIds";
 import HeaderLogo from "../../components/football/HeaderLogo";
 import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
 import RecruitingStars from "../../components/football/RecruitingStars";
+import RecruitingClassInfo from "../../components/football/RecruitingClassInfo";
 import { ONE_DECIMAL_KEYS, POSITION_LABELS, STAT_DEFS, classLabel, derivedValue, getPlayerStatsPageDefs, positionLabel, rowHasStatsForTab } from "../../domain/players/playerStatsUtils";
 import PlayerHonors from "./PlayerHonors";
 import { orderPlayerTrophyBadges } from "./playerTrophyOrder";
@@ -770,6 +771,13 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
         count={identity?.recruitingCaliberStars}
         source={identity?.recruitingCaliberSource}
         profile
+      />
+      <RecruitingClassInfo
+        nationalRank={identity?.recruitingNationalRank}
+        positionRank={identity?.recruitingPositionRank}
+        positionName={identity?.recruitingOriginalPosition == null
+          ? "" : positionLabel(identity.recruitingOriginalPosition)}
+        classYear={identity?.recruitingClassYear}
       />
     </div>
   );

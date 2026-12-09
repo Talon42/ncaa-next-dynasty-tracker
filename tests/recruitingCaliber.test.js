@@ -1,12 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { withApplication } from "./harness/node-runtime.mjs";
 import {
   buildRecruitingCaliberCandidates,
   estimatedRecruitingCaliber,
+  estimatedRecruitingCaliberFromDecodedOverall,
   matchFreshmanRecruitingCaliber,
   mergeRecruitingCaliber,
   recruitingCaliberFromMatch,
 } from "../src/domain/players/recruitingCaliber.js";
+import { rankFreshmanRecruitingClass } from "../src/domain/recruiting/recruitingProspectRanks.js";
 
 const actualRecruit = {
   dynastyId: "dynasty", seasonYear: 2026, prid: 77, firstName: "Jose", lastName: "Smith",
@@ -36,6 +39,9 @@ test("matching uses class year, name, hometown and committed team, while recordi
     recruitingSourceSeasonYear: 2026,
     recruitingSourcePrid: 77,
     recruitingCaliberPositionMatched: false,
+    recruitingNationalRank: 1,
+    recruitingPositionRank: 1,
+    recruitingOriginalPosition: 4,
   });
   assert.equal(matchFreshmanRecruitingCaliber({
     classYear: 2027, firstName: "Jose", lastName: "Smith", hometownId: 55, tgid: 9, position: 4,
@@ -90,4 +96,93 @@ test("caliber is career-fixed while stronger verified provenance may upgrade an 
     ...verified, recruitingCaliberStars: 5, recruitingClassYear: 2032, recruitingCaliberSource: "rcpt",
   });
   assert.equal(afterTransferRecruiting.recruitingCaliberStars, 4);
+});
+
+test("decoded legacy Overall uses PRLU-equivalent recruiting star boundaries", () => {
+  assert.deepEqual([61, 62, 69, 70, 75, 76, 83, 84].map((overall) =>
+    estimatedRecruitingCaliberFromDecodedOverall(overall, 2027, 2027)?.recruitingCaliberStars),
+  [1, 2, 2, 3, 3, 4, 4, 5]);
+  assert.equal(estimatedRecruitingCaliberFromDecodedOverall(39, 2027, 2027), null);
+  assert.equal(estimatedRecruitingCaliberFromDecodedOverall(null, 2027, 2027), null);
+});
+
+test("profile reconciliation estimates from the earliest persisted legacy rating", async () => {
+  await withApplication(async (app) => {
+    const dynastyId = await app.createDynasty({ name: "Legacy caliber", startYear: 2027 });
+    const playerUid = "legacy-roster-player";
+    await app.db.playerIdentities.put({
+      dynastyId, playerUid, firstName: "Legacy", lastName: "Player", hometown: "55",
+    });
+    const earliest = {
+      dynastyId, playerUid, seasonYear: 2027, pgid: "680", tgid: "8", position: 4, classYear: 0,
+      povr: 62,
+    };
+    assert.equal(Object.hasOwn(earliest, "overall"), false);
+    await app.db.playerSeasonStats.bulkPut([
+      earliest,
+      { ...earliest, seasonYear: 2030, pgid: "680", classYear: 3, overall: 44, povr: 84 },
+    ]);
+
+    await app.reconcilePlayerRecruitingCaliber({ dynastyId, playerUids: [playerUid] });
+    const identity = await app.db.playerIdentities.get([dynastyId, playerUid]);
+    assert.deepEqual([
+      identity.recruitingCaliberStars,
+      identity.recruitingCaliberSource,
+      identity.recruitingClassYear,
+      identity.recruitingSourceSeasonYear,
+    ], [2, "estimated", 2027, 2027]);
+  });
+});
+
+test("class ranking excludes transfers, uses board tie-breaks, and keeps RCPT positional rank", () => {
+  const ranked = rankFreshmanRecruitingClass([
+    { prid: 3, name: "Zulu", position: 4, stars: 4, overall: 30, positionRank: 1 },
+    { prid: 2, name: "Alpha", position: 4, stars: 4, overall: 30, positionRank: 1 },
+    { prid: 1, name: "Top Star", position: 4, stars: 5, overall: 20, positionRank: 3 },
+    { prid: 21001, name: "Transfer", position: 4, stars: 5, overall: 59, transfer: true },
+  ]);
+  assert.deepEqual(ranked.map(({ prid, nationalRank, positionRank }) => [prid, nationalRank, positionRank]), [
+    [1, 1, 3], [2, 2, 1], [3, 3, 1],
+  ]);
+});
+
+test("reconciliation backfills missing ranks on RCPT identities using the full class", async () => {
+  await withApplication(async (app) => {
+    const dynastyId = await app.createDynasty({ name: "Class rank repair", startYear: 2027 });
+    const playerUid = "verified-freshman";
+    await app.db.playerIdentities.put({
+      dynastyId, playerUid, firstName: "Fresh", lastName: "Player", hometown: "55",
+      recruitingCaliberStars: 4, recruitingCaliberSource: "rcpt", recruitingClassYear: 2027,
+      recruitingSourceSeasonYear: 2026, recruitingSourcePrid: 77,
+    });
+    await app.db.playerSeasonStats.put({
+      dynastyId, playerUid, seasonYear: 2027, pgid: "680", tgid: "8", position: 5, classYear: 0,
+      overall: 30, povr: 70,
+    });
+    await app.db.playerSeasonStats.put({
+      dynastyId, playerUid, seasonYear: 2030, pgid: "680", tgid: "12", position: 3, classYear: 3,
+      overall: 59, povr: 99,
+    });
+    const classRows = [
+      { prid: 77, firstName: "Fresh", lastName: "Player", hometownId: 55, position: 4, overall: 30, stars: 4, positionRank: 0 },
+      { prid: 78, firstName: "Top", lastName: "Star", hometownId: 1, position: 4, overall: 20, stars: 5, positionRank: 2 },
+      { prid: 79, firstName: "Better", lastName: "Overall", hometownId: 2, position: 4, overall: 36, stars: 4 },
+      { prid: 21077, firstName: "Transfer", lastName: "Player", hometownId: 55, position: 4, overall: 59, stars: 5, transfer: true },
+    ];
+    await app.db.offseasonRecruits.bulkPut(classRows.map((row) => ({
+      dynastyId, seasonYear: 2026, committedTeamId: "8", transfer: false, ...row,
+    })).map((row) => row.prid >= 21000 ? { ...row, transfer: true } : row));
+    await app.db.recruits.put({
+      dynastyId, seasonYear: 2026, prid: 77, firstName: "Fresh", lastName: "Player", hometownId: 55,
+      position: 5, overall: 59, committed: true, interestedTeams: [{ tgid: "8", score: 2100 }],
+    });
+
+    await app.reconcilePlayerRecruitingCaliber({ dynastyId, playerUids: [playerUid] });
+    const identity = await app.db.playerIdentities.get([dynastyId, playerUid]);
+    assert.deepEqual([
+      identity.recruitingCaliberStars, identity.recruitingCaliberSource,
+      identity.recruitingNationalRank, identity.recruitingPositionRank,
+      identity.recruitingOriginalPosition,
+    ], [4, "rcpt", 3, 1, 4]);
+  });
 });

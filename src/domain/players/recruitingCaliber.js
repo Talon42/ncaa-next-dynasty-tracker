@@ -1,4 +1,5 @@
 import { recruitStars } from "../recruiting/recruiting.js";
+import { rankFreshmanRecruitingClass } from "../recruiting/recruitingProspectRanks.js";
 
 const CALIBER_SOURCE_PRIORITY = { estimated: 1, calculated: 2, rcpt: 3 };
 
@@ -34,11 +35,19 @@ function identityMatchKey({ firstName, lastName, hometownId, tgid, classYear }) 
 
 export function buildRecruitingCaliberCandidates(inSeasonRows = [], offseasonRows = []) {
   const candidates = new Map();
+  const rankingRowsByPrid = new Map();
 
   for (const row of offseasonRows) {
     const prid = Number(row.prid);
     const seasonYear = Number(row.seasonYear);
     if (!Number.isInteger(prid) || prid < 0 || prid >= 21000 || row.transfer) continue;
+    rankingRowsByPrid.set(prid, {
+      prid, firstName: row.firstName ?? "", lastName: row.lastName ?? "",
+      position: row.position ?? null, overall: row.overall ?? null,
+      stars: validStars(row.stars) ? row.stars : null,
+      positionRank: Number.isInteger(row.positionRank) && row.positionRank >= 0 ? row.positionRank + 1 : null,
+      transfer: false,
+    });
     const existing = candidates.get(recruitKey({ seasonYear, prid })) ?? {};
     candidates.set(recruitKey({ seasonYear, prid }), {
       ...existing,
@@ -59,6 +68,14 @@ export function buildRecruitingCaliberCandidates(inSeasonRows = [], offseasonRow
     const prid = Number(row.prid);
     const seasonYear = Number(row.seasonYear);
     if (!Number.isInteger(prid) || prid < 0 || prid >= 21000) continue;
+    if (!offseasonRows.length && !rankingRowsByPrid.has(prid)) {
+      rankingRowsByPrid.set(prid, {
+        prid, firstName: row.firstName ?? "", lastName: row.lastName ?? "",
+        position: row.position ?? null, overall: row.overall ?? null,
+        stars: row.committed ? recruitStars(row.overall) : null,
+        positionRank: null, transfer: false,
+      });
+    }
     const key = recruitKey({ seasonYear, prid });
     const existing = candidates.get(key) ?? {};
     const inSeasonTeamId = committedInSeasonTeam(row);
@@ -79,7 +96,17 @@ export function buildRecruitingCaliberCandidates(inSeasonRows = [], offseasonRow
     });
   }
 
-  return [...candidates.values()].filter((row) => row.committedTeamId && validStars(row.stars));
+  const ranksByPrid = new Map(rankFreshmanRecruitingClass([...rankingRowsByPrid.values()])
+    .map((row) => [Number(row.prid), row]));
+  return [...candidates.values()].filter((row) => row.committedTeamId && validStars(row.stars))
+    .map((row) => {
+      const ranks = ranksByPrid.get(Number(row.prid));
+      return {
+        ...row,
+        nationalRank: ranks?.nationalRank ?? null,
+        positionRank: ranks?.positionRank ?? null,
+      };
+    });
 }
 
 export function indexRecruitingCaliberCandidates(candidates = []) {
@@ -126,6 +153,21 @@ export function matchFreshmanRecruitingCaliber(player, candidates = []) {
 
 export function estimatedRecruitingCaliber(rawOverall, classYear, sourceSeasonYear) {
   const stars = recruitStars(rawOverall);
+  return estimatedCaliberFromStars(stars, classYear, sourceSeasonYear);
+}
+
+export function estimatedRecruitingCaliberFromDecodedOverall(decodedOverall, classYear, sourceSeasonYear) {
+  const overall = Number(decodedOverall);
+  if (decodedOverall == null || String(decodedOverall).trim() === ""
+    || !Number.isInteger(overall) || overall < 40 || overall > 99) return null;
+
+  // Reference-save PRLU maps raw Overall 0..59 to LURT 40..99 (LURT = LUVL + 40).
+  // These decoded cutoffs are the exact recruiting star bands applied to raw values.
+  const stars = 1 + [62, 70, 76, 84].filter((minimum) => overall >= minimum).length;
+  return estimatedCaliberFromStars(stars, classYear, sourceSeasonYear);
+}
+
+function estimatedCaliberFromStars(stars, classYear, sourceSeasonYear) {
   if (!validStars(stars)) return null;
   return {
     recruitingCaliberStars: stars,
@@ -134,6 +176,9 @@ export function estimatedRecruitingCaliber(rawOverall, classYear, sourceSeasonYe
     recruitingSourceSeasonYear: Number.isInteger(Number(sourceSeasonYear)) ? Number(sourceSeasonYear) : null,
     recruitingSourcePrid: null,
     recruitingCaliberPositionMatched: null,
+    recruitingNationalRank: null,
+    recruitingPositionRank: null,
+    recruitingOriginalPosition: null,
   };
 }
 
@@ -147,23 +192,38 @@ export function recruitingCaliberFromMatch(match) {
     recruitingSourceSeasonYear: candidate.seasonYear,
     recruitingSourcePrid: candidate.prid,
     recruitingCaliberPositionMatched: match.positionMatched,
+    recruitingNationalRank: candidate.nationalRank,
+    recruitingPositionRank: candidate.positionRank,
+    recruitingOriginalPosition: candidate.position,
   };
 }
 
 export function mergeRecruitingCaliber(identity, incoming) {
-  if (!incoming?.recruitingCaliberSource || !validStars(incoming.recruitingCaliberStars)) return identity;
+  if (!incoming) return identity;
+  const incomingHasCaliber = Boolean(incoming.recruitingCaliberSource)
+    && validStars(incoming.recruitingCaliberStars);
   const existingSource = identity?.recruitingCaliberSource;
   const existingClass = Number(identity?.recruitingClassYear);
   const incomingClass = Number(incoming.recruitingClassYear);
   const existingPriority = CALIBER_SOURCE_PRIORITY[existingSource] ?? 0;
   const incomingPriority = CALIBER_SOURCE_PRIORITY[incoming.recruitingCaliberSource] ?? 0;
-  if (existingSource === "rcpt" || existingPriority > incomingPriority) return identity;
-  if (existingPriority === incomingPriority) {
-    if (incomingPriority === 1 && incoming.recruitingSourceSeasonYear < identity.recruitingSourceSeasonYear) {
-      return { ...identity, ...incoming };
+  let next = identity;
+  if (incomingHasCaliber && existingSource !== "rcpt" && existingPriority <= incomingPriority) {
+    if (existingPriority === incomingPriority) {
+      if (incomingPriority === 1 && incoming.recruitingSourceSeasonYear < identity.recruitingSourceSeasonYear) {
+        next = { ...identity, ...incoming };
+      }
+    } else if (!(existingSource && existingClass !== incomingClass && incoming.recruitingCaliberSource !== "rcpt")) {
+      next = { ...identity, ...incoming };
     }
-    return identity;
   }
-  if (existingSource && existingClass !== incomingClass && incoming.recruitingCaliberSource !== "rcpt") return identity;
-  return { ...identity, ...incoming };
+
+  if (incoming.recruitingSourcePrid == null) return next;
+  // Rank repair is independent of source priority and only fills missing verified metadata.
+  const rankMetadata = {};
+  for (const field of ["recruitingNationalRank", "recruitingPositionRank", "recruitingOriginalPosition"]) {
+    if (next?.[field] != null || incoming[field] == null) continue;
+    rankMetadata[field] = incoming[field];
+  }
+  return Object.keys(rankMetadata).length ? { ...next, ...rankMetadata } : next;
 }

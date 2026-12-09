@@ -3,6 +3,7 @@ import { calcTeamIdFromPgid } from "../domain/players/playerRosterIds.js";
 import {
   buildRecruitingCaliberCandidates,
   estimatedRecruitingCaliber,
+  estimatedRecruitingCaliberFromDecodedOverall,
   indexRecruitingCaliberCandidates,
   matchFreshmanRecruitingCaliber,
   mergeRecruitingCaliber,
@@ -14,7 +15,19 @@ const EMPTY_CANDIDATE_INDEX = new Map();
 const CALIBER_FIELDS = [
   "recruitingCaliberStars", "recruitingCaliberSource", "recruitingClassYear",
   "recruitingSourceSeasonYear", "recruitingSourcePrid", "recruitingCaliberPositionMatched",
+  "recruitingNationalRank", "recruitingPositionRank", "recruitingOriginalPosition",
 ];
+
+function hasIntegerOverall(value) {
+  return value != null && String(value).trim() !== "" && Number.isInteger(Number(value));
+}
+
+function needsRecruitingRankMetadata(identity) {
+  return identity.recruitingSourcePrid != null
+    && (!Number.isInteger(identity.recruitingNationalRank)
+      || !Number.isInteger(identity.recruitingPositionRank)
+      || identity.recruitingOriginalPosition == null);
+}
 
 async function loadPlayerSeasonHistory(dynastyId, playerUids) {
   const rows = [];
@@ -52,10 +65,10 @@ export async function reconcilePlayerRecruitingCaliber({
   }
   const workIdentities = identities.filter((identity) => {
     const uid = String(identity.playerUid);
-    if (cohortUids.has(uid)) return identity.recruitingCaliberSource !== "rcpt";
+    if (cohortUids.has(uid)) return identity.recruitingCaliberSource !== "rcpt" || needsRecruitingRankMetadata(identity);
     if (!requestedUids.has(uid)) return false;
-    if (Number.isInteger(Number(classYear))) return !identity.recruitingCaliberSource;
-    return identity.recruitingCaliberSource !== "rcpt";
+    if (Number.isInteger(Number(classYear))) return !identity.recruitingCaliberSource || needsRecruitingRankMetadata(identity);
+    return identity.recruitingCaliberSource !== "rcpt" || needsRecruitingRankMetadata(identity);
   });
   if (!workIdentities.length) return { scanned: 0, matched: 0, unmatched: 0, ambiguous: 0, updated: 0 };
   const identityByUid = new Map(workIdentities.map((identity) => [String(identity.playerUid), identity]));
@@ -113,10 +126,14 @@ export async function reconcilePlayerRecruitingCaliber({
     if (result.status === "matched") matched += 1;
     else if (result.status === "ambiguous") ambiguous += 1;
     else unmatched += 1;
-    const earliestRawOverall = (statsByUid.get(uid) ?? [])
-      .find((season) => season.overall != null && season.overall !== "" && Number.isInteger(Number(season.overall)));
+    const earliestRatedSeason = (statsByUid.get(uid) ?? []).find((season) =>
+      hasIntegerOverall(season.overall) || hasIntegerOverall(season.povr));
+    const estimate = hasIntegerOverall(earliestRatedSeason?.overall)
+      ? estimatedRecruitingCaliber(Number(earliestRatedSeason.overall), recruitingClassYear, earliestRatedSeason.seasonYear)
+      : estimatedRecruitingCaliberFromDecodedOverall(earliestRatedSeason?.povr,
+        recruitingClassYear, earliestRatedSeason?.seasonYear);
     const incoming = recruitingCaliberFromMatch(result)
-      ?? estimatedRecruitingCaliber(earliestRawOverall?.overall, recruitingClassYear, earliestRawOverall?.seasonYear);
+      ?? estimate;
     const next = mergeRecruitingCaliber(identity, incoming);
     if (next !== identity) updates.push(next);
   }

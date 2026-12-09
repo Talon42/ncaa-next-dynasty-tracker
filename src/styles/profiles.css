@@ -364,6 +364,26 @@
   margin-top: var(--space-4);
 }
 
+.profileRecruitingClassInfo {
+  margin-top: var(--space-4);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.profileRecruitingRanks {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.profileRecruitingClassYear {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
 .profileScreenReaderOnly {
   position: absolute;
   width: 1px;

@@ -69,7 +69,7 @@ export function validatePlayers(context) {
   const ratings = new Map(source.PRLU.map((r) => [String(r.LUVL ?? r.luvl), integer(r.LURT ?? r.lurt)]));
   const roster = expected.map((r) => ({
     pgid: r.PGID, tgid: rosterTeam(r.PGID) > 0 ? String(rosterTeam(r.PGID)) : null,
-    jersey: integer(r.PJEN), position: integer(r.PPOS), classYear: integer(r.PYER),
+    jersey: integer(r.PJEN), position: integer(r.PPOS), classYear: integer(r.PYER), overall: integer(r.POVR),
     redshirt: integer(r.PRSD), prideStickers: integer(r.PRST),
     povr: ratings.get(r.POVR) ?? null, pspd: ratings.get(r.PSPD) ?? null, ptha: ratings.get(r.PTHA) ?? null,
     firstName: r.FirstName.trim(), lastName: r.LastName.trim(), hometown: r.RCHD.trim(),

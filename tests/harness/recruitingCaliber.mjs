@@ -24,6 +24,9 @@ export async function testRecruitingCaliberRollover(report) {
     const dynastyId = await app.createDynasty({ name: "Recruit caliber rollover validation", startYear: 2025 });
     const recruitingSource = readSource(decodeFixture(app, recruitingFixture));
     const rosterSource = readSource(decodeFixture(app, rosterFixture));
+    const rosterPrlu = new Map(rosterSource.PRLU.map((row) => [Number(row.LUVL), Number(row.LURT)]));
+    report.equal("RECR-06", { scenario: "legacy Overall PRLU boundaries from real roster save" },
+      [22, 30, 36, 44].map((raw) => rosterPrlu.get(raw)), [62, 70, 76, 84]);
     const commitments = new Map(recruitingSource.RCPR.map((row) => [Number(row.PRID), row]));
     const eligibleSource = recruitingSource.RCPT.filter((row) => {
       const teamId = Number(commitments.get(Number(row.PRID))?.PTCM);
@@ -101,7 +104,7 @@ export async function testRecruitingCaliberRollover(report) {
     const firstSeason = {
       dynastyId, seasonYear: 2027, pgid, playerUid,
       tgid: String(calcTeamIdFromPgid(pgid)), position: Number(player.PPOS), classYear: 0,
-      overall: Number(player.POVR),
+      overall: Number(player.POVR), povr: rosterPrlu.get(Number(player.POVR)),
     };
     await app.db.playerIdentities.put({
       dynastyId, playerUid, firstName: player.FirstName, lastName: player.LastName,
@@ -137,5 +140,42 @@ export async function testRecruitingCaliberRollover(report) {
       [persisted.recruitingCaliberStars, persisted.recruitingCaliberSource, persisted.recruitingClassYear,
         persisted.recruitingSourcePrid],
       [identity.recruitingCaliberStars, "rcpt", 2027, candidate.prid]);
+
+    const legacyPlayer = rosterSource.PLAY.find((row) => String(row.PGID) !== pgid
+      && Number(row.PYER) === 0 && rosterPrlu.has(Number(row.POVR)));
+    report.check("RECR-06", { scenario: "legacy decoded-only player source" }, Boolean(legacyPlayer), {
+      expected: "a roster player with a PRLU-decoded Overall",
+    });
+    if (legacyPlayer) {
+      const legacyUid = `legacy-${legacyPlayer.PGID}`;
+      const legacyRaw = Number(legacyPlayer.POVR);
+      await app.db.playerIdentities.put({
+        dynastyId, playerUid: legacyUid, firstName: legacyPlayer.FirstName,
+        lastName: legacyPlayer.LastName, hometown: String(legacyPlayer.RCHD),
+      });
+      const legacySeason = {
+        dynastyId, playerUid: legacyUid, seasonYear: 2027, pgid: String(legacyPlayer.PGID),
+        tgid: String(calcTeamIdFromPgid(legacyPlayer.PGID)), position: Number(legacyPlayer.PPOS),
+        classYear: 0, povr: rosterPrlu.get(legacyRaw),
+      };
+      await app.db.playerSeasonStats.bulkPut([
+        legacySeason,
+        { ...legacySeason, seasonYear: 2030, classYear: 3, overall: 44, povr: 84 },
+      ]);
+      const persistedLegacySeason = await app.db.playerSeasonStats.get([
+        dynastyId, 2027, String(legacyPlayer.PGID),
+      ]);
+      report.check("RECR-06", { scenario: "legacy row lacks raw Overall" },
+        Boolean(persistedLegacySeason) && !Object.hasOwn(persistedLegacySeason, "overall"), {
+          expected: "a persisted playerSeasonStats row with decoded POVR and no overall field",
+        });
+      await app.reconcilePlayerRecruitingCaliber({ dynastyId, playerUids: [legacyUid] });
+      const legacyIdentity = await app.db.playerIdentities.get([dynastyId, legacyUid]);
+      const expectedLegacyStars = 1 + [22, 30, 36, 44].filter((minimum) => legacyRaw >= minimum).length;
+      report.equal("RECR-06", { scenario: "legacy profile caliber comes from earliest rating" },
+        [legacyIdentity?.recruitingCaliberStars, legacyIdentity?.recruitingCaliberSource,
+          legacyIdentity?.recruitingSourceSeasonYear],
+        [expectedLegacyStars, "estimated", 2027]);
+    }
   }));
 }

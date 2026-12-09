@@ -2,14 +2,13 @@ import { archetypeLabelFromPposAndPten } from "../../domain/players/archetype";
 import { formatHeight, formatWeight } from "../../domain/players/playerMeasurements";
 import { positionLabel } from "../../domain/players/playerStatsUtils";
 import {
-  adjustedRecruitOverall,
   normalizeOffseasonRecruitInterests,
-  recruitPositionGroup,
   recruitStageLabel,
   recruitStars,
 } from "../../domain/recruiting/recruiting";
 import { matchTeamAbbreviation } from "../../services/abbreviationService";
 import { calculateFreshmanRecruitPositionMeans, preferOffseasonRecruitDisplay } from "../../domain/recruiting/recruitRatingMeans";
+import { rankRecruitingBoard } from "../../domain/recruiting/recruitingProspectRanks";
 
 export function recruitSortValue(recruit, key) {
   return ({
@@ -69,29 +68,6 @@ function decorateRecruit(recruit, stageName, { offseasonRecord = false, teamById
   };
 }
 
-function rankOffseasonProspects(prospects) {
-  const derivedPositionRanks = new Map();
-  const positionGroups = new Set(prospects.map((recruit) => recruitPositionGroup(recruit.position)).filter((group) => group >= 0));
-  for (const group of positionGroups) {
-    for (const transfer of [false, true]) {
-      const players = prospects.filter((recruit) => recruitPositionGroup(recruit.position) === group && recruit.transfer === transfer)
-        .sort((a, b) => adjustedRecruitOverall(b) - adjustedRecruitOverall(a)
-          || a.name.localeCompare(b.name) || a.prid - b.prid);
-      players.forEach((recruit, index) => {
-        derivedPositionRanks.set(`${transfer}:${recruit.prid}`, recruit.positionRank ?? index + 1);
-      });
-    }
-  }
-  return prospects.map((recruit) => ({
-    ...recruit,
-    positionRank: derivedPositionRanks.get(`${recruit.transfer}:${recruit.prid}`) ?? recruit.positionRank,
-  })).sort((a, b) => (b.stars ?? -1) - (a.stars ?? -1)
-    || adjustedRecruitOverall(b) - adjustedRecruitOverall(a)
-    || (a.positionRank ?? Number.MAX_SAFE_INTEGER) - (b.positionRank ?? Number.MAX_SAFE_INTEGER)
-    || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
-    || a.prid - b.prid);
-}
-
 export function buildRecruitingBoards({
   recruits, offseasonRecruits, classRankings, teams, allTeamSeasons,
   teamLogoRows, overrideRows, hometowns, abbreviations, sourceSeason, offseason,
@@ -130,7 +106,12 @@ export function buildRecruitingBoards({
     decorateRecruit(recruit, recruit.inSeason ? recruitStageLabel(recruit) : "Offseason",
       { offseasonRecord: true, teamById, hometowns, eligibleTeamIds })
   );
-  const rankedOffseasonRows = rankOffseasonProspects(offseasonRows);
+  const rankedOffseasonRows = rankRecruitingBoard(offseasonRows);
+  const inSeasonRanksByPrid = offseasonRows.length ? new Map() : new Map(
+    rankRecruitingBoard(recruits.map((recruit) => decorateRecruit(recruit, recruitStageLabel(recruit), {
+      teamById, hometowns, eligibleTeamIds,
+    }))).map((recruit) => [Number(recruit.prid), recruit]),
+  );
   const classRankingRows = classRankings.map((row) => {
     const team = teamById.get(String(row.tgid)) || classTeamById.get(String(row.tgid));
     const key = String(row.tgid);
@@ -156,7 +137,14 @@ export function buildRecruitingBoards({
     ? board.map((recruit) => {
       const row = decorateRecruit(recruit, recruitStageLabel(recruit), { teamById, hometowns, eligibleTeamIds });
       const offseasonSnapshot = offseasonSnapshotsById.get(recruit.prid);
-      return preferOffseasonRecruitDisplay(row, offseasonSnapshot);
+      const displayed = preferOffseasonRecruitDisplay(row, offseasonSnapshot);
+      const ranked = inSeasonRanksByPrid.get(Number(recruit.prid));
+      return {
+        ...displayed,
+        nationalRank: displayed.nationalRank ?? ranked?.nationalRank ?? null,
+        positionRank: displayed.positionRank ?? ranked?.positionRank ?? null,
+        recruitingOriginalPosition: displayed.recruitingOriginalPosition ?? ranked?.position ?? row.position,
+      };
     }).sort(sortRows)
     : rankedOffseasonRows.filter((recruit) => recruit.inSeason);
   return { inSeasonRows, offseasonRows: rankedOffseasonRows, classRankingRows, positionRatingMeans };

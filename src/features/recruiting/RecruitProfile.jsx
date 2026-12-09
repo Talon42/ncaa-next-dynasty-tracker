@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import ProfilePageModal from "../../components/modals/ProfilePageModal";
 import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
 import RecruitingStars from "../../components/football/RecruitingStars";
+import RecruitingClassInfo from "../../components/football/RecruitingClassInfo";
 import Player from "../players/Player";
 import { RatingRow } from "../players/PlayerRatings";
 import { resolveTransferPlayerUid } from "./transferPlayerIdentity";
@@ -57,14 +58,13 @@ function RecruitProfileDetails({ recruit }) {
 function RecruitProfileStatus({ recruit }) {
   const overall = Number.isInteger(recruit.overallRating) && recruit.overallRating >= 0 && recruit.overallRating <= 99
     ? recruit.overallRating : null;
+  const classYear = Number.isInteger(recruit.classYear) ? recruit.classYear
+    : Number.isInteger(Number(recruit.seasonYear)) ? Number(recruit.seasonYear) + 1 : null;
+  const classInfo = <RecruitingClassInfo nationalRank={recruit.transfer ? null : recruit.nationalRank}
+    positionRank={recruit.transfer ? null : recruit.positionRank}
+    positionName={recruit.transfer ? "" : recruit.positionName} classYear={classYear} />;
   return (
     <div className="recruitProfileStatus" role="group" aria-label="Recruit status">
-      {Number.isInteger(recruit.positionRank) && (
-        <div className="recruitProfileRank">
-          <span className="recruitProfileRankValue">{recruit.positionRank}</span>
-          <span className="recruitProfileRankLabel">Position Rank</span>
-        </div>
-      )}
       {recruit.committed && overall != null && (
         <div className="playerProfileOverallRating" title={`Overall rating ${overall}`}
           aria-label={`Overall rating ${overall} out of 99`}>
@@ -72,11 +72,15 @@ function RecruitProfileStatus({ recruit }) {
           <div className="playerProfileOverallLabel">OVR</div>
           <RecruitingStars count={recruit.stars} profile title={recruit.stars == null
             ? undefined : `Recruiting caliber: ${recruit.stars} star${recruit.stars === 1 ? "" : "s"}`} />
+          {classInfo}
         </div>
       )}
-      {(!recruit.committed || overall == null) && recruit.stars != null
-        ? <RecruitingStars count={recruit.stars} profile title={`Recruiting caliber: ${recruit.stars} star${recruit.stars === 1 ? "" : "s"}`} />
-        : null}
+      {(!recruit.committed || overall == null) && (recruit.stars != null || classYear != null) && (
+        <div className="recruitProfileStarStatus">
+          <RecruitingStars count={recruit.stars} profile title={`Recruiting caliber: ${recruit.stars} star${recruit.stars === 1 ? "" : "s"}`} />
+          {classInfo}
+        </div>
+      )}
       {!recruit.committed && (recruit.stageName || recruit.commitment) && (
         <div className="recruitProfileStageCommitment">
           {recruit.stageName ? <span>{recruit.stageName}</span> : null}
