@@ -116,6 +116,13 @@ test("wrong archived score and wrong coach career total produce actionable findi
 
 test("affected selection composes only the checks required by changed contracts", () => {
   assert.equal(chooseAffected(["src/import/decoder/db08.js"]).data, true);
+  assert.equal(chooseAffected(["src/import/csvImport.js"]).data, true);
+  const recruitingData = chooseAffected(["src/domain/recruiting/recruitRatings.js", "tests/recruiting.test.js"]);
+  assert.equal(recruitingData.suite, "recruiting");
+  assert.equal(recruitingData.fresh, true);
+  assert.equal(recruitingData.ui, undefined);
+  assert.equal(chooseAffected(["src/domain/recruiting/recruitingClassScores.js"]).data, true);
+  assert.equal(chooseAffected(["src/domain/recruiting/recruitRatings.js", "src/features/players/Player.jsx"]).ui, true);
   assert.equal(chooseAffected(["src/database/db.js", "TESTING.md"]).data, true);
   assert.equal(chooseAffected(null).ui, true);
   assert.equal(chooseAffected(["src/features/standings/conferenceRecords.js"]).suite, "games");
@@ -135,6 +142,7 @@ test("affected selection composes only the checks required by changed contracts"
   assert.equal(shellAndComponent.data, undefined);
   const cssDocs = chooseAffected(["src/styles/tables.css", "TESTING.md"]);
   assert.equal(cssDocs.build, true);
+  assert.equal(cssDocs.native, undefined);
   assert.equal(cssDocs.data, undefined);
   assert.equal(cssDocs.ui, undefined);
   const featureCss = chooseAffected(["src/features/teams/TeamStats.jsx", "src/styles/tables.css"]);
@@ -162,14 +170,15 @@ test("archive cache fingerprints data and validation inputs but excludes browser
       "tests/validators", "tests/fixtures", "tests/harness"]) await mkdir(join(root, path), { recursive: true });
     for (const path of ["package.json", "package-lock.json", "src/import/decoder.js", "tests/fixtures/input.sav",
       "tests/validators/check.mjs", "tests/harness/replay.mjs", "tests/harness/application.js", "tests/harness/fixtures.mjs",
-      "tests/harness/node-runtime.mjs", "tests/harness/recovery.mjs", "tests/harness/run.mjs", "tests/harness/browser.mjs",
+      "tests/harness/node-runtime.mjs", "tests/harness/recovery.mjs", "tests/harness/recruitRatings.mjs",
+      "tests/harness/cache.mjs", "tests/harness/run.mjs", "tests/harness/browser.mjs", "tests/harness/target.mjs",
       "tests/harness/selection.mjs", "tests/harness/report.mjs"]) await writeFile(join(root, path), "baseline");
     const inputs = await cacheFingerprintPaths(root);
     for (const relevant of ["src/import/decoder.js", "tests/fixtures/input.sav", "tests/validators/check.mjs",
-      "tests/harness/replay.mjs", "tests/harness/run.mjs"]) {
+      "tests/harness/replay.mjs", "tests/harness/recruitRatings.mjs", "tests/harness/cache.mjs", "tests/harness/run.mjs"]) {
       assert.ok(inputs.includes(relevant), `${relevant} must invalidate cached archives`);
     }
-    for (const unrelated of ["tests/harness/browser.mjs", "tests/harness/selection.mjs", "tests/harness/report.mjs"]) {
+    for (const unrelated of ["tests/harness/browser.mjs", "tests/harness/selection.mjs", "tests/harness/report.mjs", "tests/harness/target.mjs"]) {
       assert.ok(!inputs.includes(unrelated), `${unrelated} must not invalidate cached archives`);
     }
     const before = await fingerprint(root);
@@ -192,6 +201,11 @@ test("affected scope includes committed, staged, unstaged, renamed, deleted, and
     await writeFile(join(root, "committed.js"), "base\n");
     await writeFile(join(root, "rename.js"), "rename\n");
     await writeFile(join(root, "deleted.js"), "delete\n");
+    await writeFile(join(root, "staged.js"), "base\n");
+    await mkdir(join(root, "src/import"), { recursive: true });
+    const importer = join(root, "src/import/csvImport.js");
+    const source = "async function importOffseasonRecruiting() { return 1; }\nexport const dispatch = importOffseasonRecruiting;\n";
+    await writeFile(importer, source);
     git("add", ".");
     git("commit", "-qm", "base");
     const base = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
@@ -200,14 +214,37 @@ test("affected scope includes committed, staged, unstaged, renamed, deleted, and
     git("add", "committed.js");
     git("commit", "-qm", "committed change");
     await rename(join(root, "rename.js"), join(root, "renamed.js"));
+    await writeFile(join(root, "staged.js"), "staged only\n");
     git("add", "-A");
+    await writeFile(join(root, "staged.js"), "base\n");
     await unlink(join(root, "deleted.js"));
     await writeFile(join(root, "untracked.js"), "untracked\n");
 
     const scope = affectedScope(base, root);
     assert.equal(scope.baseSha, base);
-    assert.deepEqual(scope.paths, ["committed.js", "deleted.js", "renamed.js", "untracked.js"]);
+    assert.deepEqual(scope.paths, ["committed.js", "deleted.js", "rename.js", "renamed.js", "staged.js", "untracked.js"]);
     assert.throws(() => affectedScope(undefined, root));
+
+    const scopedSource = source.replace("return 1", "if (true) { return 2; }");
+    await writeFile(importer, scopedSource);
+    let importerScope = affectedScope(base, root);
+    assert.equal(importerScope.recruitingImporterOnly, true);
+    const focused = chooseAffected(["src/import/csvImport.js"], importerScope);
+    assert.equal(focused.fresh, true);
+    assert.equal(focused.suite, "recruiting");
+    assert.equal(focused.ui, undefined);
+    assert.equal(chooseAffected(importerScope.paths, importerScope).data, true);
+
+    // A staged dispatch change still escalates when unstaged edits restore that line.
+    await writeFile(importer, scopedSource.replace("export const dispatch = importOffseasonRecruiting", "export const dispatch = null"));
+    git("add", "src/import/csvImport.js");
+    await writeFile(importer, scopedSource);
+    importerScope = affectedScope(base, root);
+    assert.equal(importerScope.recruitingImporterOnly, false);
+    assert.equal(chooseAffected(["src/import/csvImport.js"], importerScope).ui, true);
+
+    await writeFile(importer, "async function importOffseasonRecruiting() {");
+    assert.equal(affectedScope(base, root).recruitingImporterOnly, false);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

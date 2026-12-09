@@ -1,5 +1,20 @@
 # Regression validation verification
 
+## Development workflow audit, December 9, 2026
+
+Measured on the same Windows workspace with Node 24.12.0, npm 11.16.0, and Chromium 159.0.8154.6. These are single-run wall times for the npm commands selected for representative changes, including startup and every selected stage. The benchmarks exercise the selected workloads directly. Git scope selection is covered by native tests in a disposable repository. Install time, Git selection time, and agent time are outside the measurements.
+
+| Scenario | Before | After |
+|---|---|---|
+| Cosmetic CSS | **5.23 s** · native and build | **2.10 s** · build |
+| Player feature logic, warm cache | **4.92 s** · native and current player validation, 11 fixture hashes read | **5.11 s** · native and current player validation, one fixture read and archive fingerprint rechecked |
+| Recruiting-only edit inside `importOffseasonRecruiting` | **81.89 s** · native, full 11-save replay and archive scenarios, full browser integration | **18.13 s** · native, five real saves and a stale-save reimport, 71,527 assertions and two recorded gaps |
+| Comprehensive regression | **81.89 s** · native, full data and browser integration | **84.44 s** · same stages, with 1,494,862 assertions and five recorded gaps in both runs |
+
+The before selector assigned the recruiting importer edit the same stages as the comprehensive benchmark, so that row uses the passing comprehensive measurement. A separate 81.11 s replay executed the same assertions and was blocked at cache publication after its inputs changed during the run. The after recruiting measurement used `npm test` and `npm run test:dynasty -- --suite recruiting --no-cache`, the stages selected for that scope. The warm feature rows used `npm test` and `npm run test:dynasty -- --suite players`. Both warm player runs passed 114,916 assertions. A separate after run of the players command with no matching cache took **11.24 s** and passed 114,926 assertions across three saves. The prior cache-miss behavior was a full replay. Its data stage took 57.34 s in the passing baseline comprehensive run.
+
+Both comprehensive runs passed the 27 native tests and retained the same fixture, historical archive, source validation, recovery, and browser coverage. The after data stage was 56.94 s and the browser stage was 23.33 s, compared with 57.34 s and 20.26 s before. These single measurements show time saved through narrower routine verification. Comprehensive runtime and warm feature runtime showed no improvement. Final recruiting class rank results, recruit-to-roster identity linkage, native blocked deletion and storage optimization, and actual Windows IPC or OS-level directory permissions remain outside the corresponding assertions.
+
 ## Branch and phases
 
 `dynasty-regression-validation` was created in a separate worktree from verified `origin/architecture-refactor` at `04cd8ab76687312b87ae061dba4e8f158f6d5c76`. The starting ref was eight commits ahead of `ea1ae56` and zero behind it. The regression branch is local.

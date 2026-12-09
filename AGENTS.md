@@ -10,9 +10,9 @@ NCAA Next Dynasty Tracker is a React/Vite application using Dexie/IndexedDB, sup
 - Preserve existing functionality, UI, and styling unless changes are intentional.
 - Reuse existing components, helpers, and established patterns. Centralize genuinely shared logic without premature abstraction.
 - Keep functions focused, separate business logic from side effects, and document non-obvious behavior.
-- Plan complex changes briefly; proceed directly with straightforward tasks. Avoid unnecessary confirmation, research, and repeated work.
-- Complete the requested implementation before expensive verification. Use lightweight checks while editing and run proportionate regression checks at logical milestones; do not repeat passing checks on unchanged code.
-- Automated UI checks cover relevant functional contracts only. Do not capture or compare screenshots, assess aesthetics, or perform visual regression unless the user explicitly authorizes visual testing for the current task. Visual review belongs to the application owner.
+- Plan complex changes briefly and proceed directly with straightforward tasks. Keep implementation within the request and leave unrelated findings out of scope.
+- Use authoritative local evidence when available. Locate the relevant symbols, then read their definitions, call sites, and surrounding line ranges as needed. Reuse findings from earlier reads and keep command output focused on the question or failure.
+- Review each changed diff or test report once per relevant revision. After Windows process startup errors, diagnose the error and change the invocation or runner if possible. Retry an identical command at most once when there is evidence the failure was transient.
 
 ## Architecture
 
@@ -39,10 +39,8 @@ Maintain existing source ownership:
 
 ## Verification and Workflow
 
-- Verification is mandatory for code changes without requiring a user request. Follow [TESTING.md](./TESTING.md) for test selection, execution, performance, and reporting requirements.
-- Extend relevant regression coverage for new behavior and bug fixes. Never weaken tests merely to obtain passing results.
-- Follow the implementation-first, functional-only verification policy and test selection in [TESTING.md](./TESTING.md). Do not substitute manual instructions for available automated functional checks.
+- Follow [TESTING.md](./TESTING.md) for required verification, coverage, and test troubleshooting.
 - Preserve unrelated work and the current branch. Commit, push, merge, or create branches only when authorized.
-- Do not commit or  push any changes automatically unless explicitly asked to.
+- Consolidate final Git checks into one pass over branch and worktree status, the changed file summary, and whitespace errors.
 - After every completed file-changing task, provide exact, copy/paste-ready git add and git commit commands together in a fenced Markdown code block. Stage only task-related files and use a concise, descriptive commit message. If already committed, report the commit instead.
-- Conclude with a concise summary of changes, actual verification results, and unresolved limitations. Do not claim unperformed checks passed.
+- Once the requested changes and appropriate verification are complete, stop and report the changes, actual results, and unresolved limitations.

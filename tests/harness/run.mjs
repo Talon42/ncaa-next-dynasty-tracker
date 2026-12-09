@@ -22,7 +22,7 @@ let options;
 if (mode === "affected") {
   let scope;
   try { scope = affectedScope(values.base); } catch { /* unknown change scope */ }
-  options = chooseAffected(scope?.paths ?? null);
+  options = chooseAffected(scope?.paths ?? null, scope);
   if (scope) {
     options.selection = `Base ${scope.baseRef} resolved to ${scope.baseSha}; changed paths: ${scope.paths.length ? scope.paths.join(", ") : "none"}`;
   }
@@ -36,56 +36,46 @@ if (mode === "affected") {
 const report = new Report(values.suite ? "dynasty-" + values.suite : mode, [options.reason]);
 if (options.selection) report.selection.push(options.selection);
 if (scenario) options.uiScenario = scenario;
-const stageBudget = { native: 5_000, build: 10_000, data: 70_000,
+const stageBudget = { native: 5_000, build: 10_000, data: 70_000, target: 45_000, cached: 5_000,
   startup: 10_000, folder: 5_000, filters: 25_000, full: 25_000 };
-const budget = mode === "affected"
-  ? (stageBudget.native + (options.build ? stageBudget.build : 0) + (options.data ? stageBudget.data : 0) +
-    (options.ui ? stageBudget[options.uiScenario ?? "full"] : 0))
-  : ({ all: stageBudget.native + stageBudget.data + stageBudget.full,
-    ui: stageBudget[options.uiScenario ?? "full"], dynasty: values.suite ? 5_000 : stageBudget.data }[mode]);
+const browserScenario = options.uiScenario ?? "full";
+let budget = (options.native ? stageBudget.native : 0) + (options.build ? stageBudget.build : 0) +
+  (options.data ? stageBudget.data : 0) + (options.ui ? stageBudget[browserScenario] : 0);
 
-async function runData(fixtures) {
+async function runCachedTarget(fixtures, cached) {
+  const { withApplication } = await import("./node-runtime.mjs");
+  const { validateTarget } = await import("../validators/index.mjs");
+  const { readSource } = await import("../validators/source.mjs");
+  const { validateRecruiting } = await import("../validators/recruiting.mjs");
+  report.selection.push("Matching validated archive cache. Running current downstream validators.");
+  await withApplication(async (app) => {
+    for (const fixture of fixtures) {
+      const entry = cached[fixture.name];
+      const scope = { ...entry.scope, scenario: "cached downstream check" };
+      const timing = report.step(scope);
+      const decoded = await timed(timing, "decode", () => decodeFixture(app, fixture));
+      const context = { app, report, ...entry, scope, decoded };
+      // The completed-season MRCT archive was validated against its own source during the full replay.
+      if (fixture.roles.includes("midRecruiting")) {
+        await timed(timing, "recruiting", () => validateRecruiting({ ...context, source: readSource(decoded) }));
+      } else {
+        await timed(timing, "validators", () => validateTarget(context, options.suite));
+      }
+    }
+  });
+}
+
+async function runFullData(fixtures) {
   const { withApplication } = await import("./node-runtime.mjs");
   const { makeReplay, startYear } = await import("./replay.mjs");
-  const { validateTarget, validateTimeline } = await import("../validators/index.mjs");
+  const { validateTimeline } = await import("../validators/index.mjs");
+  const { reportRecruitingGaps } = await import("../validators/recruiting.mjs");
   const { testRecovery, testReplays } = await import("./recovery.mjs");
   const { testProtectedRecruitRatingBackfill } = await import("./recruitRatings.mjs");
-  const { fingerprint, loadValidated, clearValidated, saveValidated } = await import("./cache.mjs");
-  const key = await timed(report.timings, "fingerprint", fingerprint);
-  const cached = options.suite && !values["no-cache"]
-    ? await timed(report.timings, "loadCache", () => loadValidated(key)) : null;
-
-  if (cached) {
-    report.selection.push("Cache hit with matching source, fixture, runtime and validator fingerprint");
-    const fixtureInputs = new Map(fixtures.map((fixture) => [fixture.name, fixture]));
-    await withApplication(async (app) => {
-      const roles = options.suite === "recruiting" || options.suite === "all"
-        ? ["midRecruiting", "latest"] : ["latest"];
-      for (const role of roles) {
-        const fixtureRef = fixtureByRole(role);
-        const fixture = fixtureInputs.get(fixtureRef.name);
-        const entry = cached[fixtureRef.name];
-        if (!fixture || !entry) throw new Error(`Validated cache is missing checkpoint ${fixtureRef.name}`);
-        const scope = { ...entry.scope, scenario: "cached downstream check" };
-        const timing = report.step(scope);
-        const decoded = await timed(timing, "decode", () => decodeFixture(app, fixture));
-        // The mid-recruiting cache only supplies the offseason board. Its archived regular season
-        // was already verified against the completed-season source in the fresh replay.
-        if (fixture.roles.includes("midRecruiting")) {
-          const { readSource } = await import("../validators/source.mjs");
-          const { validateRecruiting } = await import("../validators/recruiting.mjs");
-          await timed(timing, "recruiting", () =>
-            validateRecruiting({ app, report, ...entry, scope, decoded, source: readSource(decoded) }));
-        } else {
-          await timed(timing, "validators", () => validateTarget({ app, report, ...entry, scope, decoded }, options.suite));
-        }
-      }
-    });
-    return;
-  }
-
-  report.selection.push(options.suite ? "No usable cache. Running the complete fresh data suite." : "Fresh replay and archive scenarios");
-  await clearValidated();
+  const { fingerprint, clearValidated, saveValidated } = await import("./cache.mjs");
+  const key = values["no-cache"] ? null : await timed(report.timings, "fingerprint", fingerprint);
+  report.selection.push("Fresh replay and archive scenarios");
+  if (key) await clearValidated();
   const checkpoints = {};
   const prepared = new Map();
   await withApplication(async (app) => {
@@ -112,13 +102,10 @@ async function runData(fixtures) {
     await testProtectedRecruitRatingBackfill(app, report, fixtures, prepared, dynastyId);
   });
   await withApplication((app) => testRecovery(app, report, fixtures, prepared));
-  for (const [id, reason] of [
-    ["RECR-03", "No final class ranking results in supplied saves"],
-    ["RECR-04", "Transfer source links verified, but recruit-to-roster identity linkage is not asserted"],
-    ["STORE-03", "Native blocked deletion and storage optimization outside this suite"],
-  ]) report.issue("skip", id, {}, { reason });
+  reportRecruitingGaps(report);
+  report.issue("skip", "STORE-03", {}, { reason: "Native blocked deletion and storage optimization outside this suite" });
   return async () => {
-    if (report.checks.some((entry) => entry.status !== "skip") || values["no-cache"]) return;
+    if (!key || report.checks.some((entry) => entry.status !== "skip")) return;
     if (key === await fingerprint()) await timed(report.timings, "writeCache", () => saveValidated(key, checkpoints));
     else report.issue("blocked", "CACHE", {}, { reason: "Verification inputs changed while the fresh suite was running" });
   };
@@ -126,30 +113,56 @@ async function runData(fixtures) {
 
 try {
   if (options.native) await timed(report.timings, "native", () =>
-    execFileSync(process.execPath, ["--test", "tests/*.test.js"], { stdio: "inherit", timeout: 120_000 }));
+    execFileSync(process.execPath, ["--test", "--test-reporter=dot", "tests/*.test.js"], { stdio: "inherit", timeout: 120_000 }));
   if (options.build) await timed(report.timings, "build", () =>
-    execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build"], { stdio: "inherit", timeout: 120_000 }));
+    execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--logLevel", "warn"], { stdio: "inherit", timeout: 120_000 }));
   if (options.data || options.suite || options.ui) {
-    const browserScenario = options.uiScenario ?? "full";
-    const entries = options.data || options.suite ? undefined : browserScenario === "startup" ? []
-      : browserScenario === "filters" ? [fixtureByRole("browserSeason")]
-        : browserScenario === "folder" ? [fixtureByRole("browserSeason")]
-        : [fixtureByRole("browserSeason"), fixtureByRole("rollover")];
+    const browserEntries = !options.ui || browserScenario === "startup" ? [] :
+      [fixtureByRole("browserSeason"), ...(browserScenario === "full" ? [fixtureByRole("rollover")] : [])];
+    let targetEntries = [];
+    let cached;
+    let key;
+    let cache;
+    let target;
+    if (options.suite) {
+      target = await import("./target.mjs");
+      if (!options.fresh && !values["no-cache"]) {
+        cache = await import("./cache.mjs");
+        key = await timed(report.timings, "fingerprint", cache.fingerprint);
+        const candidate = await timed(report.timings, "loadCache", () => cache.loadValidated(key));
+        if (target.targetFixtures(options.suite, true).every(({ name }) => candidate?.[name]?.state && candidate[name].scope)) {
+          cached = candidate;
+        }
+      }
+      budget += cached ? stageBudget.cached : stageBudget.target;
+      targetEntries = target.targetFixtures(options.suite, Boolean(cached));
+    }
+    const entries = options.data ? undefined : [...new Set([...targetEntries, ...browserEntries])];
     const fixtures = await timed(report.timings, "readAndHash", () => readFixtures(entries));
     report.fixtureCount = fixtures.length;
-    const publishCache = options.data || options.suite ? await timed(report.timings, "data", () => runData(fixtures)) : null;
+    const byName = new Map(fixtures.map((fixture) => [fixture.name, fixture]));
+    const publishCache = options.data ? await timed(report.timings, "data", () => runFullData(fixtures)) : null;
+    if (target) {
+      const selected = targetEntries.map(({ name }) => byName.get(name));
+      if (cached) {
+        await timed(report.timings, "data", () => runCachedTarget(selected, cached));
+        if (key !== await timed(report.timings, "confirmFingerprint", cache.fingerprint)) {
+          report.issue("blocked", "CACHE", {}, { reason: "Verification inputs changed during the cached check" });
+        }
+      } else {
+        const reason = options.fresh || values["no-cache"] ? "Fresh replay selected" : "No matching validated archive";
+        report.selection.push(`${reason}. Running the targeted ${options.suite} replay.`);
+        await timed(report.timings, "data", () => target.runFreshTarget(report, selected, options.suite));
+      }
+    }
     if (options.ui) {
-      const { testFolder } = await import("./folder.mjs");
-      const browserSeason = fixtureByRole("browserSeason");
-      const folderFixture = fixtures.find(({ name }) => name === browserSeason.name);
+      const ready = browserEntries.map(({ name }) => byName.get(name));
       if (["folder", "full"].includes(browserScenario)) {
-        if (!folderFixture) throw new Error(`Browser fixture role ${browserSeason.name} was not loaded for ${browserScenario}`);
-        await testFolder(report, folderFixture);
+        const { testFolder } = await import("./folder.mjs");
+        await testFolder(report, ready[0]);
       }
       if (browserScenario !== "folder") {
         const { testBrowser } = await import("./browser.mjs");
-        const ready = browserScenario === "full" ? [browserSeason, fixtureByRole("rollover")]
-          .map((entry) => fixtures.find((fixture) => fixture.name === entry.name)) : fixtures;
         await timed(report.timings, "browser", () => testBrowser(report, ready, browserScenario));
       }
       if (browserScenario === "full") report.issue("skip", "NATIVE-01", {}, { reason: "Native Windows IPC and browser directory permissions not exercised" });
