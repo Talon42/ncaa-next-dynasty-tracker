@@ -74,3 +74,11 @@ Investigate failures with the narrowest available reproduction. Do not rerun a f
 Add native Windows smoke when desktop packaging, IPC, or file access is affected. Keep production behavior intact when optimizing tests.
 
 Reports under `.regression/reports/` include revision, selected checks, fixture hashes, stage timings, table/entity keys, expected and actual values, and unsupported scenarios. Required failures, missing inputs, and harness errors exit nonzero; optional coverage gaps remain visible as skips. Use `DYNASTY_PROGRESS=1` for per-checkpoint progress on full data runs. Update [tests/COVERAGE.md](tests/COVERAGE.md) with real or synthetic evidence when adding a feature or consequential bug fix, and report measured times and unresolved verification.
+
+### Efficient Failure Diagnosis
+
+- When verification fails, stalls, or becomes unexpectedly slow, isolate the affected operation using the smallest meaningful reproduction before repeating broader verification.
+- Do not repeatedly execute an expensive test while the underlying cause remains unidentified.
+- Aggregate repetitive failures. Report total failure counts and a small representative sample containing relevant expected values, actual values, and data types. Avoid dumping entire datasets or thousands of nearly identical assertion failures into the agent context.
+- Distinguish production performance regressions from test infrastructure overhead before attempting optimization.
+- Resume the required verification level once the underlying issue has been addressed. Do not reduce required coverage merely to obtain a faster passing result.

@@ -14,6 +14,12 @@ NCAA Next Dynasty Tracker is a React/Vite application using Dexie/IndexedDB, sup
 - Use authoritative local evidence when available. Locate the relevant symbols, then read their definitions, call sites, and surrounding line ranges as needed. Reuse findings from earlier reads and keep command output focused on the question or failure.
 - Review each changed diff or test report once per relevant revision. After Windows process startup errors, diagnose the error and change the invocation or runner if possible. Retry an identical command at most once when there is evidence the failure was transient.
 
+### Implementation Efficiency
+
+- Account for realistic data volumes when designing database operations, reconciliation routines, and bulk processing. Avoid repeated database queries inside loops, redundant full-table scans, and unnecessary recalculation.
+- When implementation introduces computationally expensive behavior, use a representative, narrowly scoped check to establish correctness and reasonable performance before broader integration verification.
+- Prefer simple, bounded solutions over speculative abstractions or optimizations. Scale implementation and investigation effort to the task's complexity and risk.
+
 ## Architecture
 
 Maintain existing source ownership:
