@@ -65,6 +65,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   const progress = {
     seasonIndex: season.SEYR,
     week: season.SEWN,
+    regularSeasonWeeks: season.SERW,
     honorsAvailable: season.SEWN > season.SERW,
     dynastyPhase: { mcsa: mode.MCSA, mpsa: mode.MPSA, name: phaseName },
   };

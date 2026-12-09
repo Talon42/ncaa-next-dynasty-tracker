@@ -518,6 +518,115 @@ body.mobile-drawer-open {
   text-transform: none;
 }
 
+.dynastyStatusCard {
+  --dynasty-primary: #7f8792;
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 12px 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--dynasty-primary) 22%, var(--panel)), var(--panel-elevated) 78%);
+  overflow: hidden;
+}
+
+.dynastyStatusCard::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--dynasty-primary);
+  content: "";
+}
+
+.dynastyStatusLogo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dynastyStatusLogoFallback {
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.dynastyStatusIdentity,
+.dynastyStatusEmpty {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.dynastyStatusSeason {
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+
+.dynastyStatusIdentity > strong,
+.dynastyStatusEmpty > strong {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dynastyStatusIdentity > span:last-child,
+.dynastyStatusEmpty > span:last-child {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.dynastyStatusRecord {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dynastyStatusEmpty { grid-column: 1 / -1; }
+
+.dynastyActions { margin-top: 12px; }
+.dynastyActions > .sideTitle { margin-bottom: 8px; }
+
+.dynastyManagerSection + .dynastyManagerSection {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.dynastyManagerSectionHeading,
+.dynastyManagerRow,
+.dynastyManagerDatabaseActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dynastyManagerSectionHeading { justify-content: space-between; margin-bottom: 12px; }
+.dynastyManagerSection h3 { margin: 0; font-size: 14px; }
+.dynastyManagerList { display: flex; flex-direction: column; gap: 8px; max-height: min(52vh, 460px); overflow: auto; }
+.dynastyManagerRow { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel-elevated); }
+.dynastyManagerRow.isActive { border-color: color-mix(in srgb, var(--red) 38%, var(--border)); background: color-mix(in srgb, var(--red) 6%, var(--panel-elevated)); }
+.dynastyManagerIdentity { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.dynastyManagerLogo { display: grid; place-items: center; flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.07); font-size: 23px; }
+.dynastyManagerText { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
+.dynastyManagerText strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dynastyManagerText span { color: var(--text-secondary); font-size: 12px; }
+.dynastyManagerActive { padding: 4px 8px; border-radius: 999px; background: rgba(211,0,0,.12); color: var(--text-secondary); font-size: 11px; }
+.dynastyManagerSettings { flex: 0 0 36px; width: 36px; min-width: 36px; padding: 0; }
+.dynastyManagerDatabaseActions > button { flex: 1; }
+.dynastyManagerRefresh { margin-top: 12px; }
+
 .dynastyEmptyState {
   padding: 4px 10px;
 }

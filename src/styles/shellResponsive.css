@@ -31,6 +31,13 @@
     font-size: 1rem;
   }
 
+  .mobileHeader { display: block; }
+  .mobileHeaderBar { padding-top: 0; }
+  .mobileStatusWrap { padding-bottom: 10px; }
+  .mobileStatusWrap .dynastyStatusCard { margin: 0; }
+  .mobileDynastyActions { display: flex; gap: 8px; margin-top: 8px; }
+  .mobileDynastyActions > button { flex: 1; min-width: 0; justify-content: center; }
+
   .headerTrigger,
   .headerNavBtn {
     font-size: var(--app-header-menu-font-size);
@@ -75,6 +82,14 @@
     padding-left: 0;
     padding-right: 0;
   }
+}
+
+@media (max-width: 620px) {
+  .dynastyManagerSectionHeading { align-items: flex-start; flex-direction: column; }
+  .dynastyManagerRow { gap: 6px; padding: 8px; }
+  .dynastyManagerLogo { flex-basis: 38px; width: 38px; height: 38px; }
+  .dynastyManagerText span { font-size: 11px; }
+  .dynastyManagerActive { display: none; }
 }
 
 @media (max-width: 1024px) {

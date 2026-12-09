@@ -3,6 +3,7 @@ import { formatDynastyWeek } from "../import/dynastyProgress";
 import DatabaseMaintenanceDialogs from "./DatabaseMaintenanceDialogs";
 import Modal from "./DynastyModal";
 import DynastyRefreshDialog from "./DynastyRefreshDialog";
+import DynastyManager from "./DynastyManager";
 import { FOLDER_ACCESS_REQUIRED } from "./useDynastyRefresh";
 
 export default function DynastyDialogs({ dynasty }) {
@@ -17,6 +18,7 @@ export default function DynastyDialogs({ dynasty }) {
 
   return (
     <>
+      <DynastyManager dynasty={dynasty} />
       {/* New Dynasty Modal */}
       {showNewDynasty && (
         <Modal title="Create New Dynasty" maxWidth={420} onClose={() => setShowNewDynasty(false)}>

@@ -117,7 +117,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
     const archived = () => page.evaluate(async (url) => {
       const { db } = await import(url + "src/database/db.js");
       const dynasty = (await db.dynasties.toArray())[0];
-      return [dynasty.currentYear, dynasty.lastDynastyImport.week, await db.games.count()];
+      return { currentYear: dynasty.currentYear, week: dynasty.lastDynastyImport.week,
+        games: await db.games.count(), status: dynasty.loadedSaveStatus };
     }, base);
 
     if (scenario === "startup") {
@@ -132,7 +133,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await page.goto(base);
       const createDialog = page.getByRole("dialog", { name: "Create New Dynasty" });
       await createDialog.waitFor({ state: "visible" });
-      check("dynasty dialog has its management context", await createDialog.getByText("Manage Dynasties", { exact: true }).count(), 1);
+      check("dynasty dialog has its management context", await createDialog.getByText("Dynasty Management", { exact: true }).count(), 1);
       await page.setViewportSize({ width: 320, height: 568 });
       const closeBounds = await createDialog.locator(".dynastyModalClose").evaluate((button) => {
         const { left, top, right, bottom, width, height } = button.getBoundingClientRect();
@@ -150,13 +151,22 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await page.setViewportSize({ width: 1600, height: 1000 });
       await page.keyboard.press("Escape");
       await createDialog.waitFor({ state: "hidden" });
-      const createTrigger = page.locator(".sidebar .sidebarActionStack").getByRole("button", { name: "+ New Dynasty", exact: true });
-      await createTrigger.click();
+      const managerTrigger = page.locator(".sidebar .dynastyActions").getByRole("button", { name: "Manage Dynasties", exact: true });
+      const managerDialog = dialog("Manage Dynasties");
+      await managerTrigger.click();
+      await managerDialog.waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await managerDialog.waitFor({ state: "hidden" });
+      check("manager dialog restores focus to its opener", await managerTrigger.evaluate((element) => document.activeElement === element), true);
+      await managerTrigger.click();
+      await managerDialog.waitFor({ state: "visible" });
+      await managerDialog.getByRole("button", { name: "+ New Dynasty", exact: true }).click();
       await createDialog.waitFor({ state: "visible" });
       await page.keyboard.press("Escape");
       await createDialog.waitFor({ state: "hidden" });
-      check("native dialog restores focus to its opener", await createTrigger.evaluate((element) => document.activeElement === element), true);
-      await createTrigger.click();
+      await managerTrigger.click();
+      await managerDialog.waitFor({ state: "visible" });
+      await managerDialog.getByRole("button", { name: "+ New Dynasty", exact: true }).click();
       await createDialog.waitFor({ state: "visible" });
       await page.getByPlaceholder("e.g., My Dynasty").fill("Regression fixture");
       await button("Create Dynasty").click();
@@ -165,7 +175,15 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await button("Close modal").click();
       await refresh();
       await waitForRefreshClose();
-      check("first refresh", await archived(), [2026, 6, 897]);
+      const firstRefresh = await archived();
+      check("first refresh", [firstRefresh.currentYear, firstRefresh.week, firstRefresh.games], [2026, 6, 897]);
+      check("loaded-save status is persisted and visible", await page.evaluate((status) => ({
+        seasonYear: status?.seasonYear,
+        phase: status?.label,
+        hasUserTeam: Boolean(status?.userTeamIds?.length),
+        hasRecord: /^\d+-\d+$/.test(status?.record || ""),
+        cardContainsPhase: document.querySelector(".sidebar .dynastyStatusCard")?.innerText.includes(status?.label || "missing") || false,
+      }), firstRefresh.status), { seasonYear: 2026, phase: "Week 6", hasUserTeam: true, hasRecord: true, cardContainsPhase: true });
       await page.goto(base + "recruiting");
       await page.getByRole("heading", { name: "Recruiting", exact: true }).waitFor();
       const firstRecruit = page.locator(".recruitName").first();
@@ -191,10 +209,15 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         await refresh();
         await button("Import Anyway").click({ timeout: 30_000 });
         await waitForRefreshClose();
-        check("accepted rollover", await archived(), [2027, 0, 1744]);
+        const rolloverState = await archived();
+        check("accepted rollover", [rolloverState.currentYear, rolloverState.week, rolloverState.games], [2027, 0, 1744]);
+        check("next preseason resets the persisted user record", rolloverState.status?.record, "0-0");
         await page.reload();
         await page.getByRole("heading", { name: /Schedule/ }).first().waitFor();
-        check("same native IndexedDB after reload", await archived(), [2027, 0, 1744]);
+        const reloaded = await archived();
+        check("same native IndexedDB after reload", [reloaded.currentYear, reloaded.week, reloaded.games], [2027, 0, 1744]);
+        check("status card remains at loaded preseason after reload",
+          (await page.locator(".sidebar .dynastyStatusCard").innerText()).includes("Preseason"), true);
       }
 
       await page.setViewportSize({ width: 1024, height: 768 });

@@ -17,6 +17,7 @@ import { correctRecruitingClassScores } from "../domain/recruiting/recruitingCla
 import { dynastySeasonToRecruitingClassYear } from "../domain/recruiting/recruitingClassYear";
 import { reconcilePlayerRecruitingCaliber } from "../services/playerRecruitingCaliber";
 import { getConferenceName, isFbsConferenceName } from "../domain/games/conferences";
+import { buildLoadedSaveStatus } from "../dynasty/dynastyStatus";
 
 const OSPA_AWARDS = new Map([
   [0, "Heisman Memorial Trophy"],
@@ -1181,9 +1182,12 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
           backfilledRecruitRatings = upgradedRows.length;
         }
       }
-      if (progress.dynastyPhase) {
+      const isCurrentSave = current.currentYear == null || year >= Number(current.currentYear) ||
+        year >= Number(current.lastDynastyImport?.seasonYear);
+      if (progress.dynastyPhase && isCurrentSave) {
         await db.dynasties.update(dynastyId, {
           dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
+          loadedSaveStatus: buildLoadedSaveStatus(progress, year, { previous: current.loadedSaveStatus, isEligibleGame: hasSeasonGameResult }),
           ...(backfilledRecruitRatings ? { archiveRevision: crypto.randomUUID() } : {}),
         });
       } else if (backfilledRecruitRatings) {
@@ -1194,10 +1198,13 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
     await db.offseasonRecruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
     await db.offseasonRecruits.bulkPut(prospects);
     offseasonRecruiting[year] = { week, teams };
+    const isCurrentSave = current.currentYear == null || year >= Number(current.currentYear) ||
+      year >= Number(current.lastDynastyImport?.seasonYear);
     await db.dynasties.update(dynastyId, {
       offseasonRecruiting,
-      ...(progress.dynastyPhase ? {
+      ...(progress.dynastyPhase && isCurrentSave ? {
         dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
+        loadedSaveStatus: buildLoadedSaveStatus(progress, year, { previous: current.loadedSaveStatus, isEligibleGame: hasSeasonGameResult }),
       } : {}),
     });
     return { preserved: false, backfilledRecruitRatings: 0 };
@@ -1331,15 +1338,28 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   if (!Number.isFinite(year)) throw new Error("Season year must be a number.");
   const recruitingClassArchive = await importRecruitingClassRankings(dynasty, byType, year, progress);
   const recordPhaseWithoutSeasonWrites = async () => {
-    await db.transaction("rw", db.dynasties, async () => {
+    await db.transaction("rw", db.dynasties, db.coaches, db.teamSeasons, db.games, async () => {
       const current = await db.dynasties.get(dynastyId);
       if (!current || current.startYear !== dynasty.startYear || current.archiveRevision !== dynasty.archiveRevision ||
           current.lastDynastyImport?.id !== dynasty.lastDynastyImport?.id) {
         throw new Error("The archive changed during import. Click Refresh Dynasty again to review the save.");
       }
       if (progress?.dynastyPhase) {
+        const isCurrentSave = current.currentYear == null || year >= Number(current.currentYear) ||
+          year >= Number(current.lastDynastyImport?.seasonYear);
+        const [savedCoaches, savedTeams, savedGames] = isCurrentSave ? await Promise.all([
+          db.coaches.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
+          db.teamSeasons.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
+          db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
+        ]) : [[], [], []];
         await db.dynasties.update(dynastyId, {
-          dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
+          ...(isCurrentSave ? {
+            dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
+            loadedSaveStatus: buildLoadedSaveStatus(progress, year, {
+              coaches: savedCoaches, teams: savedTeams, games: savedGames,
+              previous: current.loadedSaveStatus, isEligibleGame: hasSeasonGameResult,
+            }),
+          } : {}),
         });
       }
     });
@@ -1960,6 +1980,9 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       const dynastyPatch = { archiveRevision };
       if (progress?.dynastyPhase && !plan?.historical) {
         dynastyPatch.dynastyPhase = { ...progress.dynastyPhase, importedAt: new Date().toISOString() };
+        dynastyPatch.loadedSaveStatus = buildLoadedSaveStatus(progress, year, {
+          coaches, teams: teamSeasons, games, isEligibleGame: hasSeasonGameResult,
+        });
       }
       if (plan) {
         if (plan.historical && !seasonComplete) {

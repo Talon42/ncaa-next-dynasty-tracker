@@ -26,6 +26,7 @@ export default function useDynasties(navigate) {
   const [importRevision, setImportRevision] = useState(0);
 
   const [showDynastyActions, setShowDynastyActions] = useState(false);
+  const [showDynastyManager, setShowDynastyManager] = useState(false);
   const [selectedDynasty, setSelectedDynasty] = useState(null);
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -86,6 +87,7 @@ export default function useDynasties(navigate) {
   }, [dynasties, showBackupModal]);
 
   function openDynastyActions(d) {
+    setShowDynastyManager(false);
     setFolderError("");
     setSelectedDynasty(d);
     setShowDynastyActions(true);
@@ -151,7 +153,8 @@ export default function useDynasties(navigate) {
     dynasties, activeId, activeDynasty, otherDynasties, clearingStorage, importRevision,
     showNewDynasty, setShowNewDynasty, newName, setNewName, newStartYear, setNewStartYear,
     newErr, hasAnySeasons, onCreateDynasty, openDynastyActions,
-    showDynastyActions, setShowDynastyActions, selectedDynasty, configuringActiveDynasty, loadDynasty,
+    showDynastyActions, setShowDynastyActions, showDynastyManager, setShowDynastyManager,
+    selectedDynasty, configuringActiveDynasty, loadDynasty,
     showDeleteConfirm, setShowDeleteConfirm, askDeleteDynasty, confirmDeleteDynasty,
     deletingDynasty, deleteBlocked, setDeleteBlocked, source, maintenance,
   };

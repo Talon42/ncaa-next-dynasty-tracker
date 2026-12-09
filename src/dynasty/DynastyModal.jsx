@@ -15,7 +15,7 @@ export default function DynastyModal({ title, children, maxWidth = 560, onClose,
         aria-labelledby={titleId}
       >
         <header className="dynastyModalHeader">
-          <p className="pageHeaderContext dynastyModalContext">Manage Dynasties</p>
+          <p className="pageHeaderContext dynastyModalContext">Dynasty Management</p>
           <h2 id={titleId}>{title}</h2>
           {canClose ? (
             <button type="button" className="modalIconClose dynastyModalClose" onClick={onClose} aria-label="Close modal" />

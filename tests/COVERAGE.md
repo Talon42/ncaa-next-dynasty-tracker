@@ -5,6 +5,7 @@ This inventory describes assertions in the runner and their supporting inputs. S
 | Area | Main evidence | Current coverage and gaps |
 |---|---|---|
 | Decoder and progression | DEC-02, DYN-01, native container tests | Raw-inspected SEAI/MOIN/RCYR checkpoints, selected TEAM/PLAY/COCH/SCHD fields, primary/DB2 and truncated synthetic containers. Other binary fields are checked after production decoding. |
+| Persistent dynasty status | `dynasty-status.test.js`, `UI-STARTUP` | Phase labels, user-team selection, completed eligible record calculation, offseason retention, and next-preseason reset. Browser workflow covers manager keyboard dismissal/focus return and new-dynasty routing; MOIN phase values outside fixture-backed mappings remain explicitly unknown. |
 | Teams and polls | TEAM-01 | Exact TEAM season membership, names, conference, prestige, OCAP/DCAP and stored poll rank. Dedicated poll ordering, realignment and logo preference workflows remain open. |
 | Games, standings and postseason | GAME-01, POST-01, REC-01 | Exact assigned SCHD matchups, scores, null placeholders, exhibition exclusion, bowl slots and conference outcomes. Required one-sided postseason slots are derived from source schedule rows and checked for omissions. Bracket advancement and rank-sort presentation remain open. |
 | Team statistics | TSTAT-01, TSTAT-02 | Exact TSSE rows/keys and production per-game averages for scoring, yards, penalties and zero-game handling. Sort modes and percentage columns remain open. |
