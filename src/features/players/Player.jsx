@@ -3,14 +3,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { db } from "../../database/db";
 import { isSeniorBowlTeam } from "../../domain/games/gameResults";
+import { archetypeLabelFromPposAndPten } from "../../domain/players/archetype";
+import { formatHeight, formatWeight } from "../../domain/players/playerMeasurements";
 import { formatHometownLabel } from "../../services/hometownService";
 import { getConferenceName } from "../../domain/games/conferences";
 import { normalizeConfKey, loadTeamLogo } from "../../services/logoService";
-import { pickTeamAccentColor } from "../../services/teamColorService";
+import { pickTeamAccentColor, pickTeamPrimaryColor } from "../../services/teamColorService";
 import { PLAYER_IDS_PER_TEAM } from "../../domain/players/playerRosterIds";
 import HeaderLogo from "../../components/football/HeaderLogo";
 import { ONE_DECIMAL_KEYS, POSITION_LABELS, STAT_DEFS, classLabel, derivedValue, getPlayerStatsPageDefs, positionLabel, rowHasStatsForTab } from "../../domain/players/playerStatsUtils";
 import PlayerHonors from "./PlayerHonors";
+import { orderPlayerTrophyBadges } from "./playerTrophyOrder";
 import PlayerRatings, { clampRating99, hexToRgba } from "./PlayerRatings";
 import { valueForStat } from "./playerProfileStats";
 import { computePlayerCareerTotals } from "./playerCareerStats";
@@ -145,6 +148,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
   const [teamLogoUrl, setTeamLogoUrl] = useState(null);
   const [teamName, setTeamName] = useState("");
   const [teamAccentHex, setTeamAccentHex] = useState(null);
+  const [teamPrimaryHex, setTeamPrimaryHex] = useState(null);
   const [ratingsSeasonYear, setRatingsSeasonYear] = useState(null);
   const [showRatingProg, setShowRatingProg] = useState(false);
   const [posRatingMeans, setPosRatingMeans] = useState(null);
@@ -262,16 +266,22 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
 
   useEffect(() => {
     let alive = true;
+    setTeamPrimaryHex(null);
 
     (async () => {
       if (!teamName) {
         setTeamAccentHex(null);
+        setTeamPrimaryHex(null);
         return;
       }
 
-      const hex = await pickTeamAccentColor(teamName);
+      const [hex, primaryHex] = await Promise.all([
+        pickTeamAccentColor(teamName),
+        pickTeamPrimaryColor(teamName),
+      ]);
       if (!alive) return;
       setTeamAccentHex(hex);
+      setTeamPrimaryHex(primaryHex);
     })();
 
     return () => {
@@ -446,6 +456,18 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
     () => formatHometownLabel(identity?.hometown, hometownLookup),
     [identity, hometownLookup],
   );
+  const archetypeLabel = useMemo(
+    () => archetypeLabelFromPposAndPten(latestRow?.position, latestRow?.pten),
+    [latestRow?.position, latestRow?.pten],
+  );
+  const heightLabel = useMemo(
+    () => formatHeight(identity?.height ?? latestRow?.height),
+    [identity?.height, latestRow?.height],
+  );
+  const weightLabel = useMemo(
+    () => formatWeight(identity?.weight ?? latestRow?.weight),
+    [identity?.weight, latestRow?.weight],
+  );
   const captainBadges = useMemo(() => {
     if (!playerRows.length || !teamBySeasonTgid.size) return [];
     const out = [];
@@ -542,7 +564,8 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
           title: `${seasonYear} - ${fullLabel}`,
           seasonYear,
           logoUrl,
-          type: "allAmerican",
+          groupKey: `${confId}|${row.ttyp ?? "na"}`,
+          type: isNationalAllAmerican ? "nationalAllAmerican" : "conferenceHonor",
         };
       })
       .filter(Boolean);
@@ -567,30 +590,19 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
           logoUrl,
           label: awardShortLabel(awardName),
           isHeisman: awardName.toLowerCase().includes("heisman"),
-          type: "award",
+          groupKey: String(row.awardKey ?? awardName.toLowerCase()),
+          type: awardName.toLowerCase().includes("heisman") ? "heisman" : "award",
         };
       })
       .filter(Boolean);
   }, [awardLogoMap, awardRows]);
   const trophyBadges = useMemo(() => {
-    const typeRank = new Map([
-      ["captain", 0],
-      ["prideSticker", 1],
-      ["allAmerican", 1],
-      ["award", 2],
+    return orderPlayerTrophyBadges([
+      ...captainBadges,
+      ...prideStickerBadges,
+      ...allAmericanBadges,
+      ...awardBadges,
     ]);
-
-    const all = [...captainBadges, ...prideStickerBadges, ...allAmericanBadges, ...awardBadges];
-    all.sort((a, b) => {
-      const ar = typeRank.get(a.type) ?? 99;
-      const br = typeRank.get(b.type) ?? 99;
-      if (ar !== br) return ar - br;
-      const ay = Number(a.seasonYear) || 0;
-      const by = Number(b.seasonYear) || 0;
-      if (ay !== by) return ay - by;
-      return String(a.key).localeCompare(String(b.key));
-    });
-    return all;
   }, [allAmericanBadges, awardBadges, captainBadges, prideStickerBadges]);
 
   const activeDefs = useMemo(() => {
@@ -752,6 +764,16 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
       <div className="kicker" style={{ margin: 0, opacity: 0.9, lineHeight: 1 }}>OVR</div>
     </div>
   );
+  const overallRatingDisplay = (
+    <div
+      className="playerProfileOverallRating"
+      title={ovr == null ? "Overall rating" : `Overall rating ${ovr}`}
+      aria-label={ovr == null ? "Overall rating" : `Overall rating ${ovr} out of 99`}
+    >
+      <div className="playerProfileOverallLabel">OVERALL</div>
+      <div className="playerProfileOverallValue">{ovr == null ? "-" : ovr}</div>
+    </div>
+  );
   const prideStickerBadge = (
     <div
       className="playerProfilePrideBadge"
@@ -795,26 +817,32 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
           <div style={{ display: "flex", justifyContent: "center", gap: 14, marginTop: -6, marginBottom: 16 }}>{playerBadges}</div>
         </>
       ) : (
-        <div className="playerProfileCompactHeader">
-          <div className="playerProfileCompactLogo">
-            <HeaderLogo src={teamLogoUrl || FALLBACK_LOGO} fallbackSrc={FALLBACK_LOGO} alt={teamName || "Team"} size={90} />
+        <div
+          className="playerProfileIdentityHeader"
+          style={teamPrimaryHex ? {
+            "--player-profile-primary-color": teamPrimaryHex,
+            "--player-profile-stripe-color": teamPrimaryHex,
+          } : undefined}
+        >
+          <div className="playerProfileIdentityLogo">
+            <HeaderLogo src={teamLogoUrl || FALLBACK_LOGO} fallbackSrc={FALLBACK_LOGO} alt={teamName || "Team"} size={112} />
           </div>
-          <div className="playerProfileCompactDetails">
-            <p className="pageHeaderContext profileHeaderContext">Player Profile</p>
-            <div className="playerProfileCompactIdentity">
-              <span className="playerProfileCompactJerseySchool">
-                {latestRow?.jersey != null ? <span className="playerProfileCompactJersey">#{latestRow.jersey}</span> : null}
-                {teamName ? <span>{teamName}</span> : null}
-              </span>
-            </div>
+          <div className="playerProfileIdentityDetails">
+            <p className="playerProfileSchoolContext">{teamName || "Player Profile"}</p>
             <h2 className="playerProfileName">{displayName}</h2>
-            <div className="playerProfileCompactMeta">
+            <div className="playerProfileIdentityMeta">
+              {latestRow?.jersey != null ? <span>#{latestRow.jersey}</span> : null}
               {latestRow?.position != null ? <span>{positionLabel(latestRow.position)}</span> : null}
               {latestRow?.classYear != null ? <span>{classLabel(latestRow.classYear)}{Number(latestRow.redshirt) >= 1 ? " (RS)" : ""}</span> : null}
+              {heightLabel ? <span>{heightLabel}</span> : null}
+              {weightLabel ? <span>{weightLabel}</span> : null}
+            </div>
+            <div className="playerProfileIdentityMeta">
+              {archetypeLabel ? <span>{archetypeLabel}</span> : null}
               {hometownLabel ? <span>{hometownLabel}</span> : null}
             </div>
           </div>
-          <div className="playerProfileCompactStatus">{overallRatingBadge}{prideStickerBadge}</div>
+          <div className="playerProfileHeaderStatus">{overallRatingDisplay}{prideStickerBadge}</div>
         </div>
       )}
 
@@ -835,7 +863,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
             justifyContent: "center",
             alignItems: "stretch",
             width: "100%",
-            maxWidth: embeddedProfile ? 1138 : 1000,
+            maxWidth: embeddedProfile ? 1138 : "100%",
             marginLeft: "auto",
             marginRight: "auto",
           }}

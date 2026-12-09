@@ -109,6 +109,7 @@ async function loadTeamColors() {
       out.push({
         school,
         schoolKey: toNameKey(school),
+        primaryColor: primary || null,
         colors,
       });
     }
@@ -122,6 +123,35 @@ async function loadTeamColors() {
   return result;
 }
 
+function findBestTeamColorRow(teamName, rows) {
+  const targetKey = toNameKey(teamName);
+  let best = null;
+  let bestScore = -Infinity;
+
+  for (const row of rows) {
+    if (!row?.school) continue;
+    if (row.schoolKey && row.schoolKey === targetKey) return row;
+
+    const score = scoreMatch(teamName, row.school);
+    if (score > bestScore) {
+      best = row;
+      bestScore = score;
+    }
+  }
+
+  return best && bestScore >= 20 ? best : null;
+}
+
+export async function pickTeamPrimaryColor(teamName) {
+  const name = String(teamName ?? "").trim();
+  if (!name) return null;
+
+  const rows = await loadTeamColors();
+  if (!rows.length) return null;
+
+  return findBestTeamColorRow(name, rows)?.primaryColor || null;
+}
+
 export async function pickTeamAccentColor(teamName) {
   const name = String(teamName ?? "").trim();
   if (!name) return null;
@@ -129,27 +159,8 @@ export async function pickTeamAccentColor(teamName) {
   const rows = await loadTeamColors();
   if (!rows.length) return null;
 
-  const targetKey = toNameKey(name);
-
-  let best = null;
-  let bestScore = -Infinity;
-
-  for (const r of rows) {
-    if (!r?.school) continue;
-    if (r.schoolKey && r.schoolKey === targetKey) {
-      best = r;
-      bestScore = 1000;
-      break;
-    }
-
-    const s = scoreMatch(name, r.school);
-    if (s > bestScore) {
-      best = r;
-      bestScore = s;
-    }
-  }
-
-  if (!best || !Number.isFinite(bestScore) || bestScore < 20) return null;
+  const best = findBestTeamColorRow(name, rows);
+  if (!best) return null;
 
   for (const c of best.colors || []) {
     if (!c) continue;

@@ -21,7 +21,7 @@ export default function PlayerHonors({ embeddedProfile, trophyBadges }) {
         <div className="playerProfileTrophyContent" style={{ display: "flex" }}>
           <div className="playerProfileTrophyBadges" style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingLeft: 2, paddingRight: 2 }}>
             {(() => {
-              const size = 42;
+              const size = embeddedProfile ? 42 : 56;
               const renderBadge = ({ key, title, logoUrl, label, isHeisman, quantity }) => {
                 const champBorder = "rgba(216,180,90,0.95)";
                 const qty = Number.isFinite(Number(quantity)) ? Math.max(0, Math.round(Number(quantity))) : null;
