@@ -44,21 +44,13 @@ export default function DynastyDialogs({ dynasty }) {
             <div className="importActions">
               {hasAnySeasons ? (
                 <button onClick={() => setShowNewDynasty(false)}>Cancel</button>
-              ) : null}
+              ) : (
+                <button onClick={maintenance.openBackup}>Load Backup</button>
+              )}
               <button className="primary" onClick={onCreateDynasty}>
                 Create Dynasty
               </button>
             </div>
-
-            {!hasAnySeasons ? (
-              <div className="importActions" style={{ marginTop: 10 }}>
-                <button
-                  onClick={maintenance.openBackup}
-                >
-                  Load Backup
-                </button>
-              </div>
-            ) : null}
           </div>
         </Modal>
       )}
@@ -110,7 +102,7 @@ export default function DynastyDialogs({ dynasty }) {
                 Load
               </button>
             )}
-            <button className="primary" onClick={askDeleteDynasty} disabled={selectingFolder}>
+            <button className="danger" onClick={askDeleteDynasty} disabled={selectingFolder}>
               Delete
             </button>
           </div>
@@ -127,7 +119,7 @@ export default function DynastyDialogs({ dynasty }) {
             This permanently deletes all seasons, teams, and games for this dynasty.
           </p>
 
-          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+          <div className="importActions">
             <button onClick={() => setShowDeleteConfirm(false)}>Cancel</button>
             <button className="danger" onClick={confirmDeleteDynasty}>
               Yes, delete
@@ -137,8 +129,8 @@ export default function DynastyDialogs({ dynasty }) {
       )}
 
       {deletingDynasty && (
-        <ModalOverlay>
-          <div className="card" style={{ width: "100%", maxWidth: 420, textAlign: "center" }}>
+        <ModalOverlay ariaLabel="Deleting dynasty">
+          <div className="card modalCard progressModal" style={{ "--dialog-width": "420px" }} role="status">
             <div className="loadingSpinner" aria-hidden="true" />
             <div style={{ marginTop: 12, fontWeight: 700 }}>Deleting dynasty...</div>
             <div className="kicker" style={{ marginTop: 6 }}>
@@ -150,7 +142,7 @@ export default function DynastyDialogs({ dynasty }) {
 
       {deleteBlocked && (
         <Modal title="Unable to Clear Storage" maxWidth={520} onClose={() => setDeleteBlocked(false)}>
-          <p>
+          <p role="alert">
             The database could not be deleted because another tab or window is still using it.
           </p>
           <p className="kicker">

@@ -130,6 +130,19 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       report.check("UI-STARTUP", scope, true);
     } else await timed(duration, "workerRefresh", async () => {
       await page.goto(base);
+      const createDialog = page.getByRole("dialog", { name: "Create New Dynasty" });
+      await createDialog.waitFor({ state: "visible" });
+      check("dynasty dialog has its management context", await createDialog.getByText("Manage Dynasties", { exact: true }).count(), 1);
+      await page.keyboard.press("Escape");
+      await createDialog.waitFor({ state: "hidden" });
+      const createTrigger = page.locator(".sidebar .sidebarActionStack").getByRole("button", { name: "+ New Dynasty", exact: true });
+      await createTrigger.click();
+      await createDialog.waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await createDialog.waitFor({ state: "hidden" });
+      check("native dialog restores focus to its opener", await createTrigger.evaluate((element) => document.activeElement === element), true);
+      await createTrigger.click();
+      await createDialog.waitFor({ state: "visible" });
       await page.getByPlaceholder("e.g., My Dynasty").fill("Regression fixture");
       await button("Create Dynasty").click();
       await button("Select Dynasty Folder").click();

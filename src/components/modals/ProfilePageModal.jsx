@@ -7,11 +7,16 @@ export default function ProfilePageModal({ children, title, size = "expanded", o
 
   useEffect(() => {
     const element = dialog.current;
+    const previousFocus = document.activeElement;
     element.showModal();
-    return () => element.close();
+    return () => {
+      if (element.open) element.close();
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    };
   }, []);
 
   function close() {
+    if (dialog.current?.open) dialog.current.close();
     if (onClose) onClose();
     else navigate(-1);
   }

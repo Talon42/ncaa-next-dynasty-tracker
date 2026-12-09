@@ -12,8 +12,8 @@ export default function DatabaseMaintenanceDialogs({ maintenance }) {
   return (
     <>
       {optimizeBusy && (
-        <ModalOverlay>
-          <div className="card" style={{ width: "100%", maxWidth: 420, textAlign: "center" }}>
+        <ModalOverlay ariaLabel="Optimizing database">
+          <div className="card modalCard progressModal" style={{ "--dialog-width": "420px" }} role="status">
             <div className="loadingSpinner" aria-hidden="true" />
             <div style={{ marginTop: 12, fontWeight: 700 }}>Optimizing database...</div>
             <div className="kicker" style={{ marginTop: 6 }}>
@@ -25,7 +25,7 @@ export default function DatabaseMaintenanceDialogs({ maintenance }) {
 
       {optimizeBlocked && (
         <Modal title="Unable to Optimize" maxWidth={520} onClose={() => setOptimizeBlocked(false)}>
-          <p>
+          <p role="alert">
             The database could not be rebuilt because another tab or window is still using it.
           </p>
           <p className="kicker">
@@ -91,7 +91,7 @@ export default function DatabaseMaintenanceDialogs({ maintenance }) {
               ) : null}
 
               {importErr ? (
-                <div className="kicker backupError">{importErr}</div>
+                <div className="kicker backupError" role="alert">{importErr}</div>
               ) : null}
 
               {importStatus ? (
@@ -123,7 +123,7 @@ export default function DatabaseMaintenanceDialogs({ maintenance }) {
               <p className="kicker importDescription">
                 <b>Only use this if experiencing storage or performance issue.</b>
               </p>
-              {optimizeErr ? <div className="kicker backupError">{optimizeErr}</div> : null}
+              {optimizeErr ? <div className="kicker backupError" role="alert">{optimizeErr}</div> : null}
               <div className="importActions">
                 <button
                   className="danger"
