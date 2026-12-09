@@ -5,6 +5,7 @@ import { upsertTeamLogosFromSeasonTeams } from "../services/logoService";
 import { computeCoachCareerBases } from "../domain/coaches/coachRecords";
 import { rebuildLatestSnapshotsForDynasty } from "../database/latestSnapshots";
 import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "../domain/recruiting/prlu";
+import { decodeRecruitRating, mergeMissingRecruitRatings, RECRUIT_RATING_FIELDS } from "../domain/recruiting/recruitRatings";
 import { getDynastyImportPlan, getDynastySaveYear } from "./dynastyProgress";
 import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonGameResult, isSeniorBowlPlayerId, isSeniorBowlTeam, withBowlMetadata } from "../domain/games/gameResults";
 import { buildSeasonBowlNameMap, getCfpRound } from "../domain/games/postseasonMeta";
@@ -1103,6 +1104,11 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
       interestedTeams: readRecruitInterest(number, { offseason: true, eligibleTeamIds }),
     });
   });
+  const prluRows = [];
+  await readTable("PRLU", ["LUVL", "LURT"], (_, number) => {
+    prluRows.push({ LUVL: number("LUVL"), LURT: number("LURT") });
+  });
+  const prluLurtByLuvl = buildPrluLurtByLuvl(prluRows);
   await readTable("RCWK", OFFSEASON_RECRUIT_TABLES.RCWK, (_, number) => {
     // Week zero records are commitments carried forward from the in-season board.
     if (number("RCWK") === 0) inSeasonIds.add(number("PRID"));
@@ -1130,6 +1136,10 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
       lastName: value("PLNA"),
       position: number("PPOS"),
       overall: number("POVR"),
+      overallRating: decodeRecruitRating(number("POVR"), prluLurtByLuvl),
+      ratings: Object.fromEntries(RECRUIT_RATING_FIELDS.map((field) => [
+        field, decodeRecruitRating(number(field), prluLurtByLuvl),
+      ])),
       athlete: number("RATH") === 1,
       positionRank: number("RCRK"),
       pten: number("PTEN"),
@@ -1147,7 +1157,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
   });
   if (prospectIds.size !== recruitingById.size) throw new Error("RCPT and RCPR have mismatched recruit IDs.");
 
-  const preserved = await db.transaction("rw", db.offseasonRecruits, db.dynasties, async () => {
+  const preservation = await db.transaction("rw", db.offseasonRecruits, db.dynasties, async () => {
     const current = await db.dynasties.get(dynastyId);
     if (!current || current.startYear !== dynasty.startYear || current.archiveRevision !== dynasty.archiveRevision) {
       throw new Error("The dynasty changed during import. Click Refresh Dynasty again.");
@@ -1160,12 +1170,24 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
       (prospects.length === 0 && currentBoardRows > 0) ||
       teams.length === 0
     ) {
+      let backfilledRecruitRatings = 0;
+      if (archivedWeek > week && prospects.length && currentBoardRows && teams.length) {
+        const existingRows = await db.offseasonRecruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray();
+        const upgradedRows = mergeMissingRecruitRatings(existingRows, prospects);
+        if (upgradedRows.length) {
+          await db.offseasonRecruits.bulkPut(upgradedRows);
+          backfilledRecruitRatings = upgradedRows.length;
+        }
+      }
       if (progress.dynastyPhase) {
         await db.dynasties.update(dynastyId, {
           dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
+          ...(backfilledRecruitRatings ? { archiveRevision: crypto.randomUUID() } : {}),
         });
+      } else if (backfilledRecruitRatings) {
+        await db.dynasties.update(dynastyId, { archiveRevision: crypto.randomUUID() });
       }
-      return true;
+      return { preserved: true, backfilledRecruitRatings };
     }
     await db.offseasonRecruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
     await db.offseasonRecruits.bulkPut(prospects);
@@ -1176,9 +1198,10 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
         dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
       } : {}),
     });
-    return false;
+    return { preserved: false, backfilledRecruitRatings: 0 };
   });
-  return { dynastyId, seasonYear: year, preservedRecruiting: preserved };
+  return { dynastyId, seasonYear: year, preservedRecruiting: preservation.preserved,
+    backfilledRecruitRatings: preservation.backfilledRecruitRatings };
 }
 
 async function importRecruitingClassRankings(dynasty, byType, seasonYear, progress) {
@@ -1450,6 +1473,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
           hometownId: number("RCHD"),
           stateId: number("STID"),
           overall: number("POVR"),
+          overallRating: decodeRecruitRating(number("POVR"), prluLurtByLuvl),
           stage: number("MSTG"),
           committed: number("RCCM") === 1,
           interestedTeams: readRecruitInterest(number),

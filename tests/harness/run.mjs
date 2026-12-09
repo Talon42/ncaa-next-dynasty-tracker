@@ -49,6 +49,7 @@ async function runData(fixtures) {
   const { makeReplay, startYear } = await import("./replay.mjs");
   const { validateTarget, validateTimeline } = await import("../validators/index.mjs");
   const { testRecovery, testReplays } = await import("./recovery.mjs");
+  const { testProtectedRecruitRatingBackfill } = await import("./recruitRatings.mjs");
   const { fingerprint, loadValidated, clearValidated, saveValidated } = await import("./cache.mjs");
   const key = await timed(report.timings, "fingerprint", fingerprint);
   const cached = options.suite && !values["no-cache"]
@@ -108,6 +109,7 @@ async function runData(fixtures) {
       beforeSource = source;
     }
     await testReplays(checkpoint, dynastyId, before);
+    await testProtectedRecruitRatingBackfill(app, report, fixtures, prepared, dynastyId);
   });
   await withApplication((app) => testRecovery(app, report, fixtures, prepared));
   for (const [id, reason] of [

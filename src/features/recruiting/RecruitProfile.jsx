@@ -46,8 +46,8 @@ function RecruitProfileDetails({ recruit }) {
 }
 
 function RecruitProfileStatus({ recruit }) {
-  const overall = Number.isInteger(recruit.overall) && recruit.overall >= 0 && recruit.overall <= 99
-    ? recruit.overall : null;
+  const overall = Number.isInteger(recruit.overallRating) && recruit.overallRating >= 0 && recruit.overallRating <= 99
+    ? recruit.overallRating : null;
   return (
     <div className="recruitProfileStatus" role="group" aria-label="Recruit status">
       {recruit.stars != null ? <Stars count={recruit.stars} /> : null}

@@ -9,7 +9,7 @@ import {
   recruitStars,
 } from "../../domain/recruiting/recruiting";
 import { matchTeamAbbreviation } from "../../services/abbreviationService";
-import { calculateFreshmanRecruitPositionMeans } from "../../domain/recruiting/recruitRatingMeans";
+import { calculateFreshmanRecruitPositionMeans, preferOffseasonRecruitDisplay } from "../../domain/recruiting/recruitRatingMeans";
 
 export function recruitSortValue(recruit, key) {
   return ({
@@ -150,8 +150,14 @@ export function buildRecruitingBoards({
     row.rank = previousRank;
     previousPoints = row.recruitingPointsHundredths;
   });
+  const offseasonSnapshotsById = new Map(rankedOffseasonRows.filter((recruit) => recruit.inSeason && !recruit.transfer)
+    .map((recruit) => [recruit.prid, recruit]));
   const inSeasonRows = board.length
-    ? board.map((recruit) => decorateRecruit(recruit, recruitStageLabel(recruit), { teamById, hometowns, eligibleTeamIds })).sort(sortRows)
+    ? board.map((recruit) => {
+      const row = decorateRecruit(recruit, recruitStageLabel(recruit), { teamById, hometowns, eligibleTeamIds });
+      const offseasonSnapshot = offseasonSnapshotsById.get(recruit.prid);
+      return preferOffseasonRecruitDisplay(row, offseasonSnapshot);
+    }).sort(sortRows)
     : rankedOffseasonRows.filter((recruit) => recruit.inSeason);
   return { inSeasonRows, offseasonRows: rankedOffseasonRows, classRankingRows, positionRatingMeans };
 }

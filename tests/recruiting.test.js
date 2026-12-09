@@ -7,7 +7,8 @@ import {
   recruitingRankingStoredYearToClassYear,
 } from "../src/domain/recruiting/recruitingClassYear.js";
 import { correctRecruitingClassScores } from "../src/domain/recruiting/recruitingClassScores.js";
-import { calculateFreshmanRecruitPositionMeans } from "../src/domain/recruiting/recruitRatingMeans.js";
+import { calculateFreshmanRecruitPositionMeans, preferOffseasonRecruitDisplay } from "../src/domain/recruiting/recruitRatingMeans.js";
+import { decodeRecruitRating, mergeMissingRecruitRatings } from "../src/domain/recruiting/recruitRatings.js";
 import { reconstructRecruitRatings } from "../src/domain/recruiting/recruitTendency.js";
 
 test("2026 prospects and legacy 2026 rankings resolve to the 2027 class", () => {
@@ -66,6 +67,13 @@ test("recruit ratings use the game's decoded and pitch-adjusted template values"
   assert.equal(reconstructRecruitRatings([3, ...Array(13).fill(60)], () => 0, [41]).ratings.PAGI, null);
 });
 
+test("Overall and RCPT attributes decode through the PRLU lookup without coercing missing data", () => {
+  const lookup = Array.from({ length: 60 }, (_, index) => 40 + index);
+  assert.equal(decodeRecruitRating(26, lookup), 66);
+  assert.equal(decodeRecruitRating(null, lookup), null);
+  assert.equal(decodeRecruitRating(60, lookup), null);
+});
+
 test("freshman position means include the full class, ignore transfers and missing ratings, and deduplicate", () => {
   const recruits = [
     { prid: 1, position: 3, ratings: { PSTR: 80, PAGI: 70 } },
@@ -74,12 +82,35 @@ test("freshman position means include the full class, ignore transfers and missi
     { prid: 4, position: 2, ratings: { PSTR: 50 } },
   ];
   const offseason = [
-    { prid: 1, position: 3, ratings: { PSTR: 20 } }, // duplicate carried recruit
+    { prid: 1, position: 3, ratings: { PSTR: 20, PAGI: null } }, // authoritative offseason value
     { prid: 5, position: 3, committed: false, stars: 0, ratings: { PSTR: 40, PAGI: null } },
   ];
   const means = calculateFreshmanRecruitPositionMeans(recruits, offseason);
 
-  assert.equal(means.get(3).PSTR, 60); // 80, 60, 40
+  assert.equal(means.get(3).PSTR, 40); // offseason 20, recruit 60, offseason-only 40
   assert.equal(means.get(3).PAGI, 70); // null is omitted, never treated as zero
   assert.equal(means.get(2).PSTR, 50);
+});
+
+test("protected recruit rating backfill fills gaps while preserving snapshots and unrelated fields", () => {
+  const existing = [
+    { prid: 1, transfer: false, overall: 28, overallRating: null, position: 3, ratings: { PSPD: 74 }, weekLabel: "newer" },
+    { prid: 2, transfer: true, ratings: {} },
+  ];
+  const incoming = [
+    { prid: 1, transfer: false, overallRating: 82, ratings: { PSPD: 41, PSTR: 66 } },
+    { prid: 2, transfer: false, overallRating: 90, ratings: { PSTR: 90 } },
+  ];
+  const updated = mergeMissingRecruitRatings(existing, incoming);
+  assert.deepEqual(updated, [{ ...existing[0], overallRating: 82, ratings: { PSPD: 74, PSTR: 66 } }]);
+});
+
+test("carried in-season display rows use offseason decoded values without replacing raw Overall", () => {
+  const recruit = preferOffseasonRecruitDisplay(
+    { prid: 1, overall: 26, overallRating: 66, ratings: { PSPD: 55 } },
+    { prid: 1, overall: 26, overallRating: 74, ratings: { PSPD: 83, PSTR: 78 } },
+  );
+  assert.equal(recruit.overall, 26);
+  assert.equal(recruit.overallRating, 74);
+  assert.deepEqual(recruit.ratings, { PSPD: 83, PSTR: 78 });
 });

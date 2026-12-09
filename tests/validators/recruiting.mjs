@@ -2,12 +2,22 @@ import { compareRows, forSeason, integer } from "./source.mjs";
 
 export function validateRecruiting(context) {
   const { source, scope, report, state } = context;
+  const ratingLookup = new Map((source.PRLU ?? []).map((row) => [integer(row.LUVL), integer(row.LURT)]));
+  const decodeRating = (raw) => {
+    const value = integer(raw);
+    const decoded = value == null ? null : ratingLookup.get(value) ?? null;
+    return Number.isInteger(decoded) && decoded >= 0 && decoded <= 99 ? decoded : null;
+  };
+  const offseasonRatingFields = [
+    "PSPD", "PSTR", "PAWR", "PAGI", "PACC", "PCTH", "PCAR", "PJMP", "PBTK",
+    "PTAK", "PTHP", "PTHA", "PPBK", "PRBK", "PKPR", "PKAC", "PSTA",
+  ];
   if (source.MRCT && scope.phase !== "offseason") {
     const expected = source.MRCT.map((r) => ({
-      prid: Number(r.PRID), position: integer(r.PPOS), overall: integer(r.POVR), stage: integer(r.MSTG),
+      prid: Number(r.PRID), position: integer(r.PPOS), overall: integer(r.POVR), overallRating: decodeRating(r.POVR), stage: integer(r.MSTG),
       hometownId: integer(r.RCHD), stateId: integer(r.STID), committed: r.RCCM === "1",
     }));
-    const keys = ["prid", "position", "overall", "stage", "hometownId", "stateId", "committed"];
+    const keys = ["prid", "position", "overall", "overallRating", "stage", "hometownId", "stateId", "committed"];
     compareRows(context, "RECR-01", "recruits", forSeason(context, "recruits"), expected, (r) => r.prid,
       (r) => keys.map((key) => r[key]));
   }
@@ -18,6 +28,8 @@ export function validateRecruiting(context) {
   const transfers = new Map((source.TRAN ?? []).map((r) => [r.PGID, club(r.PTID)]));
   const expected = source.RCPT.map((r) => ({
     prid: Number(r.PRID), firstName: r.PFNA.trim(), lastName: r.PLNA.trim(), overall: integer(r.POVR),
+    overallRating: decodeRating(r.POVR),
+    ratings: Object.fromEntries(offseasonRatingFields.map((field) => [field, decodeRating(r[field])])),
     position: integer(r.PPOS), stars: integer(r.RCCB), positionRank: integer(r.RCRK),
     transfer: Number(r.PRID) >= 21000, transferFrom: Number(r.PRID) >= 21000 ? transfers.get(r.PRID) ?? null : null,
     inSeason: Number(r.PRID) < 21000 && carried.has(r.PRID), committedTeamId: club(recruiting.get(r.PRID)?.PTCM),

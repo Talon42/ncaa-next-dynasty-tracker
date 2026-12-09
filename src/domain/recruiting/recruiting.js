@@ -1,4 +1,5 @@
 import { RECRUIT_PITCH_FIELDS } from "./recruitTendency.js";
+import { RECRUIT_RATING_FIELDS } from "./recruitRatings.js";
 
 const interestSlots = Array.from({ length: 10 }, (_, index) => String(index + 1).padStart(2, "0"));
 const inSeasonSlots = interestSlots.slice(0, 8);
@@ -11,7 +12,8 @@ export const RECRUIT_FIELDS = [
 
 export const OFFSEASON_RECRUIT_TABLES = {
   RCTC: ["TGID", "RCTC", "RC1S", "RC2S", "RC3S", "RC4S", "RC5S", "RCT1", "RVRP"],
-  RCPT: ["PRID", "PFNA", "PLNA", "PPOS", "POVR", "RATH", "PHGT", "PWGT", "PTEN", "RCHD", "STID", "RCCB", "RCRK"],
+  RCPT: ["PRID", "PFNA", "PLNA", "PPOS", "POVR", "RATH", "PHGT", "PWGT", "PTEN", "RCHD", "STID", "RCCB", "RCRK",
+    ...RECRUIT_RATING_FIELDS],
   RCPR: ["PRID", "PTCM", ...interestSlots.flatMap((slot) => [`PT${slot}`, `PS${slot}`])],
   RCYR: ["SEYR", "SEWN"],
   RCWK: ["PRID", "RCWK"],
