@@ -271,39 +271,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  align-self: center;
+  justify-self: center;
   width: max-content;
   max-width: 100%;
   min-width: 0;
 }
 
 .playerProfileOverallRating {
-  position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 108px;
-  height: 108px;
-  box-sizing: border-box;
-  padding: 12px;
   gap: 4px;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   text-align: center;
-}
-
-.playerProfileOverallRating::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    var(--branded-profile-primary-color) 0 2px,
-    rgba(0, 0, 0, 0.24) 2px 100%
-  );
-  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
-  content: "";
 }
 
 .playerProfileOverallLabel {
@@ -387,12 +370,6 @@
     padding: 12px var(--branded-profile-header-inline-padding);
   }
 
-  .playerProfileOverallRating {
-    width: 88px;
-    height: 88px;
-    padding: 8px;
-  }
-
   .brandedProfileLogo,
   .brandedProfileLogo img {
     width: var(--branded-profile-logo-size);
@@ -401,9 +378,6 @@
 
   .brandedProfileStatus {
     min-width: 0;
-  }
-
-  .brandedProfileHeader:has(.coachProfileHeaderStatus) .brandedProfileStatus {
     grid-column: 1 / -1;
     grid-row: 3;
     justify-self: center;
