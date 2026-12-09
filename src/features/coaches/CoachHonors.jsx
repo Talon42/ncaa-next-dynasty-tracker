@@ -1,23 +1,23 @@
-import { Fragment } from "react";
 import { Link } from "react-router-dom";
+import ProfileTrophyBadge from "../../components/football/ProfileTrophyBadge";
 
 export default function CoachHonors({ trophyWins }) {
   return (
-    <div className="card profileSection coachProfileCard coachTrophyRoomCard playerProfileTrophyStrip">
-      <div className="playerProfileTrophyTitle profileSectionTitle" style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
+    <div className="card profileSection coachProfileCard coachTrophyRoomCard profileTrophyRoom">
+      <div className="profileTrophyRoomTitle profileSectionTitle" style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
         <div className="kicker infoCardTitle">
           Trophy Room
         </div>
       </div>
-      <div className="playerProfileTrophyDividerCompact profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+      <div className="profileTrophyDivider profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
 
       {!trophyWins.length ? (
         <p className="kicker infoCardValue" style={{ margin: 0 }}>
           No postseason wins yet.
         </p>
       ) : (
-        <div className="playerProfileTrophyContent" style={{ display: "flex" }}>
-          <div className="coachTrophyBadges" style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingLeft: 2, paddingRight: 2 }}>
+        <div className="profileTrophyContent" style={{ display: "flex" }}>
+          <div className="profileTrophyBadges" style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingLeft: 2, paddingRight: 2 }}>
             {(() => {
               const order = [];
               const byKey = new Map();
@@ -31,49 +31,20 @@ export default function CoachHonors({ trophyWins }) {
                 byKey.get(key).push(t);
               }
 
-              const size = 42;
+              const size = 56;
               const renderBadge = ({ key, title, logoUrl, isNationalChampionship, style, to }) => {
-                const champBorder = "rgba(216,180,90,0.95)";
-                const badge = (
-                  <div
-                    title={title}
-                    style={{
-                      width: size,
-                      height: size,
-                      borderRadius: 999,
-                      overflow: "hidden",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      position: "relative",
-                      background: isNationalChampionship
-                        ? "linear-gradient(135deg, rgba(216,180,90,0.24), rgba(255,255,255,0.06))"
-                        : "var(--panel-elevated)",
-                      border: isNationalChampionship ? `1px solid ${champBorder}` : "1px solid var(--border)",
-                      boxShadow: isNationalChampionship
-                        ? "0 0 0 1px rgba(216,180,90,0.55), 0 2px 10px rgba(216,180,90,0.25), 0 2px 8px rgba(0,0,0,0.25)"
-                        : "0 2px 8px rgba(0,0,0,0.25)",
-                      flex: "0 0 auto",
-                      ...(to ? { cursor: "pointer" } : null),
-                      ...style,
-                    }}
-                  >
-                    {logoUrl ? (
-                      <img
-                        src={logoUrl}
-                        alt=""
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        style={{ width: "100%", height: "100%", objectFit: "contain", padding: 6 }}
-                      />
-                    ) : (
-                      <span style={{ fontWeight: "var(--app-font-weight)", letterSpacing: 0.5 }}>W</span>
-                    )}
-                  </div>
-                );
-
                 if (!to) {
-                  return <Fragment key={key}>{badge}</Fragment>;
+                  return (
+                    <ProfileTrophyBadge
+                      key={key}
+                      title={title}
+                      logoUrl={logoUrl}
+                      label="W"
+                      featured={isNationalChampionship}
+                      size={size}
+                      style={style}
+                    />
+                  );
                 }
 
                 return (
@@ -84,7 +55,14 @@ export default function CoachHonors({ trophyWins }) {
                     aria-label={title}
                     style={{ textDecoration: "none", display: "inline-flex" }}
                   >
-                    {badge}
+                    <ProfileTrophyBadge
+                      title={title}
+                      logoUrl={logoUrl}
+                      label="W"
+                      featured={isNationalChampionship}
+                      size={size}
+                      style={style}
+                    />
                   </Link>
                 );
               };
@@ -125,6 +103,7 @@ export default function CoachHonors({ trophyWins }) {
                 nodes.push(
                   <div
                     key={`${groupKey}-stack`}
+                    className="coachTrophyStack"
                     title={title}
                     style={{
                       position: "relative",

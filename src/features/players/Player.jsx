@@ -8,9 +8,10 @@ import { formatHeight, formatWeight } from "../../domain/players/playerMeasureme
 import { formatHometownLabel } from "../../services/hometownService";
 import { getConferenceName } from "../../domain/games/conferences";
 import { normalizeConfKey, loadTeamLogo } from "../../services/logoService";
-import { pickTeamAccentColor, pickTeamPrimaryColor } from "../../services/teamColorService";
+import { pickTeamAccentColor } from "../../services/teamColorService";
 import { PLAYER_IDS_PER_TEAM } from "../../domain/players/playerRosterIds";
 import HeaderLogo from "../../components/football/HeaderLogo";
+import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
 import { ONE_DECIMAL_KEYS, POSITION_LABELS, STAT_DEFS, classLabel, derivedValue, getPlayerStatsPageDefs, positionLabel, rowHasStatsForTab } from "../../domain/players/playerStatsUtils";
 import PlayerHonors from "./PlayerHonors";
 import { orderPlayerTrophyBadges } from "./playerTrophyOrder";
@@ -148,7 +149,6 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
   const [teamLogoUrl, setTeamLogoUrl] = useState(null);
   const [teamName, setTeamName] = useState("");
   const [teamAccentHex, setTeamAccentHex] = useState(null);
-  const [teamPrimaryHex, setTeamPrimaryHex] = useState(null);
   const [ratingsSeasonYear, setRatingsSeasonYear] = useState(null);
   const [showRatingProg, setShowRatingProg] = useState(false);
   const [posRatingMeans, setPosRatingMeans] = useState(null);
@@ -266,22 +266,15 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
 
   useEffect(() => {
     let alive = true;
-    setTeamPrimaryHex(null);
-
     (async () => {
       if (!teamName) {
         setTeamAccentHex(null);
-        setTeamPrimaryHex(null);
         return;
       }
 
-      const [hex, primaryHex] = await Promise.all([
-        pickTeamAccentColor(teamName),
-        pickTeamPrimaryColor(teamName),
-      ]);
+      const hex = await pickTeamAccentColor(teamName);
       if (!alive) return;
       setTeamAccentHex(hex);
-      setTeamPrimaryHex(primaryHex);
     })();
 
     return () => {
@@ -817,36 +810,29 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
           <div style={{ display: "flex", justifyContent: "center", gap: 14, marginTop: -6, marginBottom: 16 }}>{playerBadges}</div>
         </>
       ) : (
-        <div
-          className="playerProfileIdentityHeader"
-          style={teamPrimaryHex ? {
-            "--player-profile-primary-color": teamPrimaryHex,
-            "--player-profile-stripe-color": teamPrimaryHex,
-          } : undefined}
-        >
-          <div className="playerProfileIdentityWatermark" aria-hidden="true">
-            <img src={teamLogoUrl || FALLBACK_LOGO} alt="" loading="lazy" referrerPolicy="no-referrer" />
-          </div>
-          <div className="playerProfileIdentityLogo">
-            <HeaderLogo src={teamLogoUrl || FALLBACK_LOGO} fallbackSrc={FALLBACK_LOGO} alt={teamName || "Team"} size={112} />
-          </div>
-          <div className="playerProfileIdentityDetails">
-            <p className="playerProfileSchoolContext">{teamName || "Player Profile"}</p>
-            <h2 className="playerProfileName">{displayName}</h2>
-            <div className="playerProfileIdentityMeta">
-              {latestRow?.jersey != null ? <span>#{latestRow.jersey}</span> : null}
-              {latestRow?.position != null ? <span>{positionLabel(latestRow.position)}</span> : null}
-              {latestRow?.classYear != null ? <span>{classLabel(latestRow.classYear)}{Number(latestRow.redshirt) >= 1 ? " (RS)" : ""}</span> : null}
-              {heightLabel ? <span>{heightLabel}</span> : null}
-              {weightLabel ? <span>{weightLabel}</span> : null}
-            </div>
-            <div className="playerProfileIdentityMeta">
-              {archetypeLabel ? <span>{archetypeLabel}</span> : null}
-              {hometownLabel ? <span>{hometownLabel}</span> : null}
-            </div>
-          </div>
-          <div className="playerProfileHeaderStatus">{overallRatingDisplay}</div>
-        </div>
+        <BrandedProfileHeader
+          teamName={teamName || "Player Profile"}
+          logoUrl={teamLogoUrl}
+          logoAlt={teamName || "Team"}
+          identity={(
+            <>
+              <p className="brandedProfileSchoolContext">{teamName || "Player Profile"}</p>
+              <h2 className="brandedProfileName">{displayName}</h2>
+              <div className="brandedProfileMeta">
+                {latestRow?.jersey != null ? <span>#{latestRow.jersey}</span> : null}
+                {latestRow?.position != null ? <span>{positionLabel(latestRow.position)}</span> : null}
+                {latestRow?.classYear != null ? <span>{classLabel(latestRow.classYear)}{Number(latestRow.redshirt) >= 1 ? " (RS)" : ""}</span> : null}
+                {heightLabel ? <span>{heightLabel}</span> : null}
+                {weightLabel ? <span>{weightLabel}</span> : null}
+              </div>
+              <div className="brandedProfileMeta">
+                {archetypeLabel ? <span>{archetypeLabel}</span> : null}
+                {hometownLabel ? <span>{hometownLabel}</span> : null}
+              </div>
+            </>
+          )}
+          status={overallRatingDisplay}
+        />
       )}
 
       <div

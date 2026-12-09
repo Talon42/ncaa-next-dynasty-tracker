@@ -188,7 +188,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await firstPlayerProfileLink.waitFor({ state: "visible" });
       await firstPlayerProfileLink.click();
       const playerProfileDialog = page.getByRole("dialog", { name: "Player profile" });
-      await playerProfileDialog.locator(".playerProfileIdentityHeader").waitFor({ state: "visible" });
+      await playerProfileDialog.locator(".brandedProfileHeader").waitFor({ state: "visible" });
       const closeButton = playerProfileDialog.locator(
         ".profilePageModalToolbar > button.profilePageModalClose",
       );
@@ -196,6 +196,21 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("profile uses the shared modal close toolbar", await closeButton.count(), 1);
       await closeButton.click();
       await playerProfileDialog.waitFor({ state: "hidden" });
+
+      await page.goto(base + "coaches");
+      const firstCoachProfileLink = page.locator('a[href*="/coach/"]').filter({ visible: true }).first();
+      await firstCoachProfileLink.waitFor({ state: "visible" });
+      await firstCoachProfileLink.click();
+      const coachProfileDialog = page.getByRole("dialog", { name: "Coach profile" });
+      const coachProfileHeader = coachProfileDialog.locator(".brandedProfileHeader");
+      await coachProfileHeader.waitFor({ state: "visible" });
+      check("coach profile uses the shared branded header", await coachProfileHeader.count(), 1);
+      const coachCloseButton = coachProfileDialog.locator(
+        ".profilePageModalToolbar > button.profilePageModalClose",
+      );
+      await coachCloseButton.waitFor({ state: "visible" });
+      await coachCloseButton.click();
+      await coachProfileDialog.waitFor({ state: "hidden" });
       check("unexpected browser errors", pageErrors, []);
     });
     if (scenario === "full") report.check("UI-03", scope, true);

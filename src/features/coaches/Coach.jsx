@@ -1,7 +1,6 @@
 import { approvalLabel } from "./coachApproval";
-import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
+import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
 import { useParams } from "react-router-dom";
-import HeaderLogo from "../../components/football/HeaderLogo";
 import CoachHonors from "./CoachHonors";
 import CoachTendencies from "./CoachTendencies";
 import CoachHistoryTable from "./CoachHistoryTable";
@@ -54,41 +53,43 @@ export default function Coach() {
 
   return (
     <div className="coachProfilePage">
-      <div className="playerProfileCompactHeader coachProfileHeader">
-        <div className="playerProfileCompactLogo">
-          <HeaderLogo src={header.teamLogo} fallbackSrc={FALLBACK_LOGO} alt={header.teamName} size={90} />
-        </div>
-        <div className="playerProfileCompactDetails">
-          <p className="pageHeaderContext profileHeaderContext">Coach Profile</p>
-          <div className="playerProfileCompactIdentity">
-            <h2>{header.name || `Coach ${coachId}`}</h2>
+      <BrandedProfileHeader
+        teamName={header.teamName}
+        logoUrl={header.teamLogo}
+        logoAlt={header.teamName}
+        identity={(
+          <>
+            <p className="brandedProfileSchoolContext">{header.teamName || "Coach Profile"}</p>
+            <h2 className="brandedProfileName">{header.name || ("Coach " + coachId)}</h2>
+            <div className="brandedProfileMeta">
+              <span>Coach</span>
+              {coachStats.coachAge != null ? <span>Age {coachStats.coachAge}</span> : null}
+            </div>
+            {coachQuoteText ? <div className="brandedProfileMeta coachProfileQuote">{"“"}{coachQuoteText}{"”"}</div> : null}
+          </>
+        )}
+        status={(
+          <div className="coachProfileHeaderStatus">
+            <span className="coachPrestigeLabel">Prestige</span>
+            <PrestigeStars value={header.prestige} />
+            {(() => {
+              const meta = approvalLabel(coachApproval);
+              return (
+                <div className="coachJobSecurity">
+                  <span
+                    className="coachJobSecurityValue"
+                    title={"Job Security: " + meta.text}
+                    aria-label={"Job security: " + meta.text}
+                    style={{ color: meta.color }}
+                  >
+                    {meta.text}
+                  </span>
+                </div>
+              );
+            })()}
           </div>
-          <div className="playerProfileCompactMeta">
-            <span>Coach</span>
-            {coachStats.coachAge != null ? <span>Age: {coachStats.coachAge}</span> : null}
-          </div>
-          {coachQuoteText ? <div className="playerProfileCompactMeta coachProfileQuote">“{coachQuoteText}”</div> : null}
-        </div>
-        <div className="coachProfileHeaderStatus">
-          <PrestigeStars value={header.prestige} />
-          {(() => {
-            const meta = approvalLabel(coachApproval);
-            return (
-              <div className="coachJobSecurity">
-                <span
-                  className="coachJobSecurityValue"
-                  title={`Job Security: ${meta.text}`}
-                  aria-label={`Job security: ${meta.text}`}
-                  style={{ color: meta.color }}
-                >
-                  {meta.text}
-                </span>
-              </div>
-            );
-          })()}
-        </div>
-      </div>
-
+        )}
+      />
       <div className="coachProfileCardsRow">
         <div className="card profileSection coachProfileCard coachCareerSummaryCard">
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
