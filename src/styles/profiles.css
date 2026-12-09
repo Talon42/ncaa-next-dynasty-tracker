@@ -242,9 +242,9 @@
 .playerProfileIdentityWatermark img {
   position: absolute;
   top: 50%;
-  right: -28px;
-  width: clamp(180px, 26vw, 280px);
-  height: clamp(180px, 26vw, 280px);
+  right: clamp(32px, 9vw, 100px);
+  width: clamp(280px, 38vw, 420px);
+  height: clamp(280px, 38vw, 420px);
   object-fit: contain;
   opacity: 0.1;
   transform: translateY(-50%);
