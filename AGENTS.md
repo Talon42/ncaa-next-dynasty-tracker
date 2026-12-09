@@ -43,5 +43,6 @@ Maintain existing source ownership:
 - Extend relevant regression coverage for new behavior and bug fixes. Never weaken tests merely to obtain passing results.
 - Follow the implementation-first, functional-only verification policy and test selection in [TESTING.md](./TESTING.md). Do not substitute manual instructions for available automated functional checks.
 - Preserve unrelated work and the current branch. Commit, push, merge, or create branches only when authorized.
+- Do not commit or  push any changes automatically unless explicitly asked to.
 - After every completed file-changing task, provide exact, copy/paste-ready git add and git commit commands together in a fenced Markdown code block. Stage only task-related files and use a concise, descriptive commit message. If already committed, report the commit instead.
 - Conclude with a concise summary of changes, actual verification results, and unresolved limitations. Do not claim unperformed checks passed.
