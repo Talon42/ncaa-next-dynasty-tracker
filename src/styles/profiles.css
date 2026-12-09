@@ -484,6 +484,12 @@
   left: 0;
 }
 
+.brandedProfileHeaderCompact .brandedProfileWatermark img {
+  right: 0;
+  width: 260px;
+  height: 260px;
+}
+
 .brandedProfileHeaderCompact[data-has-logo="false"] {
   grid-template-columns: minmax(0, 1fr) max-content;
 }
