@@ -3,7 +3,7 @@ import ProfilePageModal from "../../components/modals/ProfilePageModal";
 import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
 import RecruitingStars from "../../components/football/RecruitingStars";
 import Player from "../players/Player";
-import { RatingBar } from "../players/PlayerRatings";
+import { RatingRow } from "../players/PlayerRatings";
 import { resolveTransferPlayerUid } from "./transferPlayerIdentity";
 import { InterestedTeamLogo } from "./RecruitingTables";
 import { pickTeamAccentColor } from "../../services/teamColorService";
@@ -65,13 +65,12 @@ function RecruitProfileStatus({ recruit }) {
         </div>
       )}
       {recruit.committed && overall != null && (
-        <div className="recruitProfileMetrics" aria-label="Recruit ratings">
-          <div className="recruitProfileMetric">
-            <span className="recruitProfileMetricValue recruitProfileOverallValue">{overall}</span>
-            <span className="recruitProfileMetricLabel">OVR</span>
-            <RecruitingStars count={recruit.stars} profile title={recruit.stars == null
-              ? undefined : `Recruiting caliber: ${recruit.stars} star${recruit.stars === 1 ? "" : "s"}`} />
-          </div>
+        <div className="playerProfileOverallRating" title={`Overall rating ${overall}`}
+          aria-label={`Overall rating ${overall} out of 99`}>
+          <div className="playerProfileOverallValue">{overall}</div>
+          <div className="playerProfileOverallLabel">OVR</div>
+          <RecruitingStars count={recruit.stars} profile title={recruit.stars == null
+            ? undefined : `Recruiting caliber: ${recruit.stars} star${recruit.stars === 1 ? "" : "s"}`} />
         </div>
       )}
       {(!recruit.committed || overall == null) && recruit.stars != null
@@ -104,12 +103,10 @@ function RecruitRatings({ recruit, positionRatingMeans, teamAccentHex }) {
       {rows.length ? (
         <div className="recruitRatingColumns">
           {columns.map((column, index) => <div className="recruitRatingColumn" key={index}>
-            {column.map(([label, field]) => <div className="recruitRatingRow" key={field}>
-              <span className="recruitRatingLabel">{label}</span>
-              <RatingBar value={recruit.ratings[field]}
-                meanValue={Number.isFinite(means[field]) ? means[field] : undefined} accentHex={teamAccentHex} />
-              <span className="recruitRatingValue">{recruit.ratings[field]}</span>
-            </div>)}
+          {column.map(([label, field]) => <RatingRow key={field} label={label}
+            value={recruit.ratings[field]}
+            meanValue={Number.isFinite(means[field]) ? means[field] : undefined}
+            accentHex={teamAccentHex} />)}
           </div>)}
         </div>
       ) : <p className="muted">Rating data is unavailable for this recruit.</p>}
@@ -209,7 +206,7 @@ export default function RecruitProfile({ dynastyId, recruit, positionRatingMeans
 
   return (
     <ProfilePageModal title={`${recruit.name} recruit profile`}
-      size={recruit.transfer ? "expanded" : "compact"} onClose={onClose}>
+      size={recruit.transfer ? "expanded" : "recruit"} onClose={onClose}>
       <div className="recruitProfileContent">
       {(!recruit.transfer || activeTab === "recruiting") && <RecruitProfileHeader recruit={recruit} />}
       {recruit.transfer && (

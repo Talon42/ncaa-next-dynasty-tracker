@@ -51,7 +51,7 @@ export default function BrandedProfileHeader({
               src={resolvedLogo}
               fallbackSrc={fallbackLogo ? TEAM_LOGO_FALLBACK : undefined}
               alt={logoAlt || teamName || "Team"}
-              size={compact ? 72 : 112}
+              size={112}
             />
           </div>
         </>

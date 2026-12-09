@@ -163,7 +163,7 @@ export function RatingBar({ value, meanValue, accentHex }) {
   );
 }
 
-function RatingRow({ label, value, meanValue, deltaValue, showDelta, accentHex }) {
+export function RatingRow({ label, value, meanValue, deltaValue, showDelta, accentHex }) {
   const n = clampRating99(value);
   const delta = Number.isFinite(Number(deltaValue)) ? Math.round(Number(deltaValue)) : null;
   const show = Boolean(showDelta) && delta != null && delta !== 0;

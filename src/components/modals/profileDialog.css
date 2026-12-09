@@ -24,6 +24,11 @@
   --profile-modal-gutter: 32px;
 }
 
+.profilePageModal[data-size="recruit"] {
+  --profile-modal-width: 800px;
+  --profile-modal-gutter: 32px;
+}
+
 .profilePageModal[data-size="expanded"] {
   --profile-modal-width: 1040px;
   --profile-modal-gutter: 48px;
