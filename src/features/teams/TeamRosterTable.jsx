@@ -130,7 +130,7 @@ export default function TeamRosterTable({
                         {r.playerName}
                       </ProfileLink>
                     ) : (
-                      <span className="playerIdentityPrimary">{r.playerName}</span>
+                      <span className="playerIdentityPrimary tableNonInteractiveText">{r.playerName}</span>
                     )}
                     {(r.jerseyNumber != null || (showTeamAbbr && r.teamSchoolName)) ? (
                       <span className="playerIdentitySecondary">

@@ -153,6 +153,35 @@ table tr:first-child th {
   color: var(--text-secondary);
 }
 
+/* Shared treatment for text links and modal-trigger buttons in table content. */
+.table :is(a, button):not(.recruitSortButton):not(.playerIdentitySortButton) {
+  color: var(--text) !important;
+  font-size: inherit;
+  font-family: inherit;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+.table :is(a, button):not(.recruitSortButton):not(.playerIdentitySortButton):hover {
+  color: color-mix(in srgb, var(--text) 92%, white) !important;
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.table :is(a, button):not(.recruitSortButton):not(.playerIdentitySortButton):focus-visible {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: 2px;
+  text-decoration: underline !important;
+  text-underline-offset: 2px;
+}
+
+.table .tableNonInteractiveText {
+  color: var(--text-secondary) !important;
+  font-weight: 400 !important;
+}
+
 .table thead th.tableGroupDivider,
 .table tbody td.tableGroupDivider {
   border-left: 1px solid var(--border);

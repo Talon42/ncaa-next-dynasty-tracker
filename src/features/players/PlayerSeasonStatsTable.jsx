@@ -142,7 +142,7 @@ export default function PlayerSeasonStatsTable({
                       </div>
                     </Link>
                   ) : (
-                    <div className="teamCell">
+                    <div className="teamCell tableNonInteractiveText">
                       {logoUrl ? (
                         <img
                           className="teamLogo"

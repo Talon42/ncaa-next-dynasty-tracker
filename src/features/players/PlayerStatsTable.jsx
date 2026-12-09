@@ -406,7 +406,7 @@ export default function PlayerStatsTable({
                           {r.playerNameBase || r.playerName}
                         </ProfileLink>
                       ) : (
-                        <span className="playerIdentityPrimary">{r.playerNameBase || r.playerName}</span>
+                        <span className="playerIdentityPrimary tableNonInteractiveText">{r.playerNameBase || r.playerName}</span>
                       )}
                       {(r.jerseyNumber != null || r.teamSchoolName) ? (
                         <span className="playerIdentitySecondary">

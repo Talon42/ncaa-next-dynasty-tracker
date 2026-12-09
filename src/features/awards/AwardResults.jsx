@@ -54,7 +54,7 @@ export function AwardWinnersTable({
                           {awardName}
                         </Link>
                       ) : (
-                        <span className="selectableText">{awardName}</span>
+                        <span className="selectableText tableNonInteractiveText">{awardName}</span>
                       )}
                     </span>
                   </td>
@@ -78,7 +78,7 @@ export function AwardWinnersTable({
                           {x.playerName || "Unknown"}
                         </ProfileLink>
                       ) : (
-                        <span>{x.playerName || "Unknown"}</span>
+                        <span className="tableNonInteractiveText">{x.playerName || "Unknown"}</span>
                       )}
                     </span>
                   </td>
@@ -313,7 +313,7 @@ export function AllAmericanTables({ allAmericanTypeTables, aaScopeFilter, select
                                   style={{ width: 18, height: 18, objectFit: "contain" }}
                                 />
                               ) : null}
-                              <span>{x.playerName || "Unknown"}</span>
+                              <span className="tableNonInteractiveText">{x.playerName || "Unknown"}</span>
                             </span>
                           )}
                         </td>

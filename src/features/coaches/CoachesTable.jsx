@@ -116,7 +116,9 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
               </td>
               <td data-label="Team" className="dividerAfter">
                 {r.isNotHired ? (
-                  <TeamCell name={r.teamName} logoUrl={r.teamLogo} />
+                  <div className="tableNonInteractiveText">
+                    <TeamCell name={r.teamName} logoUrl={r.teamLogo} />
+                  </div>
                 ) : (
                   <Link to={`/team/${r.tgid}`} style={{ color: "inherit", textDecoration: "none" }}>
                     <TeamCell name={r.teamName} logoUrl={r.teamLogo} />

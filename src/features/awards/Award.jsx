@@ -247,7 +247,7 @@ export default function Award() {
                           style={{ width: 18, height: 18, objectFit: "contain" }}
                         />
                       ) : null}
-                      <span className="selectableText">{awardName}</span>
+                      <span className="selectableText tableNonInteractiveText">{awardName}</span>
                     </span>
                   </td>
                   <td>
@@ -266,7 +266,7 @@ export default function Award() {
                           {x.playerName || "Unknown"}
                         </ProfileLink>
                       ) : (
-                        <span>{x.playerName || "Unknown"}</span>
+                        <span className="tableNonInteractiveText">{x.playerName || "Unknown"}</span>
                       )}
                     </span>
                   </td>

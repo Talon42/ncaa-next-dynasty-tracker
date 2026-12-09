@@ -64,7 +64,7 @@ export function TeamSeasonResults({ seasonSections, lastPostseasonWinFor, record
                           {r.bowlLogoUrl ? (
                             <img src={r.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
                           ) : null}
-                          <span>{r.bowlName}</span>
+                          <span className="tableNonInteractiveText">{r.bowlName}</span>
                         </div>
                       ) : null}
                       {/* FIX: enforce horizontal layout so vs/@ never stacks above logo */}
@@ -130,7 +130,7 @@ export function TeamResultsTable({ rows }) {
                     {r.bowlLogoUrl ? (
                       <img src={r.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
                     ) : null}
-                    <span>{r.bowlName}</span>
+                    <span className="tableNonInteractiveText">{r.bowlName}</span>
                   </div>
                 ) : null}
                 {/* FIX: enforce horizontal layout so vs/@ never stacks above logo */}
