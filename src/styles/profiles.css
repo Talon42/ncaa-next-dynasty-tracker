@@ -211,6 +211,8 @@
   gap: var(--player-profile-header-gap);
   width: 100%;
   box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
   margin: 0 0 16px;
   padding: 16px var(--player-profile-header-inline-padding);
   border: 0;
@@ -224,6 +226,33 @@
     var(--player-profile-header-tint) calc(var(--player-profile-logo-edge) + clamp(96px, 18vw, 160px)),
     var(--player-profile-header-tint) 100%
   );
+}
+
+.playerProfileIdentityWatermark {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  bottom: 4px;
+  left: var(--player-profile-logo-edge);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.playerProfileIdentityWatermark img {
+  position: absolute;
+  top: 50%;
+  right: -28px;
+  width: clamp(180px, 26vw, 280px);
+  height: clamp(180px, 26vw, 280px);
+  object-fit: contain;
+  opacity: 0.1;
+  transform: translateY(-50%);
+}
+
+.playerProfileIdentityHeader > :not(.playerProfileIdentityWatermark) {
+  position: relative;
+  z-index: 1;
 }
 
 .playerProfileIdentityLogo {

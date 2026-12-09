@@ -824,6 +824,9 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
             "--player-profile-stripe-color": teamPrimaryHex,
           } : undefined}
         >
+          <div className="playerProfileIdentityWatermark" aria-hidden="true">
+            <img src={teamLogoUrl || FALLBACK_LOGO} alt="" loading="lazy" referrerPolicy="no-referrer" />
+          </div>
           <div className="playerProfileIdentityLogo">
             <HeaderLogo src={teamLogoUrl || FALLBACK_LOGO} fallbackSrc={FALLBACK_LOGO} alt={teamName || "Team"} size={112} />
           </div>
