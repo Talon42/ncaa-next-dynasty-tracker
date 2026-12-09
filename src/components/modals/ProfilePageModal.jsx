@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
-export default function ProfilePageModal({ children, title, size = "expanded", onClose }) {
+export default function ProfilePageModal({ children, title, size = "expanded", onClose, closeButtonPlacement = "toolbar" }) {
   const dialog = useRef(null);
   const navigate = useNavigate();
 
@@ -24,13 +24,22 @@ export default function ProfilePageModal({ children, title, size = "expanded", o
     }
   }
 
+  const closeButtonInHeader = closeButtonPlacement === "header";
+  const closeButton = (
+    <button
+      type="button"
+      className={`modalIconClose ${closeButtonInHeader ? "playerProfileHeaderCloseButton" : "profilePageModalClose"}`}
+      onClick={close}
+      aria-label="Close profile"
+    />
+  );
+  const content = typeof children === "function" ? children({ closeButton }) : children;
+
   return (
     <dialog className="profilePageModal" data-size={size} ref={dialog} aria-label={title}
       onCancel={(event) => { event.preventDefault(); close(); }} onClick={closeOnBackdrop}>
-      <div className="profilePageModalToolbar">
-        <button type="button" className="modalIconClose profilePageModalClose" onClick={close} aria-label="Close profile" />
-      </div>
-      <div className="profilePageModalContent">{children}</div>
+      {closeButtonInHeader ? null : <div className="profilePageModalToolbar">{closeButton}</div>}
+      <div className="profilePageModalContent">{content}</div>
     </dialog>
   );
 }

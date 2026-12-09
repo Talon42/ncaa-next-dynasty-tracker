@@ -181,6 +181,20 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await verifyCompactFilters("player-stats", /Player .* Stats/, "Show filters");
       await verifyCompactFilters("team-rosters", /Team Rosters/, "Show filters");
       await verifyCompactFilters("player-awards", "Player Awards", "Filters");
+
+      await page.goto(base + "player-stats");
+      await page.getByRole("heading", { name: /Player .* Stats/ }).first().waitFor();
+      const firstPlayerProfileLink = page.locator('a[href*="/player/"]').filter({ visible: true }).first();
+      await firstPlayerProfileLink.waitFor({ state: "visible" });
+      await firstPlayerProfileLink.click();
+      const playerProfileDialog = page.getByRole("dialog", { name: "Player profile" });
+      await playerProfileDialog.locator(".playerProfileIdentityHeader").waitFor({ state: "visible" });
+      const headerCloseButton = playerProfileDialog.locator(
+        ".playerProfileHeaderClose > button.playerProfileHeaderCloseButton",
+      );
+      await headerCloseButton.waitFor({ state: "visible" });
+      await headerCloseButton.click();
+      await playerProfileDialog.waitFor({ state: "hidden" });
       check("unexpected browser errors", pageErrors, []);
     });
     if (scenario === "full") report.check("UI-03", scope, true);
