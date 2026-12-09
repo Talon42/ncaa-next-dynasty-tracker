@@ -49,8 +49,11 @@
     max-width: 72px;
   }
 
-  .table thead th,
-  .table tbody td {
+  .table thead th {
     padding: 8px;
+  }
+
+  .table tbody td {
+    padding: 10px 8px;
   }
 }

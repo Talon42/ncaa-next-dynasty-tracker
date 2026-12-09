@@ -129,9 +129,12 @@
 
   .teamStatsTable th,
   .teamStatsTable td {
-    padding-top: 6px;
-    padding-bottom: 6px;
     font-size: 0.9rem;
+  }
+
+  .teamStatsTable td {
+    padding-top: 10px;
+    padding-bottom: 10px;
   }
 
   .teamStatsTable .statCol {

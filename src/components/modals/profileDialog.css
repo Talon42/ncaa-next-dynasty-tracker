@@ -47,6 +47,16 @@
   padding-right: 56px;
 }
 
+.profilePageModal .table tbody td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.profilePageModal .playerStatsTable tbody td.playerStatsNameCol {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
 .profilePageModalClose {
   position: absolute;
   top: 0;

@@ -9,9 +9,12 @@
   line-height: var(--app-header-line-height);
 }
 
-.pollRankingsPage .table thead th,
-.pollRankingsPage .table tbody td {
+.pollRankingsPage .table thead th {
   padding: 8px 6px;
+}
+
+.pollRankingsPage .table tbody td {
+  padding: 10px 6px;
 }
 
 .pollRankingsPage .table {

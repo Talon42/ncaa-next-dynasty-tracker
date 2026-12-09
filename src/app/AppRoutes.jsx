@@ -20,14 +20,12 @@ import Award from "../features/awards/Award";
 
 function DynastyArchiveCoverage({ coverage }) {
   const entries = Object.entries(coverage ?? {});
-  if (!entries.length) return null;
   const partial = entries.filter(([, season]) => season.status === "partial").map(([year]) => year);
-  const missing = entries.filter(([, season]) => season.status === "missing").map(([year]) => year);
+  if (!partial.length) return null;
+
   return (
     <p className="kicker">
-      {partial.length > 0 && `Partial season archives: ${partial.join(", ")}. `}
-      {missing.length > 0 && `Missing season archives: ${missing.join(", ")}. `}
-      Career totals may omit games or stats from those seasons.
+      Partial season archives: {partial.join(", ")}.
     </p>
   );
 }
