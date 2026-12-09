@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { db } from "../database/db";
 import { normalizeBowlName } from "../domain/games/postseasonMeta";
+import { logoUrlForTeamName } from "./teamLogoName";
 import byuLogoUrl from "../assets/team-logo-interiors/byu.png?url&no-inline";
 
 const CSV_PATH = `${import.meta.env.BASE_URL}logos/ncaa_team_logos.csv`;
@@ -353,14 +354,14 @@ export async function upsertTeamLogosFromSeasonTeams({ dynastyId, seasonYear }) 
   if (!teams.length) return { updated: 0 };
 
   const base = await db.logoBaseByName.toArray();
-  const baseMap = new Map(base.map((x) => [x.rawName, x.url]));
+  const baseMap = new Map(base.map((x) => [x.nameKey, x.url]));
 
   const toUpsert = [];
 
   for (const t of teams) {
     const schoolName = String(t.tdna ?? "").trim();
     if (!schoolName) continue;
-    const url = baseMap.get(schoolName) || "";
+    const url = logoUrlForTeamName(schoolName, baseMap);
     if (!url) continue;
 
     toUpsert.push({
