@@ -8,7 +8,7 @@ import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "../domain/recruiting/prlu
 import { decodeRecruitRating, mergeMissingRecruitRatings, RECRUIT_RATING_FIELDS } from "../domain/recruiting/recruitRatings";
 import { getDynastyImportPlan, getDynastySaveYear } from "./dynastyProgress";
 import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonGameResult, isSeniorBowlPlayerId, isSeniorBowlTeam, withBowlMetadata } from "../domain/games/gameResults";
-import { buildSeasonBowlNameMap, getCfpRound } from "../domain/games/postseasonMeta";
+import { buildSeasonBowlNameMap, getCfpRound, getScheduledPostseasonEvents } from "../domain/games/postseasonMeta";
 import { calcTeamIdFromPgid } from "../domain/players/playerRosterIds";
 import { loadRecruitLookups, OFFSEASON_RECRUIT_TABLES, readRecruitInterest, RECRUIT_FIELDS, recruitingTeamId, TRANSFER_FIELDS } from "../domain/recruiting/recruiting";
 import { decodeWeight } from "../domain/players/playerMeasurements";
@@ -1314,6 +1314,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   if (!dynasty) throw new Error("No active dynasty selected.");
 
   const progress = options?.dynastyProgress;
+  let postseasonEvents = progress?.postseasonEvents ?? [];
   const byType = {};
   for (const f of files ?? []) {
     const t = getTypeFromName(f.name);
@@ -1357,7 +1358,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
             dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
             loadedSaveStatus: buildLoadedSaveStatus(progress, year, {
               coaches: savedCoaches, teams: savedTeams, games: savedGames,
-              previous: current.loadedSaveStatus, isEligibleGame: hasSeasonGameResult,
+              previous: current.loadedSaveStatus, postseasonEvents, isEligibleGame: hasSeasonGameResult,
             }),
           } : {}),
         });
@@ -1532,6 +1533,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     bnme: String(row.BNME ?? "").trim(),
   }));
   const bowlByKey = buildSeasonBowlNameMap(bowlGames);
+  postseasonEvents = getScheduledPostseasonEvents(bowlRows, schdRows);
   const teamIds = new Set(teams.map((team) => team.tgid));
   if (progress && (teamIds.size !== teams.length || !teamSeasons.some((team) => team.tdna && team.tmna))) {
     if (plan?.latest?.year === year || plan?.archivedGames.length) {
@@ -1981,7 +1983,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       if (progress?.dynastyPhase && !plan?.historical) {
         dynastyPatch.dynastyPhase = { ...progress.dynastyPhase, importedAt: new Date().toISOString() };
         dynastyPatch.loadedSaveStatus = buildLoadedSaveStatus(progress, year, {
-          coaches, teams: teamSeasons, games, isEligibleGame: hasSeasonGameResult,
+          coaches, teams: teamSeasons, games, postseasonEvents, isEligibleGame: hasSeasonGameResult,
         });
       }
       if (plan) {

@@ -13,7 +13,7 @@ const seasonResult = (game) => !game.isExhibition && game.homeTgid !== game.away
 test("loaded save status labels evidenced preseason, regular, postseason and offseason states", () => {
   assert.equal(buildLoadedSaveStatus({ ...seasonProgress(0), dynastyPhase: { name: "preseason", mcsa: 3 } }, 2026).label, "Preseason");
   assert.equal(buildLoadedSaveStatus(seasonProgress(6), 2026).label, "Week 6");
-  assert.equal(buildLoadedSaveStatus(seasonProgress(24), 2026).label, "Postseason");
+  assert.equal(buildLoadedSaveStatus(seasonProgress(24), 2026).label, "Postseason · Week 24");
   assert.equal(buildLoadedSaveStatus(seasonProgress(0), 2026).label, "Unknown phase");
   assert.equal(buildLoadedSaveStatus({ week: 24, dynastyPhase: { name: "offseason", mcsa: 8 } }, 2026).label, "Offseason");
   assert.equal(buildLoadedSaveStatus({ week: 24, recruitingWeek: 3, dynastyPhase: { name: "recruiting", mcsa: 10 } }, 2026).label, "Recruiting · Week 3");

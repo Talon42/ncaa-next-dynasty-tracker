@@ -546,8 +546,6 @@ body.mobile-drawer-open {
   width: 48px;
   height: 48px;
   object-fit: contain;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
 }
 
 .dynastyStatusLogoFallback {
@@ -621,7 +619,7 @@ body.mobile-drawer-open {
 .dynastyManagerLogo { display: grid; place-items: center; flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.07); font-size: 23px; }
 .dynastyManagerText { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
 .dynastyManagerText strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dynastyManagerText span { color: var(--text-secondary); font-size: 12px; }
+.dynastyManagerText span { overflow: hidden; color: var(--text-secondary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .dynastyManagerActive { padding: 4px 8px; border-radius: 999px; background: rgba(211,0,0,.12); color: var(--text-secondary); font-size: 11px; }
 .dynastyManagerSettings { flex: 0 0 36px; width: 36px; min-width: 36px; padding: 0; }
 .dynastyManagerDatabaseActions > button { flex: 1; }

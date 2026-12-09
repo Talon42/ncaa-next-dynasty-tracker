@@ -1,12 +1,18 @@
+import { getDynastyPostseasonWeekLabel } from "../domain/games/postseasonMeta.js";
+
 export function buildLoadedSaveStatus(progress, seasonYear, {
-  coaches = [], teams = [], games = [], previous = null, isEligibleGame = () => false,
+  coaches = [], teams = [], games = [], previous = null, postseasonEvents, isEligibleGame = () => false,
 } = {}) {
   const phase = progress.dynastyPhase?.name;
+  const scheduledEvents = postseasonEvents ?? previous?.postseasonEvents ?? [];
   let label = "Unknown phase";
   if (phase === "preseason") label = "Preseason";
   else if (phase === "season" && progress.week === 0) label = "Unknown phase";
-  else if (phase === "season" && Number(progress.week) > Number(progress.regularSeasonWeeks)) label = "Postseason";
-  else if (phase === "season") label = `Week ${progress.week}`;
+  else if (phase === "season") {
+    label = getDynastyPostseasonWeekLabel({
+      week: progress.week, regularSeasonWeeks: progress.regularSeasonWeeks, events: scheduledEvents,
+    }) ?? `Week ${progress.week}`;
+  }
   else if (phase === "offseason") label = "Offseason";
   else if (phase === "recruiting") label = progress.recruitingWeek == null
     ? "Offseason recruiting" : `Recruiting · Week ${progress.recruitingWeek}`;
@@ -30,6 +36,7 @@ export function buildLoadedSaveStatus(progress, seasonYear, {
     : userIds.length > 1 ? "Multiple User Teams" : "";
   return {
     seasonYear, week: progress.week, recruitingWeek: progress.recruitingWeek ?? null, label,
+    postseasonEvents: scheduledEvents,
     teamName: teamName || previous?.teamName || "",
     userTeamIds: userIds.length ? userIds : previous?.userTeamIds || [],
     record: userIds.length ? `${wins}-${losses}` : previous?.record || null,

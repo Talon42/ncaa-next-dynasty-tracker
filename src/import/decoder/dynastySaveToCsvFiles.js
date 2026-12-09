@@ -2,6 +2,7 @@
 import { decodeTableWithLayout } from "./decodeWithLayout.js";
 import { extractDb08ChunksFromDynastySave } from "./extractDynastyDb.js";
 import { parseDb08TableDirectory, sliceDb08TableBytes } from "./db08.js";
+import { getScheduledPostseasonEvents } from "../../domain/games/postseasonMeta.js";
 
 export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   const { db1Bytes, db2Bytes } = extractDb08ChunksFromDynastySave(saveBytes);
@@ -69,6 +70,9 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
     honorsAvailable: season.SEWN > season.SERW,
     dynastyPhase: { mcsa: mode.MCSA, mpsa: mode.MPSA, name: phaseName },
   };
+  const scheduleRows = decode("SCHD");
+  const bowlRows = decode("BOWL");
+  progress.postseasonEvents = getScheduledPostseasonEvents(bowlRows, scheduleRows);
 
   const files = [];
   for (const tableName of Object.keys(layout.tables)) {
@@ -77,7 +81,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
     // Its transitional rows reuse recruit IDs, so they are not a valid season
     // recruit snapshot for import.
     if (tableName === "MRCT" && (!byName.has(tableName) || recruitingWeek != null)) continue;
-    const rows = decode(tableName);
+    const rows = tableName === "SCHD" ? scheduleRows : tableName === "BOWL" ? bowlRows : decode(tableName);
     const extraColumns = tableName === "PLAY" ? ["FirstName", "LastName"] : [];
     if (tableName === "PLAY") {
       for (const row of rows) Object.assign(row, decodeNameFromPlayRow(row));
