@@ -19,8 +19,39 @@
   margin-top: 0;
   color: var(--text);
   font-size: 13px;
-  font-weight: var(--app-header-font-weight);
+  font-weight: 600;
   letter-spacing: 0.25px;
+}
+
+.profileMetric {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.profileMetricValue {
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.profileMetricValue.isText {
+  max-width: 100%;
+  font-size: 16px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.profileMetricLabel {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 .profileSectionDivider {
@@ -76,12 +107,16 @@
 }
 
 .profileTrophyRoom .profileTrophyBadges > .coachTrophyStack {
-  flex-basis: 80px !important;
+  flex-basis: max-content !important;
 }
 
 .profileTrophyBadgeSlot {
+  display: flex;
+  height: auto;
   position: relative;
   flex: 0 0 56px;
+  flex-direction: column;
+  align-items: center;
   overflow: visible;
 }
 
@@ -91,8 +126,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
+  width: var(--profile-trophy-size, 56px);
+  height: var(--profile-trophy-size, 56px);
+  flex: 0 0 var(--profile-trophy-size, 56px);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -142,6 +178,17 @@
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  white-space: nowrap;
+}
+
+.profileTrophyBadgeSeason {
+  display: block;
+  margin-top: 5px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
   white-space: nowrap;
 }
 

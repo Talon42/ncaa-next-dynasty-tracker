@@ -1,6 +1,7 @@
 import { approvalLabel } from "./coachApproval";
 import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
 import { useParams } from "react-router-dom";
+import ProfileMetric from "../../components/football/ProfileMetric";
 import CoachHonors from "./CoachHonors";
 import CoachTendencies from "./CoachTendencies";
 import CoachHistoryTable from "./CoachHistoryTable";
@@ -93,9 +94,7 @@ export default function Coach() {
       <div className="coachProfileCardsRow">
         <div className="card profileSection coachProfileCard coachCareerSummaryCard">
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
-            <div className="kicker infoCardTitle profileSectionTitle">
-              Career Summary
-            </div>
+            <div className="profileSectionTitle">Career Summary</div>
           </div>
           <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
           <div
@@ -110,59 +109,20 @@ export default function Coach() {
               justifyContent: "space-between",
             }}
           >
-            <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
-              <div className="kicker infoCardTitle">Career Record</div>
-              <div className="infoCardValue">
-                {coachStats.careerWins ?? "-"}-{coachStats.careerLosses ?? "-"}
-              </div>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
-              <div className="kicker infoCardTitle">Postseason Record</div>
-              <div className="infoCardValue">
-                {coachStats.postseasonWins ?? "-"}-{coachStats.postseasonLosses ?? "-"}
-              </div>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
-              <div className="kicker infoCardTitle">Top-25 Record</div>
-              <div className="infoCardValue">
-                {coachStats.top25Wins ?? "-"}-{coachStats.top25Losses ?? "-"}
-              </div>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
-              <div className="kicker infoCardTitle">Winning Seasons</div>
-              <div className="infoCardValue">{coachStats.winningSeasons ?? "-"}</div>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
-              <div className="kicker infoCardTitle">Conf Titles</div>
-              <div className="infoCardValue">{coachStats.conferenceTitles ?? "-"}</div>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
-              <div className="kicker infoCardTitle">Nat Titles</div>
-              <div className="infoCardValue">{coachStats.nationalTitles ?? "-"}</div>
-            </div>
+            <ProfileMetric label="Career Record" value={`${coachStats.careerWins ?? "-"}-${coachStats.careerLosses ?? "-"}`} />
+            <ProfileMetric label="Postseason Record" value={`${coachStats.postseasonWins ?? "-"}-${coachStats.postseasonLosses ?? "-"}`} />
+            <ProfileMetric label="Top-25 Record" value={`${coachStats.top25Wins ?? "-"}-${coachStats.top25Losses ?? "-"}`} />
+            <ProfileMetric label="Winning Seasons" value={coachStats.winningSeasons ?? "-"} />
+            <ProfileMetric label="Conf Titles" value={coachStats.conferenceTitles ?? "-"} />
+            <ProfileMetric label="Nat Titles" value={coachStats.nationalTitles ?? "-"} />
           </div>
           <div style={{ height: 16 }} />
-          <div className="kicker infoCardTitle profileSectionTitle" style={{ marginBottom: 10 }}>
-            Team
-          </div>
+          <div className="profileSectionTitle" style={{ marginBottom: 10 }}>Team Summary</div>
           <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <div className="kicker infoCardTitle">Years with Team</div>
-              <div className="infoCardValue">{teamStats.yearsWithTeam ?? "-"}</div>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <div className="kicker infoCardTitle">Record</div>
-              <div className="infoCardValue">
-                {teamStats.teamWins ?? "-"}-{teamStats.teamLosses ?? "-"}
-              </div>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <div className="kicker infoCardTitle">Postseason Record</div>
-              <div className="infoCardValue">
-                {teamStats.postseasonWins ?? "-"}-{teamStats.postseasonLosses ?? "-"}
-              </div>
-            </div>
+            <ProfileMetric label="Years with Team" value={teamStats.yearsWithTeam ?? "-"} />
+            <ProfileMetric label="Record" value={`${teamStats.teamWins ?? "-"}-${teamStats.teamLosses ?? "-"}`} />
+            <ProfileMetric label="Postseason Record" value={`${teamStats.postseasonWins ?? "-"}-${teamStats.postseasonLosses ?? "-"}`} />
           </div>
         </div>
 
@@ -171,7 +131,7 @@ export default function Coach() {
         <CoachTendencies coachStats={coachStats} tendencyScale={tendencyScale} />
       </div>
 
-      <h3 className="statsGroupTitle coachHistoryHeading">Coaching History</h3>
+      <h3 className="profileSectionTitle coachHistoryHeading">Coaching History</h3>
       <CoachHistoryTable seasonRows={seasonRows} />
     </div>
   );

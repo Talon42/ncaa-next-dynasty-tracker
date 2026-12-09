@@ -12,7 +12,7 @@ export default function PlayerHonors({ embeddedProfile, trophyBadges }) {
           marginBottom: 10,
         }}
       >
-        <div className="kicker infoCardTitle">Trophy Room</div>
+        <div className={embeddedProfile ? "kicker infoCardTitle" : "profileSectionTitle"}>Trophy Room</div>
       </div>
       <div className={`${embeddedProfile ? "" : "profileTrophyDivider"} profileSectionDivider`} style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
       {!trophyBadges.length ? (
@@ -30,6 +30,7 @@ export default function PlayerHonors({ embeddedProfile, trophyBadges }) {
                 label={badge.label}
                 featured={badge.isHeisman}
                 quantity={badge.quantity}
+                seasonLabel={!embeddedProfile && Number(badge.seasonYear) > 0 ? badge.seasonYear : null}
                 size={embeddedProfile ? 42 : 56}
               />
             ))}

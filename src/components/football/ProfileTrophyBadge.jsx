@@ -4,6 +4,7 @@ export default function ProfileTrophyBadge({
   label = "Award",
   featured = false,
   quantity,
+  seasonLabel,
   size = 56,
   style,
 }) {
@@ -11,12 +12,19 @@ export default function ProfileTrophyBadge({
   const count = Number.isFinite(numericQuantity)
     ? Math.max(0, Math.round(numericQuantity))
     : null;
+  const hasSeasonLabel = seasonLabel != null && String(seasonLabel).trim() !== "";
 
   return (
     <div
       className="profileTrophyBadgeSlot"
       title={title}
-      style={{ width: size, height: size, flex: `0 0 ${size}px`, ...style }}
+      style={{
+        "--profile-trophy-size": `${size}px`,
+        width: size,
+        height: hasSeasonLabel ? "auto" : size,
+        flex: `0 0 ${size}px`,
+        ...style,
+      }}
     >
       <div className={`profileTrophyBadgeVisual${featured ? " isFeatured" : ""}`}>
         {logoUrl ? (
@@ -26,6 +34,7 @@ export default function ProfileTrophyBadge({
         )}
       </div>
       {count != null ? <div className="profileTrophyBadgeQuantity">{`x${count}`}</div> : null}
+      {hasSeasonLabel ? <span className="profileTrophyBadgeSeason">{seasonLabel}</span> : null}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import ProfileMetric from "../../components/football/ProfileMetric";
+
 const PLAYBOOK_LABELS = {
   136: "Ace",
   137: "Air Raid",
@@ -64,9 +66,7 @@ export default function CoachTendencies({ coachStats, tendencyScale }) {
   return (
     <div className="card profileSection coachProfileCard coachTendencyCard">
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
-        <div className="kicker infoCardTitle profileSectionTitle">
-          Run/Pass Tendency
-        </div>
+        <div className="profileSectionTitle">Run/Pass Tendency</div>
       </div>
       <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
 
@@ -243,18 +243,9 @@ export default function CoachTendencies({ coachStats, tendencyScale }) {
 
             <div style={{ height: 12 }} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                <div className="kicker infoCardTitle">Playbook</div>
-                <div className="infoCardValue">{resolveCoachLabel(PLAYBOOK_LABELS, coachStats.playbookId)}</div>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                <div className="kicker infoCardTitle">Base Defense</div>
-                <div className="infoCardValue">{resolveCoachLabel(BASE_DEFENSE_LABELS, coachStats.baseDefenseId)}</div>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                <div className="kicker infoCardTitle">Offense Type</div>
-                <div className="infoCardValue">{resolveCoachLabel(OFFENSE_TYPE_LABELS, coachStats.offenseTypeId)}</div>
-              </div>
+              <ProfileMetric type="text" label="Playbook" value={resolveCoachLabel(PLAYBOOK_LABELS, coachStats.playbookId)} />
+              <ProfileMetric type="text" label="Base Defense" value={resolveCoachLabel(BASE_DEFENSE_LABELS, coachStats.baseDefenseId)} />
+              <ProfileMetric type="text" label="Offense Type" value={resolveCoachLabel(OFFENSE_TYPE_LABELS, coachStats.offenseTypeId)} />
             </div>
           </div>
         );

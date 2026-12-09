@@ -203,7 +203,7 @@ export default function PlayerRatings({
     <div style={{ display: "flex", justifyContent: "center" }}>
       <div className="card profileSection playerProfileRatings" style={{ marginBottom: 0, width: "100%", maxWidth: embeddedProfile ? 1138 : 1000, padding: "0" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
-          <div className="kicker infoCardTitle profileSectionTitle">Player Ratings</div>
+          <div className={embeddedProfile ? "kicker infoCardTitle" : "profileSectionTitle"}>Player Ratings</div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <div className="muted" style={{ fontSize: 12 }}>
               Season
