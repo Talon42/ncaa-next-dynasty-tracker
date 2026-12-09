@@ -201,13 +201,12 @@
   --player-profile-primary-color: var(--panel-elevated);
   --player-profile-stripe-color: var(--border);
   --player-profile-logo-size: 112px;
-  --player-profile-close-size: 36px;
   --player-profile-header-gap: var(--space-24);
   --player-profile-header-inline-padding: 24px;
   --player-profile-logo-edge: calc(var(--player-profile-header-inline-padding) + var(--player-profile-logo-size) + var(--player-profile-header-gap));
   --player-profile-header-tint: color-mix(in srgb, var(--player-profile-primary-color) 25%, var(--panel-elevated));
   display: grid;
-  grid-template-columns: var(--player-profile-logo-size) minmax(0, 1fr) 92px;
+  grid-template-columns: var(--player-profile-logo-size) minmax(0, 1fr) 108px;
   align-items: center;
   gap: var(--player-profile-header-gap);
   width: 100%;
@@ -227,10 +226,6 @@
     var(--player-profile-header-tint) calc(var(--player-profile-logo-edge) + clamp(96px, 18vw, 160px)),
     var(--player-profile-header-tint) 100%
   );
-}
-
-.playerProfileIdentityHeaderWithClose {
-  grid-template-columns: var(--player-profile-logo-size) minmax(0, 1fr) 92px var(--player-profile-close-size);
 }
 
 .playerProfileIdentityWatermark {
@@ -331,16 +326,6 @@
   min-width: 0;
 }
 
-.playerProfileHeaderClose {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--player-profile-close-size);
-  height: var(--player-profile-close-size);
-  justify-self: center;
-  align-self: center;
-}
-
 .playerProfileOverallRating {
   position: relative;
   isolation: isolate;
@@ -348,10 +333,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 92px;
-  min-height: 88px;
+  width: 108px;
+  height: 108px;
   box-sizing: border-box;
-  padding: var(--space-8) 16px;
+  padding: 12px;
+  gap: 4px;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -384,7 +370,6 @@
   font-weight: 800;
   font-style: italic;
   font-family: var(--app-font-family);
-  letter-spacing: -0.04em;
   line-height: 1;
 }
 
@@ -399,16 +384,16 @@
 }
 
 .profilePageModal:has(.playerProfileIdentityHeader) {
-  overflow: hidden;
+  overflow: visible;
 }
 
 .profilePageModal:has(.playerProfileIdentityHeader) .profilePageModalContent {
-  padding: 2px;
+  padding: 0;
 }
 
 .profilePageModal:has(.playerProfileIdentityHeader) .playerProfileIdentityHeader {
-  width: calc(100% + 32px);
-  margin: -16px -16px 0;
+  width: 100%;
+  margin: 0 0 16px;
 }
 
 .profilePageModal:has(.playerProfileIdentityHeader) .playerProfileTrophyStrip {
@@ -421,24 +406,10 @@
   display: none;
 }
 
-.profilePageModal:has(.playerProfileIdentityHeader) .profilePageModalToolbar {
-  top: 16px;
-  right: 16px;
-}
-
-.profilePageModal:has(.playerProfileIdentityHeader) .profilePageModalClose {
-  top: 0;
-  right: 0;
-  transform: none;
-}
-
 @media (max-width: 700px) {
   .playerProfileIdentityHeader {
     --player-profile-logo-size: 80px;
     --player-profile-header-gap: var(--space-12);
-  }
-
-  .playerProfileIdentityHeader:not(.playerProfileIdentityHeaderWithClose) {
     grid-template-columns: var(--player-profile-logo-size) minmax(0, 1fr);
   }
 
@@ -448,17 +419,17 @@
     height: var(--player-profile-logo-size);
   }
 
-  .playerProfileIdentityHeader:not(.playerProfileIdentityHeaderWithClose) .playerProfileIdentityLogo {
+  .playerProfileIdentityLogo {
     grid-column: 1;
     grid-row: 1 / span 2;
   }
 
-  .playerProfileIdentityHeader:not(.playerProfileIdentityHeaderWithClose) .playerProfileIdentityDetails {
+  .playerProfileIdentityDetails {
     grid-column: 2;
     grid-row: 1;
   }
 
-  .playerProfileIdentityHeader:not(.playerProfileIdentityHeaderWithClose) .playerProfileHeaderStatus {
+  .playerProfileHeaderStatus {
     grid-column: 2;
     grid-row: 2;
     justify-self: end;
@@ -521,28 +492,16 @@
 @media (max-width: 420px) {
   .playerProfileIdentityHeader {
     --player-profile-logo-size: 64px;
-  }
-
-  .playerProfileIdentityHeader:not(.playerProfileIdentityHeaderWithClose) {
     --player-profile-header-gap: var(--space-8);
     --player-profile-header-inline-padding: 16px;
     grid-template-columns: var(--player-profile-logo-size) minmax(0, 1fr);
     padding: 12px var(--player-profile-header-inline-padding);
   }
 
-  .playerProfileIdentityHeaderWithClose {
-    --player-profile-header-gap: var(--space-4);
-    --player-profile-header-inline-padding: 8px;
-    padding: 12px var(--player-profile-header-inline-padding);
-  }
-
-  .playerProfileIdentityHeaderWithClose {
-    grid-template-columns: var(--player-profile-logo-size) minmax(0, 1fr) minmax(72px, 92px) var(--player-profile-close-size);
-  }
-
-  .playerProfileIdentityHeaderWithClose .playerProfileOverallRating {
-    min-width: 72px;
-    padding-inline: 8px;
+  .playerProfileOverallRating {
+    width: 88px;
+    height: 88px;
+    padding: 8px;
   }
 
   .playerProfileIdentityLogo,

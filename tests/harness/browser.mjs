@@ -189,11 +189,12 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await firstPlayerProfileLink.click();
       const playerProfileDialog = page.getByRole("dialog", { name: "Player profile" });
       await playerProfileDialog.locator(".playerProfileIdentityHeader").waitFor({ state: "visible" });
-      const headerCloseButton = playerProfileDialog.locator(
-        ".playerProfileHeaderClose > button.playerProfileHeaderCloseButton",
+      const closeButton = playerProfileDialog.locator(
+        ".profilePageModalToolbar > button.profilePageModalClose",
       );
-      await headerCloseButton.waitFor({ state: "visible" });
-      await headerCloseButton.click();
+      await closeButton.waitFor({ state: "visible" });
+      check("profile uses the shared modal close toolbar", await closeButton.count(), 1);
+      await closeButton.click();
       await playerProfileDialog.waitFor({ state: "hidden" });
       check("unexpected browser errors", pageErrors, []);
     });

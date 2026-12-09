@@ -119,11 +119,7 @@ export default function AppRoutes({
       )}
       {backgroundLocation && (
         <Routes location={location} key={`profile-modal-${importRevision}`}>
-          <Route path="/player/:playerUid" element={
-            <ProfilePageModal title="Player profile" size="expanded" closeButtonPlacement="header">
-              {({ closeButton }) => <Player headerCloseButton={closeButton} />}
-            </ProfilePageModal>
-          } />
+          <Route path="/player/:playerUid" element={<ProfilePageModal title="Player profile" size="expanded"><Player /></ProfilePageModal>} />
           <Route path="/coach/:ccid" element={<ProfilePageModal title="Coach profile" size="expanded"><Coach /></ProfilePageModal>} />
         </Routes>
       )}

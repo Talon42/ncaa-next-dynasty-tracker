@@ -133,7 +133,7 @@ function formatPrideStickers(value) {
   return Math.max(0, Math.round(n));
 }
 
-export default function Player({ playerUid: playerUidOverride, dynastyId: dynastyIdOverride, headerCloseButton } = {}) {
+export default function Player({ playerUid: playerUidOverride, dynastyId: dynastyIdOverride } = {}) {
   const { playerUid: routePlayerUid } = useParams();
   const playerUid = playerUidOverride ?? routePlayerUid;
   const embeddedProfile = Boolean(playerUidOverride && dynastyIdOverride);
@@ -818,7 +818,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
         </>
       ) : (
         <div
-          className={`playerProfileIdentityHeader${headerCloseButton ? " playerProfileIdentityHeaderWithClose" : ""}`}
+          className="playerProfileIdentityHeader"
           style={teamPrimaryHex ? {
             "--player-profile-primary-color": teamPrimaryHex,
             "--player-profile-stripe-color": teamPrimaryHex,
@@ -846,7 +846,6 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
             </div>
           </div>
           <div className="playerProfileHeaderStatus">{overallRatingDisplay}</div>
-          {headerCloseButton ? <div className="playerProfileHeaderClose">{headerCloseButton}</div> : null}
         </div>
       )}
 
