@@ -1,25 +1,9 @@
-/* Header logo outline (Coach/Team/Player pages) */
+/* Header logo placement (Coach/Team/Player pages) */
 .headerLogoWrap {
   display: flex;
   justify-content: center;
   margin-top: 0;
   margin-bottom: 15px;
-}
-
-.headerLogoImg {
-  filter:
-    drop-shadow(1px 0 0 rgba(255, 255, 255, 0.85))
-    drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.85))
-    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85))
-    drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.85))
-    drop-shadow(1px 1px 0 rgba(255, 255, 255, 0.55))
-    drop-shadow(-1px 1px 0 rgba(255, 255, 255, 0.55))
-    drop-shadow(1px -1px 0 rgba(255, 255, 255, 0.55))
-    drop-shadow(-1px -1px 0 rgba(255, 255, 255, 0.55));
-}
-
-.headerLogoImg.awardHeaderLogo {
-  filter: none !important;
 }
 
 /* Compact regular player profile header shared by the page and player modal. */
