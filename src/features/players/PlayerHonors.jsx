@@ -1,8 +1,8 @@
 export default function PlayerHonors({ embeddedProfile, trophyBadges }) {
   return (
-    <div className={`card${embeddedProfile ? "" : " playerProfileTrophyStrip"}`} style={{ marginBottom: 0, flex: embeddedProfile ? "1 1 320px" : "1 1 100%", maxWidth: embeddedProfile ? 560 : "none", padding: embeddedProfile ? undefined : "10px 14px" }}>
+    <div className={`card profileSection playerProfileHonors${embeddedProfile ? "" : " playerProfileTrophyStrip"}`} style={{ marginBottom: 0, flex: embeddedProfile ? "1 1 320px" : "1 1 100%", maxWidth: embeddedProfile ? 560 : "none", padding: embeddedProfile ? undefined : "10px 0" }}>
       <div
-        className="playerProfileTrophyTitle"
+        className="playerProfileTrophyTitle profileSectionTitle"
         style={{
           display: "flex",
           alignItems: "baseline",
@@ -12,7 +12,7 @@ export default function PlayerHonors({ embeddedProfile, trophyBadges }) {
       >
         <div className="kicker infoCardTitle">Trophy Room</div>
       </div>
-      <div className={embeddedProfile ? "playerProfileTrophyDivider" : "playerProfileTrophyDivider playerProfileTrophyDividerCompact"} style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+      <div className={`${embeddedProfile ? "playerProfileTrophyDivider" : "playerProfileTrophyDivider playerProfileTrophyDividerCompact"} profileSectionDivider`} style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
       {!trophyBadges.length ? (
         <p className="kicker" style={{ margin: 0 }}>
           No trophies yet.

@@ -201,9 +201,9 @@ export default function PlayerRatings({
 }) {
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
-      <div className="card" style={{ marginBottom: 0, width: "100%", maxWidth: embeddedProfile ? 1138 : 1000 }}>
+      <div className="card profileSection playerProfileRatings" style={{ marginBottom: 0, width: "100%", maxWidth: embeddedProfile ? 1138 : 1000, padding: "0" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
-          <div className="kicker infoCardTitle">Player Ratings</div>
+          <div className="kicker infoCardTitle profileSectionTitle">Player Ratings</div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <div className="muted" style={{ fontSize: 12 }}>
               Season
@@ -240,7 +240,7 @@ export default function PlayerRatings({
             </button>
           </div>
         </div>
-        <div style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+        <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
 
         {(() => {
           const ordered = [

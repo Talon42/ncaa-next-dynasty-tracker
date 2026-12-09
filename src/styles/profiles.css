@@ -27,14 +27,14 @@
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 18px;
+  gap: var(--space-24);
   width: 100%;
   max-width: 1000px;
-  margin: 0 auto 12px;
-  padding: 12px 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel);
+  margin: 0 auto var(--space-24);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .playerProfileCompactLogo {
@@ -68,8 +68,53 @@
 
 .playerProfileCompactIdentity h2 {
   margin: 0;
-  font-size: 22px;
-  line-height: 1.2;
+  font-size: var(--app-header-font-size);
+  font-weight: var(--app-header-font-weight);
+  line-height: var(--app-header-line-height);
+}
+
+.playerProfileCompactJerseySchool {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.playerProfileName {
+  margin: 0 0 var(--space-8);
+  color: var(--text);
+  font-size: var(--app-header-font-size);
+  font-weight: var(--app-header-font-weight);
+  line-height: var(--app-header-line-height);
+}
+
+.profileHeaderContext {
+  margin: 0 0 var(--space-4);
+}
+
+.profileSection {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.profileSectionTitle {
+  margin-top: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: var(--app-header-font-weight);
+  letter-spacing: 0.25px;
+}
+
+.profileSectionDivider {
+  background: var(--border) !important;
+  opacity: 0.72;
 }
 
 .playerProfileCompactJersey {
@@ -93,7 +138,7 @@
   content: "\00b7";
   margin-left: 9px;
   margin-right: 9px;
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--muted);
   font-size: 15px;
   font-weight: 900;
 }
@@ -135,19 +180,18 @@
 }
 
 .playerProfileTrophyStrip {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 68px;
+  display: block;
+  min-height: 0;
 }
 
 .playerProfileTrophyStrip .playerProfileTrophyTitle {
-  flex: 0 0 auto;
-  margin: 0 !important;
+  margin: 0 0 var(--space-12) !important;
 }
 
 .playerProfileTrophyDividerCompact {
-  display: none;
+  display: block;
+  width: 100%;
+  margin-bottom: var(--space-12) !important;
 }
 
 .playerProfileTrophyStrip .playerProfileTrophyContent {
@@ -172,8 +216,8 @@
 @media (max-width: 700px) {
   .playerProfileCompactHeader {
     grid-template-columns: 68px minmax(0, 1fr);
-    gap: 10px;
-    padding: 10px;
+    gap: var(--space-12);
+    padding: 0;
   }
 
   .playerProfileCompactLogo {
@@ -215,17 +259,15 @@
   }
 
   .playerProfileTrophyStrip {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 6px;
+    display: block;
   }
 }
 
 @media (max-width: 420px) {
   .playerProfileCompactHeader {
     grid-template-columns: 56px minmax(0, 1fr);
-    gap: 8px;
-    padding: 8px;
+    gap: var(--space-8);
+    padding: 0;
   }
 
   .playerProfileCompactLogo {
@@ -239,7 +281,7 @@
   }
 
   .playerProfileCompactIdentity h2 {
-    font-size: 19px;
+    font-size: var(--app-header-font-size);
   }
 
   .playerProfileCompactMeta {
@@ -268,6 +310,25 @@
     margin-right: 6px;
   }
 
+}
+
+.teamProfilePage .teamProfileContext {
+  margin-bottom: var(--space-8);
+  text-align: center;
+}
+
+.teamProfilePage .teamProfileSection h3 {
+  margin: 0 0 var(--space-12);
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: var(--app-header-font-size);
+  font-weight: var(--app-header-font-weight);
+  line-height: var(--app-header-line-height);
+}
+
+.teamProfilePage .teamProfileSection + .teamProfileSection {
+  margin-top: var(--space-24);
 }
 
 .playerProfileRegular > .tableWrap.statsTableWrap {

@@ -419,7 +419,8 @@ useEffect(() => {
   }
 
   return (
-    <div>
+    <div className="teamProfilePage">
+      <p className="pageHeaderContext profileHeaderContext teamProfileContext">Team Profile</p>
       {/* Centered logo */}
       <div className="headerLogoWrap">
         <HeaderLogo src={teamLogo} fallbackSrc={FALLBACK_LOGO} alt={teamName} />

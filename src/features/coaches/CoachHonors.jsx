@@ -3,13 +3,13 @@ import { Link } from "react-router-dom";
 
 export default function CoachHonors({ trophyWins }) {
   return (
-    <div className="card coachProfileCard coachTrophyRoomCard playerProfileTrophyStrip">
-      <div className="playerProfileTrophyTitle" style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
+    <div className="card profileSection coachProfileCard coachTrophyRoomCard playerProfileTrophyStrip">
+      <div className="playerProfileTrophyTitle profileSectionTitle" style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
         <div className="kicker infoCardTitle">
           Trophy Room
         </div>
       </div>
-      <div className="playerProfileTrophyDividerCompact" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+      <div className="playerProfileTrophyDividerCompact profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
 
       {!trophyWins.length ? (
         <p className="kicker infoCardValue" style={{ margin: 0 }}>

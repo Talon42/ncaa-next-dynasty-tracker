@@ -4,12 +4,10 @@ import { useLocation, useParams } from "react-router-dom";
 import { db } from "../../database/db";
 import { isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { formatHometownLabel } from "../../services/hometownService";
-import { archetypeLabelFromPposAndPten } from "../../domain/players/archetype";
 import { getConferenceName } from "../../domain/games/conferences";
 import { normalizeConfKey, loadTeamLogo } from "../../services/logoService";
 import { pickTeamAccentColor } from "../../services/teamColorService";
 import { PLAYER_IDS_PER_TEAM } from "../../domain/players/playerRosterIds";
-import { formatHeight, formatWeight } from "../../domain/players/playerMeasurements";
 import HeaderLogo from "../../components/football/HeaderLogo";
 import { ONE_DECIMAL_KEYS, POSITION_LABELS, STAT_DEFS, classLabel, derivedValue, getPlayerStatsPageDefs, positionLabel, rowHasStatsForTab } from "../../domain/players/playerStatsUtils";
 import PlayerHonors from "./PlayerHonors";
@@ -209,9 +207,6 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
     return playerRows.find((r) => Number(r?.seasonYear) === target) || latestRow;
   }, [latestRow, playerRows, ratingsSeasonYear]);
 
-  const archetypeLabel = useMemo(() => {
-    return archetypeLabelFromPposAndPten(latestRow?.position, latestRow?.pten);
-  }, [latestRow?.position, latestRow?.pten]);
 
   const prevRatingsRow = useMemo(() => {
     if (!playerRows.length || !availableRatingSeasonsAsc.length) return null;
@@ -451,14 +446,6 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
     () => formatHometownLabel(identity?.hometown, hometownLookup),
     [identity, hometownLookup],
   );
-  const heightLabel = useMemo(() => {
-    const value = identity?.height ?? latestRow?.height;
-    return formatHeight(value);
-  }, [identity, latestRow]);
-  const weightLabel = useMemo(() => {
-    const value = identity?.weight ?? latestRow?.weight;
-    return formatWeight(value);
-  }, [identity, latestRow]);
   const captainBadges = useMemo(() => {
     if (!playerRows.length || !teamBySeasonTgid.size) return [];
     const out = [];
@@ -813,22 +800,19 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
             <HeaderLogo src={teamLogoUrl || FALLBACK_LOGO} fallbackSrc={FALLBACK_LOGO} alt={teamName || "Team"} size={90} />
           </div>
           <div className="playerProfileCompactDetails">
+            <p className="pageHeaderContext profileHeaderContext">Player Profile</p>
             <div className="playerProfileCompactIdentity">
-              {latestRow?.jersey != null ? <span className="playerProfileCompactJersey">#{latestRow.jersey}</span> : null}
-              <h2>{displayName}</h2>
+              <span className="playerProfileCompactJerseySchool">
+                {latestRow?.jersey != null ? <span className="playerProfileCompactJersey">#{latestRow.jersey}</span> : null}
+                {teamName ? <span>{teamName}</span> : null}
+              </span>
             </div>
+            <h2 className="playerProfileName">{displayName}</h2>
             <div className="playerProfileCompactMeta">
               {latestRow?.position != null ? <span>{positionLabel(latestRow.position)}</span> : null}
               {latestRow?.classYear != null ? <span>{classLabel(latestRow.classYear)}{Number(latestRow.redshirt) >= 1 ? " (RS)" : ""}</span> : null}
-              {heightLabel ? <span>Height: {heightLabel}</span> : null}
-              {weightLabel ? <span>Weight: {weightLabel}</span> : null}
+              {hometownLabel ? <span>{hometownLabel}</span> : null}
             </div>
-            {(archetypeLabel || hometownLabel) ? (
-              <div className="playerProfileCompactMeta playerProfileCompactSubmeta">
-                {archetypeLabel ? <span>Archetype: {archetypeLabel}</span> : null}
-                {hometownLabel ? <span>Hometown: {hometownLabel}</span> : null}
-              </div>
-            ) : null}
           </div>
           <div className="playerProfileCompactStatus">{overallRatingBadge}{prideStickerBadge}</div>
         </div>
@@ -856,7 +840,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
             marginRight: "auto",
           }}
         >
-          {embeddedProfile ? <div className="card" style={{ marginBottom: 0, flex: "1 1 320px", maxWidth: 560 }}>
+          {embeddedProfile ? <div className="card profileSection playerProfileSummary" style={{ marginBottom: 0, flex: "1 1 320px", maxWidth: 560 }}>
             <div
               style={{
                 display: "flex",
@@ -865,9 +849,9 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
                 marginBottom: 10,
               }}
             >
-              <div className="kicker infoCardTitle">Player Summary</div>
+              <div className="kicker infoCardTitle profileSectionTitle">Player Summary</div>
             </div>
-          <div style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+          <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
           <div className="muted" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
               {latestRow?.position != null ? <span>{positionLabel(latestRow.position)}</span> : null}
@@ -877,14 +861,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
                   {Number(latestRow.redshirt) >= 1 ? " (RS)" : ""}
                 </span>
               ) : null}
-              {heightLabel ? <span>Height: {heightLabel}</span> : null}
-              {weightLabel ? <span>Weight: {weightLabel}</span> : null}
             </div>
-            {archetypeLabel ? (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-                <span>Archetype: {archetypeLabel}</span>
-              </div>
-            ) : null}
             {hometownLabel ? (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
                 <span>Hometown: {hometownLabel}</span>

@@ -60,10 +60,10 @@
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: "trophy trophy" "summary tendency";
   align-items: stretch;
-  gap: 12px;
+  gap: var(--space-24);
   width: 100%;
   max-width: 1000px;
-  margin: 0 auto 16px;
+  margin: 0 auto var(--space-32);
 }
 
 .coachProfileCard {
@@ -108,7 +108,7 @@
 .coachHistoryHeading {
   width: 100%;
   max-width: 1000px;
-  margin: 16px auto 10px;
+  margin: var(--space-24) auto var(--space-12);
 }
 
 .coachHistoryTable {

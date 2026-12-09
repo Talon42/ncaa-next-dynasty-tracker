@@ -62,13 +62,13 @@ function runPassPercentsFromPassValue(value) {
 
 export default function CoachTendencies({ coachStats, tendencyScale }) {
   return (
-    <div className="card coachProfileCard coachTendencyCard">
+    <div className="card profileSection coachProfileCard coachTendencyCard">
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
-        <div className="kicker infoCardTitle">
+        <div className="kicker infoCardTitle profileSectionTitle">
           Run/Pass Tendency
         </div>
       </div>
-      <div style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+      <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
 
       {(() => {
         const markerLeft = (value) => {

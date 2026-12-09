@@ -59,6 +59,7 @@ export default function Coach() {
           <HeaderLogo src={header.teamLogo} fallbackSrc={FALLBACK_LOGO} alt={header.teamName} size={90} />
         </div>
         <div className="playerProfileCompactDetails">
+          <p className="pageHeaderContext profileHeaderContext">Coach Profile</p>
           <div className="playerProfileCompactIdentity">
             <h2>{header.name || `Coach ${coachId}`}</h2>
           </div>
@@ -89,13 +90,13 @@ export default function Coach() {
       </div>
 
       <div className="coachProfileCardsRow">
-        <div className="card coachProfileCard coachCareerSummaryCard">
+        <div className="card profileSection coachProfileCard coachCareerSummaryCard">
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
-            <div className="kicker infoCardTitle">
+            <div className="kicker infoCardTitle profileSectionTitle">
               Career Summary
             </div>
           </div>
-          <div style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+          <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
           <div
             style={{
               display: "grid",
@@ -140,10 +141,10 @@ export default function Coach() {
             </div>
           </div>
           <div style={{ height: 16 }} />
-          <div className="kicker infoCardTitle" style={{ marginBottom: 10 }}>
+          <div className="kicker infoCardTitle profileSectionTitle" style={{ marginBottom: 10 }}>
             Team
           </div>
-          <div style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+          <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
               <div className="kicker infoCardTitle">Years with Team</div>

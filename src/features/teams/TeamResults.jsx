@@ -27,7 +27,7 @@ export function TeamSeasonResults({ seasonSections, lastPostseasonWinFor, record
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       {seasonSections.map((sec) => (
-        <div key={sec.seasonYear} className="card" style={{ padding: 14 }}>
+        <div key={sec.seasonYear} className="card profileSection teamProfileSection">
           {(() => {
             const champ = lastPostseasonWinFor(sec.rows);
             return (
