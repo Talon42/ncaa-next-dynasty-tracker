@@ -435,6 +435,10 @@ export default function PlayerStats() {
     return map;
   }, [teamSeasons]);
 
+  const teamSchoolNameByTgid = useMemo(() => new Map(
+    teamSeasons.map((team) => [String(team.tgid), String(team.tdna ?? "").trim()])
+  ), [teamSeasons]);
+
   const teamAbbrByTgid = useMemo(() => {
     const map = new Map();
     for (const t of teamSeasons) {
@@ -463,6 +467,7 @@ export default function PlayerStats() {
       const nameBase = `${first} ${last}`.trim() || `PGID ${r.pgid}`;
       const name = nameBase;
       const teamName = tgid ? teamNameByTgid.get(tgid) || `TGID ${tgid}` : "Unknown";
+      const teamSchoolName = tgid ? teamSchoolNameByTgid.get(tgid) || "" : "";
       const teamAbbr = tgid ? teamAbbrByTgid.get(tgid) || "" : "";
       const confName = tgid ? getConferenceName(confByTgid.get(tgid)) : "Unknown";
       const logoUrl = overrideByTgid.get(tgid) || logoByTgid.get(tgid) || null;
@@ -473,13 +478,14 @@ export default function PlayerStats() {
         playerNameBase: nameBase,
         playerSortName: `${last} ${first}`.trim() || nameBase,
         teamName,
+        teamSchoolName,
         teamAbbr,
         confName,
         logoUrl,
         jerseyNumber: jersey,
       };
     });
-  }, [rows, teamNameByTgid, teamAbbrByTgid, confByTgid, logoByTgid, overrideByTgid, identityByUid]);
+  }, [rows, teamNameByTgid, teamSchoolNameByTgid, teamAbbrByTgid, confByTgid, logoByTgid, overrideByTgid, identityByUid]);
 
   const confOptions = useMemo(() => {
     const uniq = new Set();

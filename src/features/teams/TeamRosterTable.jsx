@@ -132,16 +132,11 @@ export default function TeamRosterTable({
                     ) : (
                       <span className="playerIdentityPrimary">{r.playerName}</span>
                     )}
-                    {(r.jerseyNumber != null || (
-                      showTeamAbbr && r.teamName && r.teamName !== "Unknown" &&
-                      r.teamName !== r.tgid && !r.teamName.startsWith("TGID ")
-                    )) ? (
+                    {(r.jerseyNumber != null || (showTeamAbbr && r.teamSchoolName)) ? (
                       <span className="playerIdentitySecondary">
                         {[
                           r.jerseyNumber != null ? `#${r.jerseyNumber}` : "",
-                          showTeamAbbr && r.teamName !== "Unknown" && r.teamName !== r.tgid && !r.teamName.startsWith("TGID ")
-                            ? r.teamName
-                            : "",
+                          showTeamAbbr ? r.teamSchoolName : "",
                         ].filter(Boolean).join(" • ")}
                       </span>
                     ) : null}

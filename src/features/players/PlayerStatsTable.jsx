@@ -408,15 +408,11 @@ export default function PlayerStatsTable({
                       ) : (
                         <span className="playerIdentityPrimary">{r.playerNameBase || r.playerName}</span>
                       )}
-                      {(r.jerseyNumber != null || (
-                        r.teamName && r.teamName !== "Unknown" && r.teamName !== r.tgid && !r.teamName.startsWith("TGID ")
-                      )) ? (
+                      {(r.jerseyNumber != null || r.teamSchoolName) ? (
                         <span className="playerIdentitySecondary">
                           {[
                             r.jerseyNumber != null ? `#${r.jerseyNumber}` : "",
-                            r.teamName && r.teamName !== "Unknown" && r.teamName !== r.tgid && !r.teamName.startsWith("TGID ")
-                              ? r.teamName
-                              : "",
+                            r.teamSchoolName,
                           ].filter(Boolean).join(" • ")}
                         </span>
                       ) : null}

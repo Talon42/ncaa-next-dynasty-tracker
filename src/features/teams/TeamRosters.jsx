@@ -422,6 +422,10 @@ export default function TeamRosters() {
     return map;
   }, [teamSeasons]);
 
+  const teamSchoolNameByTgid = useMemo(() => new Map(
+    teamSeasons.map((team) => [String(team.tgid), String(team.tdna ?? "").trim()])
+  ), [teamSeasons]);
+
   const teamAbbrByTgid = useMemo(() => {
     const map = new Map();
     for (const t of teamSeasons) {
@@ -464,6 +468,7 @@ export default function TeamRosters() {
       const jersey = hasJersey && Number.isFinite(Number(r.jersey)) ? Number(r.jersey) : null;
       const confName = tgid ? getConferenceName(confByTgid.get(tgid)) : "Unknown";
       const teamName = tgid ? teamNameByTgid.get(tgid) || `TGID ${tgid}` : "Unknown";
+      const teamSchoolName = tgid ? teamSchoolNameByTgid.get(tgid) || "" : "";
       const teamAbbr = tgid ? teamAbbrByTgid.get(tgid) || "" : "";
       const logoUrl = tgid ? overrideByTgid.get(tgid) || logoByTgid.get(tgid) || null : null;
       return {
@@ -474,11 +479,12 @@ export default function TeamRosters() {
         jerseyNumber: jersey,
         confName,
         teamName,
+        teamSchoolName,
         teamAbbr,
         logoUrl,
       };
     });
-  }, [rows, identityByUid, confByTgid, teamNameByTgid, teamAbbrByTgid, logoByTgid, overrideByTgid]);
+  }, [rows, identityByUid, confByTgid, teamNameByTgid, teamSchoolNameByTgid, teamAbbrByTgid, logoByTgid, overrideByTgid]);
 
   const confOptions = useMemo(() => {
     const uniq = new Set();
