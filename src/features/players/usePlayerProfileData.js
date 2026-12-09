@@ -4,10 +4,12 @@ import { isSeniorBowlPlayerId, isSeniorBowlTeam } from "../../domain/games/gameR
 import { getCompletedChampionshipSeasons } from "../../services/dynastyGames";
 import { loadHometownLookup } from "../../services/hometownService";
 import { loadAwardLogoMap, loadConferenceLogoMap, loadTeamLogos } from "../../services/logoService";
+import { playerProfileSeasonQuery } from "./playerProfileSeasonQuery";
 
 export default function usePlayerProfileData(playerUid, dynastyIdOverride) {
   const [dynastyId, setDynastyId] = useState(dynastyIdOverride ?? null);
   const [playerRows, setPlayerRows] = useState([]);
+  const [currentSeasonYear, setCurrentSeasonYear] = useState(null);
   const [completedSeasons, setCompletedSeasons] = useState(new Set());
   const [identity, setIdentity] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -76,39 +78,54 @@ export default function usePlayerProfileData(playerUid, dynastyIdOverride) {
 
   useEffect(() => {
     let alive = true;
+    let latestUpdate = 0;
 
-    (async () => {
-      if (!dynastyId || !playerUid) {
+    if (!dynastyId || !playerUid) {
+      setPlayerRows([]);
+      setCurrentSeasonYear(null);
+      setCompletedSeasons(new Set());
+      setIdentity(null);
+      setLoading(true);
+      setHasLoaded(false);
+      return undefined;
+    }
+
+    setLoading(true);
+    const subscription = playerProfileSeasonQuery(db, dynastyId, playerUid).subscribe({
+      next: async ({ currentSeasonYear: dynastySeasonYear, seasonRows, identity: identityRow }) => {
+        const update = ++latestUpdate;
+        const seasonStats = seasonRows.filter((row) => !isSeniorBowlTeam(row.tgid));
+        try {
+          const completed = await getCompletedChampionshipSeasons(
+            dynastyId,
+            seasonStats.map((row) => Number(row.seasonYear)),
+          );
+          if (!alive || update !== latestUpdate) return;
+
+          seasonStats.sort((a, b) => Number(a.seasonYear) - Number(b.seasonYear));
+          setPlayerRows(seasonStats);
+          setCurrentSeasonYear(dynastySeasonYear);
+          setCompletedSeasons(completed);
+          setIdentity(identityRow);
+          setHasLoaded(true);
+          setLoading(false);
+        } catch {
+          if (alive && update === latestUpdate) setLoading(false);
+        }
+      },
+      error: () => {
+        if (!alive) return;
         setPlayerRows([]);
+        setCurrentSeasonYear(null);
         setCompletedSeasons(new Set());
         setIdentity(null);
-        setLoading(true);
-        setHasLoaded(false);
-        return;
-      }
-
-      setLoading(true);
-      const [statsRows, identityRow] = await Promise.all([
-        db.playerSeasonStats.where({ dynastyId, playerUid }).toArray(),
-        db.playerIdentities.get({ dynastyId, playerUid }),
-      ]);
-
-      if (!alive) return;
-
-      const seasonStats = statsRows.filter((row) => !isSeniorBowlTeam(row.tgid));
-      const completed = await getCompletedChampionshipSeasons(dynastyId, seasonStats.map((row) => Number(row.seasonYear)));
-      if (!alive) return;
-
-      seasonStats.sort((a, b) => Number(a.seasonYear) - Number(b.seasonYear));
-      setPlayerRows(seasonStats);
-      setCompletedSeasons(completed);
-      setIdentity(identityRow ?? null);
-      setHasLoaded(true);
-      setLoading(false);
-    })();
+        setLoading(false);
+      },
+    });
 
     return () => {
       alive = false;
+      subscription.unsubscribe();
     };
   }, [dynastyId, playerUid]);
 
@@ -193,7 +210,7 @@ export default function usePlayerProfileData(playerUid, dynastyIdOverride) {
   }, [dynastyId]);
 
   return {
-    dynastyId, playerRows, completedSeasons, identity, loading, hasLoaded,
+    dynastyId, currentSeasonYear, playerRows, completedSeasons, identity, loading, hasLoaded,
     teamBySeasonTgid, logoByTgid, overrideByTgid, hometownLookup,
     awardLogoMap, confLogoMap, allAmericanRows, awardRows,
   };

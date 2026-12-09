@@ -325,14 +325,32 @@
 }
 
 .playerProfileOverallRating {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 64px;
+  min-width: 92px;
+  min-height: 88px;
+  box-sizing: border-box;
+  padding: var(--space-8) 16px;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+
+.playerProfileOverallRating::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    var(--player-profile-primary-color) 0 2px,
+    rgba(0, 0, 0, 0.24) 2px 100%
+  );
+  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+  content: "";
 }
 
 .playerProfileOverallLabel {
@@ -341,11 +359,15 @@
   font-weight: 600;
   letter-spacing: 0.7px;
   line-height: 1.2;
+  text-transform: uppercase;
 }
 
 .playerProfileOverallValue {
   font-size: 56px;
-  font-weight: 700;
+  font-weight: 800;
+  font-style: italic;
+  font-family: var(--app-font-family);
+  letter-spacing: -0.04em;
   line-height: 1;
 }
 

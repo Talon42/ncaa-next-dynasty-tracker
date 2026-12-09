@@ -139,7 +139,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
   const embeddedProfile = Boolean(playerUidOverride && dynastyIdOverride);
   const location = useLocation();
   const {
-    dynastyId, playerRows, completedSeasons, identity, loading, hasLoaded,
+    dynastyId, currentSeasonYear, playerRows, completedSeasons, identity, loading, hasLoaded,
     teamBySeasonTgid, logoByTgid, overrideByTgid, hometownLookup,
     awardLogoMap, confLogoMap, allAmericanRows, awardRows,
   } = usePlayerProfileData(playerUid, dynastyIdOverride);
@@ -529,7 +529,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
 
     out.sort((a, b) => Number(String(a.key).split("|")[0]) - Number(String(b.key).split("|")[0]));
     return out;
-  }, [playerRows]);
+  }, [currentSeasonYear, playerRows]);
   const allAmericanBadges = useMemo(() => {
     if (!allAmericanRows.length) return [];
     const seen = new Set();
@@ -770,8 +770,8 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
       title={ovr == null ? "Overall rating" : `Overall rating ${ovr}`}
       aria-label={ovr == null ? "Overall rating" : `Overall rating ${ovr} out of 99`}
     >
-      <div className="playerProfileOverallLabel">OVERALL</div>
       <div className="playerProfileOverallValue">{ovr == null ? "-" : ovr}</div>
+      <div className="playerProfileOverallLabel">OVR</div>
     </div>
   );
   const prideStickerBadge = (
@@ -845,7 +845,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
               {hometownLabel ? <span>{hometownLabel}</span> : null}
             </div>
           </div>
-          <div className="playerProfileHeaderStatus">{overallRatingDisplay}{prideStickerBadge}</div>
+          <div className="playerProfileHeaderStatus">{overallRatingDisplay}</div>
         </div>
       )}
 
