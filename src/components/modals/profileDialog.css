@@ -65,6 +65,10 @@
   pointer-events: auto;
 }
 
+.profilePageModalClose:hover {
+  transform: translate(50%, -50%);
+}
+
 .profilePageModalContent {
   width: 100%;
   min-width: 0;
