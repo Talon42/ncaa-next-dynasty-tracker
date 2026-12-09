@@ -349,9 +349,10 @@
 .profileRecruitingStars {
   display: block;
   margin-top: var(--space-4);
-  font-size: 14px;
+  font-size: 19px;
   letter-spacing: 1px;
   line-height: 1;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.38), 0 -1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .playerProfileOverallValue {
