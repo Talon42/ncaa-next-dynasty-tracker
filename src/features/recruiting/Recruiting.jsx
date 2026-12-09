@@ -124,7 +124,11 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
 
   return (
     <div className="recruitingPage">
-      <PageHeader category="Personnel" context={classYear ? `${classYear} Class` : undefined} title="Recruiting" />
+      <PageHeader
+        category="Personnel"
+        context={classYear ? `${classYear} Class` : undefined}
+        title="Recruiting"
+      />
       <div className="playerStatsCategoryRow recruitingViewTabs" role="tablist" aria-label="Recruiting views">
         <button type="button" role="tab" aria-selected={activeView === "prospects"}
           className={`toggleBtn playerStatsCategoryBtn${activeView === "prospects" ? " active" : ""}`}

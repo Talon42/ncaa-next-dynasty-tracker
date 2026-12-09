@@ -794,7 +794,11 @@ export default function PlayerStats() {
 
   return (
     <div>
-      <PageHeader category="Statistics" context={seasonYear != null ? `${seasonYear} Season` : undefined} title={pageTitle} />
+      <PageHeader
+        category="Statistics"
+        context={seasonYear != null ? `${seasonYear} Season` : undefined}
+        title={pageTitle}
+      />
 
       <div className="playerStatsCategoryRow">
         {CATEGORY_TABS.map((cat) => (

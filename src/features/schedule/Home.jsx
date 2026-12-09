@@ -401,7 +401,11 @@ export default function Home() {
 
   return (
     <div>
-      <PageHeader category="Schedule" context={seasonYear ? `${seasonYear} Season` : undefined} title="Schedule / Results" />
+      <PageHeader
+        category="Schedule"
+        context={seasonYear ? `${seasonYear} Season` : undefined}
+        title="Schedule / Results"
+      />
 
       <div className="playerStatsControlRow flexRowWrap">
         <div className="playerStatsFilters flexRowWrap">{filterControls}</div>

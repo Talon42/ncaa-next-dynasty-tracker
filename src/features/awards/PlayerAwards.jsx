@@ -646,15 +646,30 @@ export default function PlayerAwards() {
   );
 
   if (dynastyId === undefined || !seasonLoaded || (tab === "allAmericans" && seasonYear == null)) {
-    return <p className="kicker">Loading...</p>;
+    return (
+      <div className="playerAwardsPage">
+        <PageHeader category="Statistics" title="Player Awards" />
+        <p className="kicker">Loading...</p>
+      </div>
+    );
   }
 
   if (dynastyId == null) {
-    return <p className="kicker">No dynasty loaded. Select a dynasty from the sidebar.</p>;
+    return (
+      <div className="playerAwardsPage">
+        <PageHeader category="Statistics" title="Player Awards" />
+        <p className="kicker">No dynasty loaded. Select a dynasty from the sidebar.</p>
+      </div>
+    );
   }
 
   if (!availableSeasons.length) {
-    return <p className="kicker">No seasons imported yet.</p>;
+    return (
+      <div className="playerAwardsPage">
+        <PageHeader category="Statistics" title="Player Awards" />
+        <p className="kicker">No seasons imported yet.</p>
+      </div>
+    );
   }
 
   const isSingleAwardMode = tab === "awards" && awardFilter !== "All";
@@ -664,7 +679,11 @@ export default function PlayerAwards() {
 
   return (
     <div className="playerAwardsPage">
-      <PageHeader category="Statistics" context={seasonYear == null ? "All Seasons" : `${seasonYear} Season`} title="Player Awards" />
+      <PageHeader
+        category="Statistics"
+        context={seasonYear == null ? "All Seasons" : `${seasonYear} Season`}
+        title="Player Awards"
+      />
 
       <div className="playerStatsCategoryRow">
         <div className="playerStatsSubTabsRow" style={{ flexWrap: "wrap" }}>

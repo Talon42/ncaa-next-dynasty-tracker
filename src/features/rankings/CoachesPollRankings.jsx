@@ -177,6 +177,7 @@ export default function CoachesPollRankings() {
   if (!dynastyId) {
     return (
       <div>
+        <PageHeader category="Schedule" title="Coaches Poll Rankings" />
         <p className="kicker">No dynasty loaded. Select a dynasty from the sidebar.</p>
       </div>
     );
@@ -185,6 +186,7 @@ export default function CoachesPollRankings() {
   if (!seasonYear) {
     return (
       <div>
+        <PageHeader category="Schedule" title="Coaches Poll Rankings" />
         <p className="kicker">No seasons imported yet.</p>
       </div>
     );
@@ -192,7 +194,11 @@ export default function CoachesPollRankings() {
 
   return (
     <div className="pollRankingsPage">
-      <PageHeader category="Schedule" context={seasonYear != null ? `${seasonYear} Season` : undefined} title="Coaches Poll Rankings" />
+      <PageHeader
+        category="Schedule"
+        context={`${seasonYear} Season`}
+        title="Coaches Poll Rankings"
+      />
       <div className="playerStatsControlRow flexRowWrap">
         <div className="playerStatsFilters flexRowWrap">
           <select

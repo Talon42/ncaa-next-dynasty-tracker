@@ -357,7 +357,11 @@ export default function Coaches() {
 
   return (
     <div>
-      <PageHeader category="Personnel" context={seasonYear != null ? `${seasonYear} Season` : undefined} title={pageTitle} />
+      <PageHeader
+        category="Personnel"
+        context={seasonYear != null ? `${seasonYear} Season` : undefined}
+        title={pageTitle}
+      />
       <div className="playerStatsControlRow flexRowWrap">
         <div className="playerStatsFilters flexRowWrap">
           <select

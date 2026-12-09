@@ -744,7 +744,11 @@ export default function TeamRosters() {
           </h2>
         </div>
       ) : (
-        <PageHeader category="Personnel" context={headerYear ? `${headerYear} Season` : undefined} title="Team Rosters" />
+        <PageHeader
+          category="Personnel"
+          context={headerYear ? `${headerYear} Season` : undefined}
+          title="Team Rosters"
+        />
       )}
 
       <div className="playerStatsControlRow flexRowWrap">

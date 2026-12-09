@@ -125,7 +125,11 @@ export default function TeamsIndex() {
 
   return (
     <div className="teamsPage">
-      <PageHeader category="Personnel" context={seasonYear ? `${seasonYear} Season` : undefined} title="Teams" />
+      <PageHeader
+        category="Personnel"
+        context={seasonYear ? `${seasonYear} Season` : undefined}
+        title="Teams"
+      />
       <div className="playerStatsControlRow flexRowWrap">
         <div className="playerStatsFilters flexRowWrap">
           <select
