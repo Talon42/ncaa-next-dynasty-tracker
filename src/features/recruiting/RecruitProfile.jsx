@@ -9,9 +9,10 @@ import { pickTeamAccentColor } from "../../services/teamColorService";
 
 const FULL_INTEREST_SCORE = 2100; // Committed recruits use this score in the sampled saves.
 const RECRUIT_RATING_ROWS = [
-  ["STR", "PSTR"], ["AGI", "PAGI"], ["SPD", "PSPD"], ["ACC", "PACC"], ["CTH", "PCTH"],
-  ["CAR", "PCAR"], ["BTK", "PBTK"], ["TAK", "PTAK"], ["PBK", "PPBK"], ["RBK", "PRBK"],
-  ["KAC", "PKAC"], ["THP", "PTHP"], ["THA", "PTHA"],
+  ["SPD", "PSPD"], ["STR", "PSTR"], ["AWR", "PAWR"], ["AGI", "PAGI"], ["ACC", "PACC"],
+  ["CTH", "PCTH"], ["CAR", "PCAR"], ["JMP", "PJMP"], ["BTK", "PBTK"], ["TAK", "PTAK"],
+  ["THP", "PTHP"], ["THA", "PTHA"], ["PBK", "PPBK"], ["RBK", "PRBK"], ["KPW", "PKPR"],
+  ["KAC", "PKAC"], ["STA", "PSTA"],
 ];
 
 function InterestBar({ score, team }) {
@@ -81,26 +82,27 @@ function RecruitProfileStatus({ recruit }) {
 }
 
 function RecruitRatings({ recruit, positionRatingMeans, teamAccentHex }) {
-  if (!recruit.committed || !recruit.ratings) return null;
-  const rows = RECRUIT_RATING_ROWS.filter(([, field]) => Number.isInteger(recruit.ratings[field])
+  if (!recruit.committed) return null;
+  const rows = RECRUIT_RATING_ROWS.filter(([, field]) => Number.isInteger(recruit.ratings?.[field])
     && recruit.ratings[field] >= 0 && recruit.ratings[field] <= 99);
-  if (!rows.length) return null;
   const middle = Math.ceil(rows.length / 2);
   const columns = [rows.slice(0, middle), rows.slice(middle)];
   const means = positionRatingMeans?.get(recruit.position) ?? {};
   return (
     <section className="recruitRatingSection" aria-labelledby="recruit-ratings-title">
       <h3 id="recruit-ratings-title" className="profileSectionTitle">Recruit Ratings</h3>
-      <div className="recruitRatingColumns">
-        {columns.map((column, index) => <div className="recruitRatingColumn" key={index}>
-          {column.map(([label, field]) => <div className="recruitRatingRow" key={field}>
-            <span className="recruitRatingLabel">{label}</span>
-            <RatingBar value={recruit.ratings[field]}
-              meanValue={Number.isFinite(means[field]) ? means[field] : undefined} accentHex={teamAccentHex} />
-            <span className="recruitRatingValue">{recruit.ratings[field]}</span>
+      {rows.length ? (
+        <div className="recruitRatingColumns">
+          {columns.map((column, index) => <div className="recruitRatingColumn" key={index}>
+            {column.map(([label, field]) => <div className="recruitRatingRow" key={field}>
+              <span className="recruitRatingLabel">{label}</span>
+              <RatingBar value={recruit.ratings[field]}
+                meanValue={Number.isFinite(means[field]) ? means[field] : undefined} accentHex={teamAccentHex} />
+              <span className="recruitRatingValue">{recruit.ratings[field]}</span>
+            </div>)}
           </div>)}
-        </div>)}
-      </div>
+        </div>
+      ) : <p className="muted">Rating data is unavailable for this recruit.</p>}
     </section>
   );
 }
