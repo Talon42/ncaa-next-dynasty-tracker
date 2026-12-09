@@ -474,10 +474,14 @@
   --branded-profile-logo-size: 72px;
   --branded-profile-header-gap: var(--space-16);
   --branded-profile-header-inline-padding: 16px;
-  --branded-profile-tint-width: clamp(64px, 18cqw, 160px);
+  --branded-profile-tint-width: clamp(112px, 30cqw, 224px);
   grid-template-columns: var(--branded-profile-logo-size) minmax(0, 1fr) max-content;
   gap: var(--branded-profile-header-gap);
   padding: 12px var(--branded-profile-header-inline-padding);
+}
+
+.brandedProfileHeaderCompact .brandedProfileWatermark {
+  left: 0;
 }
 
 .brandedProfileHeaderCompact[data-has-logo="false"] {
