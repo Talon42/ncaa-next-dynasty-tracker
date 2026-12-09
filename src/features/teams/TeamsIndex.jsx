@@ -1,4 +1,5 @@
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
+import PageHeader from "../../components/PageHeader";
 import TeamCell from "../../components/football/TeamCell";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -124,9 +125,7 @@ export default function TeamsIndex() {
 
   return (
     <div className="teamsPage">
-      <div className="hrow">
-        <h2>Teams</h2>
-      </div>
+      <PageHeader category="Personnel" context={seasonYear ? `${seasonYear} Season` : undefined} title="Teams" />
       <div className="playerStatsControlRow flexRowWrap">
         <div className="playerStatsFilters flexRowWrap">
           <select

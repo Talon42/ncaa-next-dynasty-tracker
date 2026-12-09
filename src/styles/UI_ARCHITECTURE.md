@@ -4,7 +4,7 @@
 
 ## Style ownership
 
-- `base.css` owns resets, global element defaults, theme colors, page widths, type scale, and shared design tokens. Add a token when multiple components share a design decision; keep one-off measurements with their component.
+- `base.css` owns resets, global element defaults, theme colors, page widths, type scale, and shared design tokens. `pageHeader.css` owns the shared two-level page header used by standard routed pages. Add a token when multiple components share a design decision; keep one-off measurements with their component.
 - `shell.css` owns the base frame, desktop sidebar, header, routed-card variants, and base cards. `shellResponsive.css` is the authoritative owner for the 1440 px and 1024 px shell breakpoints and shared shell surfaces. Routes and route-specific card selection remain in `src/app/`; `navigation.css` owns breadcrumbs.
 - `controls.css` owns shared button, file-button, input, select, and toggle presentation. `tables.css` owns common table and table-wrapper presentation. `statsControls.css` owns the shared statistics sub-tab treatment used by player stats, player profiles, and awards, plus filter primitives and the filter-menu presentation. Recruiting transfer tabs retain their feature button variant. `tableIdentity.css` owns reusable team and player identity treatments; `responsiveTables.css` owns cross-feature statistical-table adaptations.
 - `gameViews.css` owns schedule, matchup, and postseason presentation. Feature-only team-statistics and conference-card rules live in `features/teams/teams.css`; coach profile and coach table rules live in `features/coaches/coaches.css`; recruiting remains under `features/recruiting/`; award presentation remains under `features/awards/awards.css`.
@@ -21,6 +21,8 @@ For compact statistical layouts, use approximately 32 px for ordinary table body
 ## Components and interactions
 
 Place a component in `src/components/` when multiple features share its presentation or interaction contract. Keep feature queries, calculations, URL state, and domain rules with their feature or `src/domain/`. Preserve specialized football tables and identity renderers when their data contracts differ; sharing a CSS treatment does not require a generic renderer.
+
+Standard routed pages use `PageHeader` with one of the sidebar categories (`Schedule`, `Statistics`, or `Personnel`), an optional selected season or class context, and a concise title. The contextual label is uppercase and muted; the title uses the shared header typography tokens. Keep 4 px between the label and title and 16 px between the header and following content. Do not repeat the season in the title. Team, conference, profile, award-logo, and postseason headers keep their specialized composition when their logos or other context call for it.
 
 `CompactFilterMenu` owns the common compact breakpoint, outside-click and Escape dismissal, and popover frame. Player Stats, Team Rosters, and Player Awards retain their own filter controls and filter behavior. Its markup breakpoint remains 1440 px to preserve the existing UI contract.
 

@@ -1,4 +1,5 @@
 import { TEAM_LOGO_FALLBACK as FALLBACK_TEAM_LOGO } from "../../components/football/teamLogoFallback";
+import PageHeader from "../../components/PageHeader";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
@@ -623,7 +624,6 @@ export default function TeamRosters() {
 
   const hasAnyYears = availableYears.length > 0;
   const headerYear = seasonYear != null ? String(seasonYear) : "";
-  const headerText = `${headerScope} Team Rosters${headerYear ? ` ${headerYear}` : ""}`;
 
   const selectedConfLogoUrl = useMemo(() => {
     if (teamFilter !== "All") return "";
@@ -744,9 +744,7 @@ export default function TeamRosters() {
           </h2>
         </div>
       ) : (
-        <div className="hrow">
-          <h2>{headerText}</h2>
-        </div>
+        <PageHeader category="Personnel" context={headerYear ? `${headerYear} Season` : undefined} title="Team Rosters" />
       )}
 
       <div className="playerStatsControlRow flexRowWrap">

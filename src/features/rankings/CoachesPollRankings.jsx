@@ -1,4 +1,5 @@
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
+import PageHeader from "../../components/PageHeader";
 import { useEffect, useMemo, useState } from "react";
 import { db, getActiveDynastyId } from "../../database/db";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../../services/logoService";
@@ -191,9 +192,7 @@ export default function CoachesPollRankings() {
 
   return (
     <div className="pollRankingsPage">
-      <div className="hrow">
-        <h2>Coaches Poll Rankings</h2>
-      </div>
+      <PageHeader category="Schedule" context={seasonYear != null ? `${seasonYear} Season` : undefined} title="Coaches Poll Rankings" />
       <div className="playerStatsControlRow flexRowWrap">
         <div className="playerStatsFilters flexRowWrap">
           <select

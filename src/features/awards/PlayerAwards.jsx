@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PageHeader from "../../components/PageHeader";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
 import { getConferenceName } from "../../domain/games/conferences";
@@ -663,9 +664,7 @@ export default function PlayerAwards() {
 
   return (
     <div className="playerAwardsPage">
-      <div className="hrow">
-        <h2>Player Awards</h2>
-      </div>
+      <PageHeader category="Statistics" context={seasonYear == null ? "All Seasons" : `${seasonYear} Season`} title="Player Awards" />
 
       <div className="playerStatsCategoryRow">
         <div className="playerStatsSubTabsRow" style={{ flexWrap: "wrap" }}>

@@ -1,5 +1,6 @@
 /* Preserve this cascade: foundations, shell, shared UI, features, then cross-feature overrides. */
 @import "./base.css";
+@import "./pageHeader.css";
 @import "./shell.css";
 @import "./controls.css";
 @import "./tables.css";

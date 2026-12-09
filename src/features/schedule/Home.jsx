@@ -1,4 +1,5 @@
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
+import PageHeader from "../../components/PageHeader";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
@@ -392,9 +393,7 @@ export default function Home() {
   if (dynastyId === null) {
     return (
       <div>
-        <div className="hrow">
-          <h2>Schedule / Results</h2>
-        </div>
+        <PageHeader category="Schedule" title="Schedule / Results" />
         <p className="kicker">No dynasty loaded. Select a dynasty from the sidebar.</p>
       </div>
     );
@@ -402,9 +401,7 @@ export default function Home() {
 
   return (
     <div>
-      <div className="hrow">
-        <h2>Schedule / Results</h2>
-      </div>
+      <PageHeader category="Schedule" context={seasonYear ? `${seasonYear} Season` : undefined} title="Schedule / Results" />
 
       <div className="playerStatsControlRow flexRowWrap">
         <div className="playerStatsFilters flexRowWrap">{filterControls}</div>

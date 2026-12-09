@@ -1,4 +1,5 @@
 import { approvalLabel } from "./coachApproval";
+import PageHeader from "../../components/PageHeader";
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -352,11 +353,11 @@ export default function Coaches() {
     );
   }
 
+  const pageTitle = `${confFilter && confFilter !== "All" ? `${confFilter} ` : ""}Coaches`;
+
   return (
     <div>
-      <div className="hrow">
-        <h2>Coaches</h2>
-      </div>
+      <PageHeader category="Personnel" context={seasonYear != null ? `${seasonYear} Season` : undefined} title={pageTitle} />
       <div className="playerStatsControlRow flexRowWrap">
         <div className="playerStatsFilters flexRowWrap">
           <select

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PageHeader from "../../components/PageHeader";
 import { getConferenceName } from "../../domain/games/conferences";
 import RecruitProfile from "./RecruitProfile";
 import { ClassRankingsTable, ProspectsTable } from "./RecruitingTables";
@@ -123,7 +124,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
 
   return (
     <div className="recruitingPage">
-      <h2>Recruiting</h2>
+      <PageHeader category="Personnel" context={classYear ? `${classYear} Class` : undefined} title="Recruiting" />
       <div className="playerStatsCategoryRow recruitingViewTabs" role="tablist" aria-label="Recruiting views">
         <button type="button" role="tab" aria-selected={activeView === "prospects"}
           className={`toggleBtn playerStatsCategoryBtn${activeView === "prospects" ? " active" : ""}`}

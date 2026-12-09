@@ -1,4 +1,5 @@
 import { TEAM_LOGO_FALLBACK as FALLBACK_TEAM_LOGO } from "../../components/football/teamLogoFallback";
+import PageHeader from "../../components/PageHeader";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
@@ -532,12 +533,15 @@ export default function TeamStats() {
   }
 
   const hasAnyYears = availableYears.length > 0;
+  const pageTitle = `${confFilter !== "All" ? `${confFilter} ` : ""}Team ${tab} Stats`;
 
-	  return (
-	    <div>
-      <div className="hrow">
-        <h2>Team Stats - {tab}</h2>
-      </div>
+  return (
+    <div>
+      <PageHeader
+        category="Statistics"
+        context={seasonYear != null ? `${seasonYear} Season` : undefined}
+        title={pageTitle}
+      />
 
       <div className="playerStatsCategoryRow">
         {TAB_ORDER.map((t) => (

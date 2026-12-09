@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PageHeader from "../../components/PageHeader";
 import { useLocation, useNavigate } from "react-router-dom";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
@@ -699,8 +700,7 @@ export default function PlayerStats() {
   const tabLabel = tab === "Returns" ? "Returning" : tab;
   const headerStatLabel =
     category === "Offense" || category === "Special Teams" ? tabLabel : category;
-  const headerYear = seasonYear != null ? String(seasonYear) : "";
-  const headerText = `${headerScope} Player ${headerStatLabel} Stats${headerYear ? ` ${headerYear}` : ""}`;
+  const pageTitle = `${headerScope !== "NCAA" ? `${headerScope} ` : ""}Player ${headerStatLabel} Stats`;
 
   const filterControls = (
     <>
@@ -794,9 +794,7 @@ export default function PlayerStats() {
 
   return (
     <div>
-      <div className="hrow">
-        <h2>{headerText}</h2>
-      </div>
+      <PageHeader category="Statistics" context={seasonYear != null ? `${seasonYear} Season` : undefined} title={pageTitle} />
 
       <div className="playerStatsCategoryRow">
         {CATEGORY_TABS.map((cat) => (
