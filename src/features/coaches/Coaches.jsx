@@ -348,6 +348,7 @@ export default function Coaches() {
   if (!dynastyId) {
     return (
       <div>
+        <PageHeader category="Personnel" title="Coaches" />
         <p className="kicker">No dynasty loaded. Select a dynasty from the sidebar.</p>
       </div>
     );

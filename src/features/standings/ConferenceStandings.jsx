@@ -1,5 +1,6 @@
 import { TEAM_LOGO_FALLBACK as FALLBACK_TEAM_LOGO } from "../../components/football/teamLogoFallback";
 import TeamCell from "../../components/football/TeamCell";
+import PageHeader from "../../components/PageHeader";
 // src/features/standings/ConferenceStandings.jsx
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -358,12 +359,11 @@ useEffect(() => {
 
   return (
     <div>
-      <div className="hrow">
-        <h2>{headerTitle}</h2>
-        {cgid !== "All" ? (
-          <ConfHeader name={headerTitle} logoUrl={headerLogo} size={44} showName={false} />
-        ) : null}
-      </div>
+      <PageHeader
+        category="Schedule"
+        context={season ? `${season} Season` : undefined}
+        title={cgid === "All" ? headerTitle : <ConfHeader name={headerTitle} logoUrl={headerLogo} size={44} />}
+      />
       <div className="playerStatsControlRow flexRowWrap">
         <div className="playerStatsFilters flexRowWrap">
           <select

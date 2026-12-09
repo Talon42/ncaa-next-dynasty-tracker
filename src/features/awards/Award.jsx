@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PageHeader from "../../components/PageHeader";
 import { useParams } from "react-router-dom";
 import HeaderLogo from "../../components/football/HeaderLogo";
 import ProfileLink from "../../components/football/ProfileLink";
@@ -33,6 +34,15 @@ export default function Award() {
   const [seasonPlayerByPgid, setSeasonPlayerByPgid] = useState(new Map());
   const [logoByTgid, setLogoByTgid] = useState(new Map());
   const [overrideByTgid, setOverrideByTgid] = useState(new Map());
+  const seasonYears = useMemo(
+    () => Array.from(new Set(awardRows.map((row) => normalizeSeasonValue(row?.seasonYear)).filter(Boolean))),
+    [awardRows],
+  );
+  const seasonContext = seasonYears.length > 1
+    ? "All Seasons"
+    : seasonYears.length === 1
+      ? `${seasonYears[0]} Season`
+      : undefined;
 
   useEffect(() => {
     (async () => {
@@ -189,19 +199,32 @@ export default function Award() {
   }, [awardRows, identityByUid, logoByTgid, overrideByTgid, seasonPlayerByPgid]);
 
   if (dynastyId === undefined) {
-    return <p className="kicker">Loading...</p>;
+    return <PageHeader category="Statistics" title={awardName || "Award History"} />;
   }
 
   if (dynastyId == null) {
-    return <p className="kicker">No dynasty loaded. Select a dynasty from the sidebar.</p>;
+    return (
+      <div>
+        <PageHeader category="Statistics" title={awardName || "Award History"} />
+        <p className="kicker">No dynasty loaded. Select a dynasty from the sidebar.</p>
+      </div>
+    );
   }
 
   if (!awardName) {
-    return <p className="kicker">No award selected.</p>;
+    return (
+      <div>
+        <PageHeader category="Statistics" title="Award History" />
+        <p className="kicker">No award selected.</p>
+      </div>
+    );
   }
 
   return (
     <div style={{ width: "100%", maxWidth: "100%" }}>
+      <p className="pageHeaderContext" style={{ textAlign: "center" }}>
+        Statistics{seasonContext ? ` / ${seasonContext}` : ""}
+      </p>
       <div className="headerLogoWrap">
         <HeaderLogo src={awardLogoUrl} alt={awardName} className="awardHeaderLogo" />
       </div>

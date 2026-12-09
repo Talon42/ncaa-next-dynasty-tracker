@@ -1,4 +1,5 @@
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
+import PageHeader from "../../components/PageHeader";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../../database/db";
@@ -49,6 +50,11 @@ export default function Postseason() {
   const [postseasonLogoMap, setPostseasonLogoMap] = useState(new Map());
   const [confLogoMap, setConfLogoMap] = useState(new Map());
   const [loadingRows, setLoadingRows] = useState(false);
+  const seasonContext = seasonYear === "All"
+    ? "All Seasons"
+    : seasonYear
+      ? `${seasonYear} Season`
+      : undefined;
 
   const viewButtonStyle = (active) => ({
     fontWeight: "var(--app-control-font-weight)",
@@ -489,15 +495,13 @@ useEffect(() => {
   }, [baseFilteredRows, tab]);
 
   if (dynastyId === undefined) {
-    return null;
+    return <PageHeader category="Schedule" context={seasonContext} title="Postseason" />;
   }
 
   if (dynastyId === null) {
     return (
       <div>
-        <div className="hrow">
-          <h2>Postseason</h2>
-        </div>
+        <PageHeader category="Schedule" context={seasonContext} title="Postseason" />
         <p className="kicker">No dynasty loaded. Select a dynasty from the sidebar.</p>
       </div>
     );
@@ -505,9 +509,7 @@ useEffect(() => {
 
   return (
     <div>
-      <div className="hrow">
-        <h2>Postseason</h2>
-      </div>
+      <PageHeader category="Schedule" context={seasonContext} title="Postseason" />
       <div className="playerStatsCategoryRow">
         <button
           className={`toggleBtn playerStatsCategoryBtn${tab === "confChamp" ? " active" : ""}`}

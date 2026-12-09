@@ -118,6 +118,7 @@ export default function TeamsIndex() {
   if (!hasDynasty) {
     return (
       <div>
+        <PageHeader category="Personnel" title="Teams" />
         <p className="kicker">No dynasty loaded. Select a dynasty from the sidebar.</p>
       </div>
     );

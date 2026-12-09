@@ -717,6 +717,11 @@ export default function TeamRosters() {
 
   return (
     <div>
+      <PageHeader
+        category="Personnel"
+        context={headerYear ? `${headerYear} Season` : undefined}
+        title="Team Rosters"
+      />
       {teamFilter !== "All" ? (
         selectedTeamHeader.loaded ? (
           <div className="hrow teamHeader">
@@ -743,13 +748,7 @@ export default function TeamRosters() {
             {confFilter} Players{headerYear ? ` ${headerYear}` : ""}
           </h2>
         </div>
-      ) : (
-        <PageHeader
-          category="Personnel"
-          context={headerYear ? `${headerYear} Season` : undefined}
-          title="Team Rosters"
-        />
-      )}
+      ) : null}
 
       <div className="playerStatsControlRow flexRowWrap">
         {!isCompactFilters ? <div className="playerStatsFilters flexRowWrap">{filterControls}</div> : null}

@@ -1,4 +1,5 @@
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
+import PageHeader from "../../components/PageHeader";
 import TeamCell from "../../components/football/TeamCell";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -40,6 +41,16 @@ export default function BowlResults() {
     const params = new URLSearchParams(location.search);
     return params.get("name") || "";
   }, [location.search]);
+
+  const seasonYears = useMemo(
+    () => Array.from(new Set(rows.map((row) => Number(row.seasonYear)).filter(Number.isFinite))),
+    [rows],
+  );
+  const seasonContext = seasonYears.length > 1
+    ? "All Seasons"
+    : seasonYears.length === 1
+      ? `${seasonYears[0]} Season`
+      : undefined;
 
   useEffect(() => {
     (async () => {
@@ -163,13 +174,13 @@ export default function BowlResults() {
   }, [dynastyId, bowlName, postseasonLogoMap]);
 
   if (dynastyId === undefined) {
-    return null;
+    return <PageHeader category="Schedule" title="Bowl Results" />;
   }
 
   if (dynastyId === null) {
     return (
       <div>
-        <h2>Bowl Results</h2>
+        <PageHeader category="Schedule" title="Bowl Results" />
         <p className="kicker">No dynasty loaded. Select a dynasty from the sidebar.</p>
       </div>
     );
@@ -181,6 +192,7 @@ export default function BowlResults() {
     <div>
       <div className="hrow">
         <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <p className="pageHeaderContext">Schedule{seasonContext ? ` / ${seasonContext}` : ""}</p>
           {logoUrl ? (
             <img
               className={isNatChamp ? "logoGlowGold" : ""}
