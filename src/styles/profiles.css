@@ -199,6 +199,7 @@
   --branded-profile-header-gap: var(--space-24);
   --branded-profile-header-inline-padding: 24px;
   --branded-profile-logo-edge: calc(var(--branded-profile-header-inline-padding) + var(--branded-profile-logo-size) + var(--branded-profile-header-gap));
+  --branded-profile-tint-width: clamp(96px, 18vw, 160px);
   --branded-profile-header-tint: color-mix(in srgb, var(--branded-profile-primary-color) 25%, var(--panel-elevated));
   display: grid;
   grid-template-columns: var(--branded-profile-logo-size) minmax(0, 1fr) max-content;
@@ -218,7 +219,7 @@
     90deg,
     var(--panel-elevated) 0,
     var(--panel-elevated) var(--branded-profile-logo-edge),
-    var(--branded-profile-header-tint) calc(var(--branded-profile-logo-edge) + clamp(96px, 18vw, 160px)),
+    var(--branded-profile-header-tint) calc(var(--branded-profile-logo-edge) + var(--branded-profile-tint-width)),
     var(--branded-profile-header-tint) 100%
   );
 }
@@ -467,4 +468,70 @@
   max-width: 1000px;
   margin-left: auto;
   margin-right: auto;
+}
+
+.brandedProfileHeaderCompact {
+  --branded-profile-logo-size: 72px;
+  --branded-profile-header-gap: var(--space-16);
+  --branded-profile-header-inline-padding: 16px;
+  --branded-profile-tint-width: clamp(64px, 18cqw, 160px);
+  grid-template-columns: var(--branded-profile-logo-size) minmax(0, 1fr) max-content;
+  gap: var(--branded-profile-header-gap);
+  padding: 12px var(--branded-profile-header-inline-padding);
+}
+
+.brandedProfileHeaderCompact[data-has-logo="false"] {
+  grid-template-columns: minmax(0, 1fr) max-content;
+}
+
+.brandedProfileHeaderCompact .brandedProfileLogo,
+.brandedProfileHeaderCompact .brandedProfileLogo img {
+  width: var(--branded-profile-logo-size);
+  height: var(--branded-profile-logo-size);
+}
+
+.brandedProfileHeaderCompact .brandedProfileIdentity .brandedProfileName {
+  margin-bottom: var(--space-8);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.brandedProfileHeaderCompact .brandedProfileMeta {
+  font-size: 12px;
+}
+
+@container recruit-profile-header (max-width: 420px) {
+  .brandedProfileHeaderCompact {
+    --branded-profile-logo-size: 64px;
+    --branded-profile-header-gap: var(--space-8);
+    grid-template-columns: var(--branded-profile-logo-size) minmax(0, 1fr);
+  }
+
+  .brandedProfileHeaderCompact .brandedProfileLogo {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .brandedProfileHeaderCompact .brandedProfileIdentity {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .brandedProfileHeaderCompact .brandedProfileStatus {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    margin-top: var(--space-8);
+  }
+
+  .brandedProfileHeaderCompact[data-has-logo="false"] {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+
+  .brandedProfileHeaderCompact[data-has-logo="false"] .brandedProfileStatus {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
 }

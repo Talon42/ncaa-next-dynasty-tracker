@@ -1,14 +1,122 @@
-.recruitProfileContent > header {
-  text-align: center;
-  padding: 0 40px;
+.recruitProfileHeaderContainer {
+  width: 100%;
+  container-name: recruit-profile-header;
+  container-type: inline-size;
 }
 
-.recruitProfileContent header h2 {
-  margin: 0 0 8px;
+.recruitEditorialHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--space-16);
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 var(--space-16);
+  padding: 16px;
+  border-bottom: 4px solid var(--border);
+  background: var(--panel-elevated);
 }
 
-.recruitProfileContent header .recruitStars {
-  font-size: 1.45em;
+.recruitProfileIdentity {
+  min-width: 0;
+}
+
+.recruitProfileIdentity .pageHeaderContext {
+  margin: 0 0 var(--space-4);
+}
+
+.recruitProfileName {
+  margin: 0 0 var(--space-8);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.recruitProfileMeta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.recruitProfileMeta + .recruitProfileMeta {
+  margin-top: var(--space-4);
+}
+
+.recruitProfileMeta > span + span::before {
+  content: "\00b7";
+  margin: 0 var(--space-8);
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.recruitProfileStatus {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-8);
+  text-align: right;
+}
+
+.recruitProfileStatus .recruitStars {
+  font-size: 1.25em;
+}
+
+.recruitProfileRank {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-4);
+  text-align: right;
+}
+
+.recruitProfileRankValue {
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.recruitProfileRankLabel {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.45px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.recruitProfileStageCommitment {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.recruitProfileStageCommitment p {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--text);
+}
+
+.recruitProfileCommitmentGlyph {
+  color: #8fd3a5;
+  font-weight: 700;
+}
+
+.recruitProfileContent .profileSectionTitle {
+  margin: 0 0 var(--space-12);
 }
 
 .recruitInterestCell {
@@ -48,9 +156,13 @@
   background: hsl(calc(var(--interest) * 125) 72% 48%);
 }
 
-.recruitProfileContent .recruitCommittedTeamLogo {
-  display: block;
-  width: 96px;
-  height: 96px;
-  margin: 10px auto 6px;
+.recruitTransferPlayerPanel {
+  min-width: 0;
+}
+
+@container recruit-profile-header (max-width: 420px) {
+  .recruitEditorialHeader {
+    gap: var(--space-8);
+    padding: 12px;
+  }
 }

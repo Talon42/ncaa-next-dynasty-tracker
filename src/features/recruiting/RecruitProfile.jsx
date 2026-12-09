@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ProfilePageModal from "../../components/modals/ProfilePageModal";
+import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
 import Player from "../players/Player";
 import { resolveTransferPlayerUid } from "./transferPlayerIdentity";
 import { InterestedTeamLogo, Stars } from "./RecruitingTables";
@@ -19,10 +20,102 @@ function InterestBar({ score, team }) {
   );
 }
 
+function RecruitProfileDetails({ recruit }) {
+  const hometown = [recruit.city, recruit.state].filter(Boolean).join(", ");
+  const transferFrom = recruit.transfer
+    ? recruit.transferFromName ? `Transfer from ${recruit.transferFromName}` : "Transfer"
+    : "";
+  const details = [
+    [recruit.positionName, recruit.tendency],
+    [recruit.heightLabel, recruit.weightLabel],
+    [hometown, transferFrom],
+  ].map((line) => line.filter(Boolean)).filter((line) => line.length);
+
+  return details.map((line, index) => (
+    <div className="recruitProfileMeta" key={index}>
+      {line.map((value, valueIndex) => <span key={valueIndex}>{value}</span>)}
+    </div>
+  ));
+}
+
+function RecruitProfileStatus({ recruit }) {
+  return (
+    <div className="recruitProfileStatus" role="group" aria-label="Recruit status">
+      {recruit.stars != null ? <Stars count={recruit.stars} /> : null}
+      {Number.isInteger(recruit.positionRank) && (
+        <div className="recruitProfileRank">
+          <span className="recruitProfileRankValue">{recruit.positionRank}</span>
+          <span className="recruitProfileRankLabel">Position Rank</span>
+        </div>
+      )}
+      {(recruit.stageName || recruit.commitment) && (
+        <div className="recruitProfileStageCommitment">
+          {recruit.stageName ? <span>{recruit.stageName}</span> : null}
+          {recruit.commitment ? (
+            <p>
+              {recruit.committed ? <span className="recruitProfileCommitmentGlyph" aria-hidden="true">{"\u2713"}</span> : null}
+              <span>{recruit.commitment}</span>
+            </p>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RecruitProfileHeader({ recruit }) {
+  const status = <RecruitProfileStatus recruit={recruit} />;
+  const identity = (
+    <>
+      {recruit.committed ? (
+        recruit.committedTeamName ? <p className="brandedProfileSchoolContext">{recruit.committedTeamName}</p> : null
+      ) : <p className="pageHeaderContext">Recruit Profile</p>}
+      <h2 id="recruit-profile-name" className={recruit.committed ? "brandedProfileName" : "recruitProfileName"}>
+        {recruit.name}
+      </h2>
+      <RecruitProfileDetails recruit={recruit} />
+    </>
+  );
+
+  return recruit.committed ? (
+    <div className="recruitProfileHeaderContainer">
+      <BrandedProfileHeader
+        variant="compact"
+        fallbackLogo={false}
+        teamName={recruit.committedTeamName}
+        logoUrl={recruit.committedTeamLogoUrl}
+        logoAlt={recruit.committedTeamName}
+        identity={identity}
+        status={status}
+      />
+    </div>
+  ) : (
+    <div className="recruitProfileHeaderContainer">
+      <header className="recruitEditorialHeader">
+        <div className="recruitProfileIdentity">{identity}</div>
+        {status}
+      </header>
+    </div>
+  );
+}
+
 export default function RecruitProfile({ dynastyId, recruit, onClose }) {
   const [activeTab, setActiveTab] = useState("recruiting");
   const [transferPlayerUid, setTransferPlayerUid] = useState(null);
   const [playerLookupComplete, setPlayerLookupComplete] = useState(!recruit.transfer);
+
+  function handleTabKeyDown(event) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const tabs = [...event.currentTarget.parentElement.querySelectorAll('[role="tab"]')];
+    const activeIndex = tabs.indexOf(event.currentTarget);
+    const nextIndex = event.key === "Home" ? 0
+      : event.key === "End" ? tabs.length - 1
+        : (activeIndex + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+    const nextTab = tabs[nextIndex];
+    setActiveTab(nextTab.dataset.tab);
+    nextTab.focus();
+  }
 
   useEffect(() => {
     if (!recruit.transfer || !dynastyId) {
@@ -48,36 +141,26 @@ export default function RecruitProfile({ dynastyId, recruit, onClose }) {
   return (
     <ProfilePageModal title={`${recruit.name} recruit profile`}
       size={recruit.transfer ? "expanded" : "compact"} onClose={onClose}>
-      <div className="recruitProfileContent" aria-labelledby="recruit-profile-name">
-      <header>
-        <h2 id="recruit-profile-name">{recruit.name}</h2>
-        <p className="kicker">{[recruit.positionName, recruit.tendency, recruit.city, recruit.state].filter(Boolean).join(" · ")}</p>
-        {(recruit.heightLabel || recruit.weightLabel) && (
-          <p className="kicker">{[recruit.heightLabel, recruit.weightLabel].filter(Boolean).join(" · ")}</p>
-        )}
-        <Stars count={recruit.stars} />
-        {Number.isInteger(recruit.positionRank) && <p className="kicker">Position rank: #{recruit.positionRank}</p>}
-        {recruit.transfer && <p className="kicker">{recruit.transferFromName ? `Transfer from ${recruit.transferFromName}` : "Transfer"}</p>}
-        {recruit.committed && recruit.committedTeamLogoUrl && (
-          <img className="teamLogo recruitCommittedTeamLogo" src={recruit.committedTeamLogoUrl} alt=""
-            aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }} />
-        )}
-        <p>{recruit.committed ? recruit.commitment : `${recruit.stageName} · ${recruit.commitment}`}</p>
-      </header>
+      <div className="recruitProfileContent">
+      {(!recruit.transfer || activeTab === "recruiting") && <RecruitProfileHeader recruit={recruit} />}
       {recruit.transfer && (
         <div className="recruitProfileTabs" role="tablist" aria-label="Transfer profile sections">
-          <button type="button" role="tab" aria-selected={activeTab === "recruiting"}
+          <button id="transfer-recruiting-tab" type="button" role="tab" data-tab="recruiting"
+            tabIndex={activeTab === "recruiting" ? 0 : -1} aria-selected={activeTab === "recruiting"}
             aria-controls="transfer-recruiting-panel" className={`toggleBtn${activeTab === "recruiting" ? " primary" : ""}`}
-            onClick={() => setActiveTab("recruiting")}>Recruiting</button>
-          <button type="button" role="tab" aria-selected={activeTab === "player"}
+            onClick={() => setActiveTab("recruiting")} onKeyDown={handleTabKeyDown}>Recruiting</button>
+          <button id="transfer-player-tab" type="button" role="tab" data-tab="player"
+            tabIndex={activeTab === "player" ? 0 : -1} aria-selected={activeTab === "player"}
             aria-controls="transfer-player-panel" className={`toggleBtn${activeTab === "player" ? " primary" : ""}`}
-            onClick={() => setActiveTab("player")}>Player Profile</button>
+            onClick={() => setActiveTab("player")} onKeyDown={handleTabKeyDown}>Player Profile</button>
         </div>
       )}
-      {(!recruit.transfer || activeTab === "recruiting") && <div id="transfer-recruiting-panel" role={recruit.transfer ? "tabpanel" : undefined}>
+      {(!recruit.transfer || activeTab === "recruiting") && <div id="transfer-recruiting-panel"
+        role={recruit.transfer ? "tabpanel" : undefined}
+        aria-labelledby={recruit.transfer ? "transfer-recruiting-tab" : undefined}>
       {!recruit.committed && (
         <>
-          <h3>Interested Teams</h3>
+          <h3 className="profileSectionTitle">Interested Teams</h3>
           {recruit.schools.length === 0 ? <p className="muted">No teams listed.</p> : (
             <table className="table">
               <thead><tr><th scope="col">Team</th><th scope="col">Interest</th></tr></thead>
@@ -105,7 +188,7 @@ export default function RecruitProfile({ dynastyId, recruit, onClose }) {
       )}
       </div>}
       {recruit.transfer && activeTab === "player" && (
-        <div id="transfer-player-panel" role="tabpanel" className="recruitTransferPlayerPanel">
+        <div id="transfer-player-panel" role="tabpanel" aria-labelledby="transfer-player-tab" className="recruitTransferPlayerPanel">
           {!playerLookupComplete ? <p className="muted">Looking for historical player data…</p>
             : transferPlayerUid ? <Player playerUid={transferPlayerUid} dynastyId={dynastyId} />
               : <p className="muted">Historical player data is unavailable. Recruiting information remains available in the Recruiting tab.</p>}

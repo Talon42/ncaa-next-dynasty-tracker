@@ -45,7 +45,7 @@ async function migrate(context, base) {
 
 export async function testBrowser(report, fixtures, scenario = "full") {
   const scope = { scenario: scenario === "full" ? "Chromium refresh, persisted archive and v24 migration"
-    : scenario === "filters" ? "Chromium fixture refresh and compact-filter interactions" : "Chromium application startup smoke",
+    : scenario === "filters" ? "Chromium fixture refresh, recruit profile and compact-filter interactions" : "Chromium application startup smoke",
     fixtures: fixtures.map(({ name, sha256 }) => ({ name, sha256 })) };
   const duration = report.step(scope);
   const server = await timed(duration, "startVite", async () => {
@@ -166,6 +166,18 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await refresh();
       await waitForRefreshClose();
       check("first refresh", await archived(), [2026, 6, 897]);
+      await page.goto(base + "recruiting");
+      await page.getByRole("heading", { name: "Recruiting", exact: true }).waitFor();
+      const firstRecruit = page.locator(".recruitName").first();
+      await firstRecruit.waitFor({ state: "visible" });
+      const recruitName = await firstRecruit.innerText();
+      await firstRecruit.click();
+      const recruitDialog = page.getByRole("dialog", { name: `${recruitName} recruit profile`, exact: true });
+      await recruitDialog.waitFor({ state: "visible" });
+      check("recruit profile shows one modernized identity header",
+        await recruitDialog.locator(".recruitEditorialHeader, .brandedProfileHeaderCompact").count(), 1);
+      await recruitDialog.getByRole("button", { name: "Close profile" }).click();
+      await recruitDialog.waitFor({ state: "hidden" });
       if (scenario === "full") {
         await page.goto(base + "recruiting");
         await page.getByRole("heading", { name: "Recruiting", exact: true }).waitFor();

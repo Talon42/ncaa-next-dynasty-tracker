@@ -9,6 +9,8 @@ export default function BrandedProfileHeader({
   logoAlt,
   identity,
   status,
+  variant = "standard",
+  fallbackLogo = true,
 }) {
   const [primaryColor, setPrimaryColor] = useState(null);
 
@@ -30,19 +32,30 @@ export default function BrandedProfileHeader({
     "--branded-profile-stripe-color": primaryColor,
   } : undefined;
 
+  const resolvedLogo = logoUrl || (fallbackLogo ? TEAM_LOGO_FALLBACK : "");
+  const compact = variant === "compact";
+
   return (
-    <header className="brandedProfileHeader" style={style}>
-      <div className="brandedProfileWatermark" aria-hidden="true">
-        <img src={logoUrl || TEAM_LOGO_FALLBACK} alt="" loading="lazy" referrerPolicy="no-referrer" />
-      </div>
-      <div className="brandedProfileLogo">
-        <HeaderLogo
-          src={logoUrl || TEAM_LOGO_FALLBACK}
-          fallbackSrc={TEAM_LOGO_FALLBACK}
-          alt={logoAlt || teamName || "Team"}
-          size={112}
-        />
-      </div>
+    <header
+      className={`brandedProfileHeader${compact ? " brandedProfileHeaderCompact" : ""}`}
+      data-has-logo={compact ? Boolean(resolvedLogo) : undefined}
+      style={style}
+    >
+      {resolvedLogo ? (
+        <>
+          <div className="brandedProfileWatermark" aria-hidden="true">
+            <img src={resolvedLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
+          </div>
+          <div className="brandedProfileLogo">
+            <HeaderLogo
+              src={resolvedLogo}
+              fallbackSrc={fallbackLogo ? TEAM_LOGO_FALLBACK : undefined}
+              alt={logoAlt || teamName || "Team"}
+              size={compact ? 72 : 112}
+            />
+          </div>
+        </>
+      ) : null}
       <div className="brandedProfileIdentity">{identity}</div>
       <div className="brandedProfileStatus">{status}</div>
     </header>
