@@ -3,7 +3,7 @@ import { prluLurtFromLuvl } from "./prlu.js";
 export const RECRUIT_PITCH_FIELDS = ["WGTP", "WGTL", "WGTY", "WGTS", "WGTC", "WGTA"];
 
 // Template ratings are stored in this order, after the template position.
-const RATING_PITCH = [
+export const RECRUIT_RATING_PITCH = [
   ["PSTR", 2], ["PAGI", 4], ["PSPD", 0], ["PACC", 2], ["PCTH", 0],
   ["PCAR", 4], ["PBTK", 0], ["PTAK", 4], ["PPBK", 1], ["PRBK", 3],
   ["PKAC", 5], ["PTHP", 3], ["PTHA", 5],
@@ -56,7 +56,7 @@ function positionScore(position, ratings) {
 
 // NEXT 27 v17.1 calculates the score for the RCAT position. The UI resolves
 // the resulting band against the prospect's displayed MRCT position.
-export function calculateRecruitTendency(template, readNumber, ratingLookup) {
+export function reconstructRecruitRatings(template, readNumber, ratingLookup) {
   if (!template) return null;
   const [position, ...rawRatings] = template;
   const pitches = RECRUIT_PITCH_FIELDS.map(readNumber);
@@ -64,13 +64,22 @@ export function calculateRecruitTendency(template, readNumber, ratingLookup) {
     && pitches.reduce((total, value) => total + value, 0) === 100;
 
   const ratings = {};
-  for (const [index, [field, pitch]] of RATING_PITCH.entries()) {
+  for (const [index, [field, pitch]] of RECRUIT_RATING_PITCH.entries()) {
     const rating = prluLurtFromLuvl(rawRatings[index], ratingLookup);
-    if (rating == null) return null;
-    ratings[field] = adjustRatings
+    ratings[field] = !Number.isInteger(rating) || rating < 0 || rating > 99 ? null : adjustRatings
       ? Math.max(40, Math.min(99, rating + pitches[pitch] % 13 - Math.floor(rating / 10) + 2))
       : rating;
   }
+  return { position, ratings };
+}
+
+export function calculateRecruitTendencyFromRatings(position, ratings) {
+  if (!ratings || Object.values(ratings).some((rating) => rating == null)) return null;
   const score = positionScore(position, ratings);
   return score == null ? null : Math.trunc(Math.max(0, Math.min(29, score)));
+}
+
+export function calculateRecruitTendency(template, readNumber, ratingLookup) {
+  const reconstructed = reconstructRecruitRatings(template, readNumber, ratingLookup);
+  return reconstructed ? calculateRecruitTendencyFromRatings(reconstructed.position, reconstructed.ratings) : null;
 }

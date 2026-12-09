@@ -107,7 +107,7 @@ function ratingGradient(value, accentHex) {
   return `linear-gradient(90deg, ${from}, ${to})`;
 }
 
-function RatingBar({ value, meanValue, accentHex }) {
+export function RatingBar({ value, meanValue, accentHex }) {
   const n = clampRating99(value);
   const pct = n == null ? 0 : Math.round((n / 99) * 100);
   const fill = ratingGradient(n, accentHex);

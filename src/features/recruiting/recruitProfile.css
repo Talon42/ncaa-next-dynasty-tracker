@@ -92,6 +92,42 @@
   white-space: nowrap;
 }
 
+.recruitProfileMetrics {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+}
+
+.recruitProfileMetric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 42px;
+}
+
+.recruitProfileMetricValue {
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.recruitProfileOverallValue {
+  font-style: italic;
+}
+
+.recruitProfileMetricLabel {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.45px;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
 .recruitProfileStageCommitment {
   display: flex;
   flex-direction: column;
@@ -117,6 +153,45 @@
 
 .recruitProfileContent .profileSectionTitle {
   margin: 0 0 var(--space-12);
+}
+
+.recruitRatingSection {
+  margin: 0 0 var(--space-24);
+}
+
+.recruitRatingColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+
+.recruitRatingColumn {
+  display: grid;
+  align-content: start;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.recruitRatingRow {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.recruitRatingLabel {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: var(--app-table-header-font-weight);
+  letter-spacing: 0.25px;
+}
+
+.recruitRatingValue {
+  color: var(--text);
+  text-align: right;
+  font-size: 12px;
 }
 
 .recruitInterestCell {
@@ -164,5 +239,24 @@
   .recruitEditorialHeader {
     gap: var(--space-8);
     padding: 12px;
+  }
+
+  .recruitProfileStatus {
+    gap: var(--space-4);
+  }
+
+  .recruitProfileMetricValue {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .recruitRatingColumns {
+    gap: var(--space-8);
+  }
+
+  .recruitRatingRow {
+    grid-template-columns: 26px minmax(0, 1fr) 20px;
+    gap: 4px;
   }
 }

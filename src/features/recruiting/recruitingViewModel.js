@@ -9,6 +9,7 @@ import {
   recruitStars,
 } from "../../domain/recruiting/recruiting";
 import { matchTeamAbbreviation } from "../../services/abbreviationService";
+import { calculateFreshmanRecruitPositionMeans } from "../../domain/recruiting/recruitRatingMeans";
 
 export function recruitSortValue(recruit, key) {
   return ({
@@ -95,6 +96,7 @@ export function buildRecruitingBoards({
   recruits, offseasonRecruits, classRankings, teams, allTeamSeasons,
   teamLogoRows, overrideRows, hometowns, abbreviations, sourceSeason, offseason,
 }) {
+    const positionRatingMeans = calculateFreshmanRecruitPositionMeans(recruits, offseasonRecruits);
     const recruitingTeams = offseason?.teams ?? teams;
   const seasonTeamById = new Map(teams.map((team) => [String(team.tgid), team]));
   const logoByTgid = new Map(teamLogoRows.map((row) => [String(row.tgid), row.url]));
@@ -151,5 +153,5 @@ export function buildRecruitingBoards({
   const inSeasonRows = board.length
     ? board.map((recruit) => decorateRecruit(recruit, recruitStageLabel(recruit), { teamById, hometowns, eligibleTeamIds })).sort(sortRows)
     : rankedOffseasonRows.filter((recruit) => recruit.inSeason);
-  return { inSeasonRows, offseasonRows: rankedOffseasonRows, classRankingRows };
+  return { inSeasonRows, offseasonRows: rankedOffseasonRows, classRankingRows, positionRatingMeans };
 }

@@ -11,7 +11,7 @@ import { buildSeasonBowlNameMap, getCfpRound } from "../domain/games/postseasonM
 import { calcTeamIdFromPgid } from "../domain/players/playerRosterIds";
 import { loadRecruitLookups, OFFSEASON_RECRUIT_TABLES, readRecruitInterest, RECRUIT_FIELDS, recruitingTeamId, TRANSFER_FIELDS } from "../domain/recruiting/recruiting";
 import { decodeWeight } from "../domain/players/playerMeasurements";
-import { calculateRecruitTendency } from "../domain/recruiting/recruitTendency";
+import { calculateRecruitTendencyFromRatings, reconstructRecruitRatings } from "../domain/recruiting/recruitTendency";
 import { correctRecruitingClassScores } from "../domain/recruiting/recruitingClassScores";
 import { dynastySeasonToRecruitingClassYear } from "../domain/recruiting/recruitingClassYear";
 import { getConferenceName, isFbsConferenceName } from "../domain/games/conferences";
@@ -1434,6 +1434,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         }
         prospectIds.add(prid);
         const templateId = number("SPSL");
+        const reconstructed = reconstructRecruitRatings(tendencyRatings[templateId], number, prluLurtByLuvl);
         const [height, encodedWeight] = measurements[templateId] ?? [];
         recruits.push({
           dynastyId,
@@ -1442,7 +1443,8 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
           firstName: names[number("FSPN")]?.[0] || "",
           lastName: names[number("LSPN")]?.[1] || "",
           position: number("PPOS"),
-          pten: calculateRecruitTendency(tendencyRatings[templateId], number, prluLurtByLuvl),
+          pten: reconstructed ? calculateRecruitTendencyFromRatings(reconstructed.position, reconstructed.ratings) : null,
+          ratings: reconstructed?.ratings ?? null,
           height: height ?? null,
           weight: decodeWeight(encodedWeight),
           hometownId: number("RCHD"),

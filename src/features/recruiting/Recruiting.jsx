@@ -223,7 +223,8 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           </div>
         </>
       )}
-      {selected && <RecruitProfile dynastyId={dynastyId} recruit={selected} onClose={() => setSelected(null)} />}
+      {selected && <RecruitProfile dynastyId={dynastyId} recruit={selected}
+        positionRatingMeans={data?.positionRatingMeans} onClose={() => setSelected(null)} />}
     </div>
   );
 }

@@ -2,10 +2,17 @@ import { useEffect, useState } from "react";
 import ProfilePageModal from "../../components/modals/ProfilePageModal";
 import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
 import Player from "../players/Player";
+import { RatingBar } from "../players/PlayerRatings";
 import { resolveTransferPlayerUid } from "./transferPlayerIdentity";
 import { InterestedTeamLogo, Stars } from "./RecruitingTables";
+import { pickTeamAccentColor } from "../../services/teamColorService";
 
 const FULL_INTEREST_SCORE = 2100; // Committed recruits use this score in the sampled saves.
+const RECRUIT_RATING_ROWS = [
+  ["STR", "PSTR"], ["AGI", "PAGI"], ["SPD", "PSPD"], ["ACC", "PACC"], ["CTH", "PCTH"],
+  ["CAR", "PCAR"], ["BTK", "PBTK"], ["TAK", "PTAK"], ["PBK", "PPBK"], ["RBK", "PRBK"],
+  ["KAC", "PKAC"], ["THP", "PTHP"], ["THA", "PTHA"],
+];
 
 function InterestBar({ score, team }) {
   if (!Number.isFinite(score)) return <span className="muted">Unavailable</span>;
@@ -39,6 +46,8 @@ function RecruitProfileDetails({ recruit }) {
 }
 
 function RecruitProfileStatus({ recruit }) {
+  const overall = Number.isInteger(recruit.overall) && recruit.overall >= 0 && recruit.overall <= 99
+    ? recruit.overall : null;
   return (
     <div className="recruitProfileStatus" role="group" aria-label="Recruit status">
       {recruit.stars != null ? <Stars count={recruit.stars} /> : null}
@@ -46,6 +55,14 @@ function RecruitProfileStatus({ recruit }) {
         <div className="recruitProfileRank">
           <span className="recruitProfileRankValue">{recruit.positionRank}</span>
           <span className="recruitProfileRankLabel">Position Rank</span>
+        </div>
+      )}
+      {recruit.committed && overall != null && (
+        <div className="recruitProfileMetrics" aria-label="Recruit ratings">
+          <div className="recruitProfileMetric">
+            <span className="recruitProfileMetricValue recruitProfileOverallValue">{overall}</span>
+            <span className="recruitProfileMetricLabel">OVR</span>
+          </div>
         </div>
       )}
       {(recruit.stageName || recruit.commitment) && (
@@ -60,6 +77,31 @@ function RecruitProfileStatus({ recruit }) {
         </div>
       )}
     </div>
+  );
+}
+
+function RecruitRatings({ recruit, positionRatingMeans, teamAccentHex }) {
+  if (!recruit.committed || !recruit.ratings) return null;
+  const rows = RECRUIT_RATING_ROWS.filter(([, field]) => Number.isInteger(recruit.ratings[field])
+    && recruit.ratings[field] >= 0 && recruit.ratings[field] <= 99);
+  if (!rows.length) return null;
+  const middle = Math.ceil(rows.length / 2);
+  const columns = [rows.slice(0, middle), rows.slice(middle)];
+  const means = positionRatingMeans?.get(recruit.position) ?? {};
+  return (
+    <section className="recruitRatingSection" aria-labelledby="recruit-ratings-title">
+      <h3 id="recruit-ratings-title" className="profileSectionTitle">Recruit Ratings</h3>
+      <div className="recruitRatingColumns">
+        {columns.map((column, index) => <div className="recruitRatingColumn" key={index}>
+          {column.map(([label, field]) => <div className="recruitRatingRow" key={field}>
+            <span className="recruitRatingLabel">{label}</span>
+            <RatingBar value={recruit.ratings[field]}
+              meanValue={Number.isFinite(means[field]) ? means[field] : undefined} accentHex={teamAccentHex} />
+            <span className="recruitRatingValue">{recruit.ratings[field]}</span>
+          </div>)}
+        </div>)}
+      </div>
+    </section>
   );
 }
 
@@ -99,10 +141,25 @@ function RecruitProfileHeader({ recruit }) {
   );
 }
 
-export default function RecruitProfile({ dynastyId, recruit, onClose }) {
+export default function RecruitProfile({ dynastyId, recruit, positionRatingMeans, onClose }) {
   const [activeTab, setActiveTab] = useState("recruiting");
+  const [teamAccentHex, setTeamAccentHex] = useState(null);
   const [transferPlayerUid, setTransferPlayerUid] = useState(null);
   const [playerLookupComplete, setPlayerLookupComplete] = useState(!recruit.transfer);
+
+  useEffect(() => {
+    if (!recruit.committed || !recruit.committedTeamName) {
+      setTeamAccentHex(null);
+      return undefined;
+    }
+    let active = true;
+    pickTeamAccentColor(recruit.committedTeamName).then((color) => {
+      if (active) setTeamAccentHex(color);
+    }).catch(() => {
+      if (active) setTeamAccentHex(null);
+    });
+    return () => { active = false; };
+  }, [recruit.committed, recruit.committedTeamName]);
 
   function handleTabKeyDown(event) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -186,6 +243,7 @@ export default function RecruitProfile({ dynastyId, recruit, onClose }) {
           )}
         </>
       )}
+      <RecruitRatings recruit={recruit} positionRatingMeans={positionRatingMeans} teamAccentHex={teamAccentHex} />
       </div>}
       {recruit.transfer && activeTab === "player" && (
         <div id="transfer-player-panel" role="tabpanel" aria-labelledby="transfer-player-tab" className="recruitTransferPlayerPanel">
