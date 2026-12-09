@@ -133,6 +133,21 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const createDialog = page.getByRole("dialog", { name: "Create New Dynasty" });
       await createDialog.waitFor({ state: "visible" });
       check("dynasty dialog has its management context", await createDialog.getByText("Manage Dynasties", { exact: true }).count(), 1);
+      await page.setViewportSize({ width: 320, height: 568 });
+      const closeBounds = await createDialog.locator(".dynastyModalClose").evaluate((button) => {
+        const { left, top, right, bottom, width, height } = button.getBoundingClientRect();
+        const frame = button.closest(".modalCard").getBoundingClientRect();
+        return {
+          visible: left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight,
+          overlappingCorner: Math.abs(right - frame.right - 18) < 2 && Math.abs(top - frame.top + 18) < 2,
+          position: getComputedStyle(button).position,
+          width,
+          height,
+        };
+      });
+      check("dynasty close control remains visible at the upper-right corner on a narrow viewport", closeBounds,
+        { visible: true, overlappingCorner: true, position: "absolute", width: 36, height: 36 });
+      await page.setViewportSize({ width: 1600, height: 1000 });
       await page.keyboard.press("Escape");
       await createDialog.waitFor({ state: "hidden" });
       const createTrigger = page.locator(".sidebar .sidebarActionStack").getByRole("button", { name: "+ New Dynasty", exact: true });

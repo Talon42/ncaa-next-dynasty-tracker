@@ -9,7 +9,7 @@
   height: 100dvh;
   max-height: none;
   margin: 0;
-  padding: 16px;
+  padding: 22px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -35,8 +35,6 @@
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   overflow: visible;
-  background: var(--panel-elevated);
-  box-shadow: var(--shadow);
 }
 
 .dynastyModalHeader {
@@ -47,23 +45,11 @@
 
 .dynastyModalContext {
   margin-bottom: 4px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .dynastyModalHeader h2 {
   margin: 0;
   text-align: left;
-}
-
-.dynastyModalClose {
-  position: absolute;
-  top: -18px;
-  right: -18px;
 }
 
 .dynastyModalClose:hover {
@@ -104,6 +90,12 @@
   font-weight: 400;
   line-height: 0;
   cursor: pointer;
+}
+
+.dynastyModalClose {
+  position: absolute;
+  top: -18px;
+  right: -18px;
 }
 
 .modalIconClose::before,
