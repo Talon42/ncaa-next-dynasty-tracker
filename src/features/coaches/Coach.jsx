@@ -6,6 +6,7 @@ import CoachHonors from "./CoachHonors";
 import CoachTendencies from "./CoachTendencies";
 import CoachHistoryTable from "./CoachHistoryTable";
 import useCoachProfileData from "./useCoachProfileData";
+import StarGlyphs from "../../components/football/StarGlyphs";
 
 function PrestigeStars({ value }) {
   const n = Number(value);
@@ -14,14 +15,8 @@ function PrestigeStars({ value }) {
   const clamped = Math.max(1, Math.min(6, Math.trunc(n)));
   if (clamped <= 0) return null;
 
-  return (
-    <div className="coachPrestigeStars"
-      title={`Prestige: ${clamped}/6`}
-      aria-label={`Prestige ${clamped} out of 6`}
-    >
-      {"★".repeat(clamped)}
-    </div>
-  );
+  return <StarGlyphs count={clamped} ariaLabel={`Prestige ${clamped} out of 6`}
+    title={`Prestige: ${clamped}/6`} profile />;
 }
 
 export default function Coach() {
@@ -33,7 +28,7 @@ export default function Coach() {
   } = useCoachProfileData(coachId);
   const coachQuoteText = String(coachQuote ?? "")
     .trim()
-    .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
+    .replace(/^[\u0022\u201C\u201D\u0027\u2018\u2019]+|[\u0022\u201C\u201D\u0027\u2018\u2019]+$/g, "")
     .trim();
 
   if (!dynastyId) {
@@ -66,7 +61,7 @@ export default function Coach() {
               <span>Coach</span>
               {coachStats.coachAge != null ? <span>Age {coachStats.coachAge}</span> : null}
             </div>
-            {coachQuoteText ? <div className="brandedProfileMeta coachProfileQuote">{"“"}{coachQuoteText}{"”"}</div> : null}
+            {coachQuoteText ? <div className="brandedProfileMeta coachProfileQuote">{"\u201C"}{coachQuoteText}{"\u201D"}</div> : null}
           </>
         )}
         status={(

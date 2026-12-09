@@ -37,20 +37,21 @@ function RecruitProfileDetails({ recruit }) {
   const details = [
     { key: "physical", values: [recruit.positionName, recruit.heightLabel, recruit.weightLabel] },
     { key: "archetype", values: [recruit.tendency, hometown] },
-    ...(recruit.committed ? [{ key: "commitment", values: [recruit.commitment || "Committed"] }] : []),
     ...(transferFrom ? [{ key: "transfer", values: [transferFrom] }] : []),
   ].map((line) => ({ ...line, values: line.values.filter(Boolean) })).filter((line) => line.values.length);
 
-  return details.map((line) => (
-    <div className="brandedProfileMeta" key={line.key}>
-      {line.key === "commitment" ? (
-        <span>
-          <span className="recruitProfileCommitmentGlyph" aria-hidden="true">{"\u2713"}</span>
-          {line.values[0]}
-        </span>
-      ) : line.values.map((value, valueIndex) => <span key={valueIndex}>{value}</span>)}
-    </div>
-  ));
+  return <>
+    {details.map((line) => (
+      <div className="brandedProfileMeta" key={line.key}>
+        {line.values.map((value, valueIndex) => <span key={valueIndex}>{value}</span>)}
+      </div>
+    ))}
+    {recruit.committed && (
+      <span className="profileScreenReaderOnly">
+        Commitment: {recruit.commitment || "Committed"}{recruit.committedTeamName ? ` to ${recruit.committedTeamName}` : ""}
+      </span>
+    )}
+  </>;
 }
 
 function RecruitProfileStatus({ recruit }) {
@@ -81,7 +82,6 @@ function RecruitProfileStatus({ recruit }) {
           {recruit.stageName ? <span>{recruit.stageName}</span> : null}
           {recruit.commitment ? (
             <p>
-              {recruit.committed ? <span className="recruitProfileCommitmentGlyph" aria-hidden="true">{"\u2713"}</span> : null}
               <span>{recruit.commitment}</span>
             </p>
           ) : null}

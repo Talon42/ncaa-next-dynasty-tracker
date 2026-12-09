@@ -86,11 +86,6 @@
   color: var(--text);
 }
 
-.recruitProfileCommitmentGlyph {
-  color: #8fd3a5;
-  font-weight: 700;
-}
-
 .recruitProfileContent .profileSectionTitle {
   margin: 0 0 var(--space-12);
 }

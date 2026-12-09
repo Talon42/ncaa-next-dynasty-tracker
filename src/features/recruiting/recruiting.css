@@ -80,11 +80,6 @@
   height: 24px;
 }
 
-.recruitStars {
-  color: #f4c75c;
-  white-space: nowrap;
-}
-
 .recruitPagination {
   display: flex;
   flex-wrap: wrap;
