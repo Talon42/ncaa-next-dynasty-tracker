@@ -62,6 +62,17 @@ function runPassPercentsFromPassValue(value) {
   return { run: Math.round(run), pass: Math.round(pass) };
 }
 
+function FootballGlyph() {
+  return (
+    <img
+      src={`${import.meta.env.BASE_URL}football-glyph.png`}
+      alt=""
+      draggable="false"
+      style={{ width: "100%", height: "100%", objectFit: "contain" }}
+    />
+  );
+}
+
 export default function CoachTendencies({ coachStats, tendencyScale }) {
   return (
     <div className="card profileSection coachProfileCard coachTendencyCard">
@@ -73,8 +84,8 @@ export default function CoachTendencies({ coachStats, tendencyScale }) {
       {(() => {
         const markerLeft = (value) => {
           if (!Number.isFinite(value)) return "50%";
-          if (value <= 2) return `calc(${value}% + 10px)`;
-          if (value >= 98) return `calc(${value}% - 10px)`;
+          if (value <= 2) return `calc(${value}% + 12px)`;
+          if (value >= 98) return `calc(${value}% - 12px)`;
           return `${value}%`;
         };
         const raw = Number(coachStats.runPassTendency);
@@ -116,10 +127,9 @@ export default function CoachTendencies({ coachStats, tendencyScale }) {
                   position: "absolute",
                   left: markerLeftPct,
                   top: "50%",
-                  width: 18,
-                  height: 14,
+                  width: 24,
+                  height: 16,
                   transform: "translate(-50%, -50%)",
-                  filter: "drop-shadow(0 0 2px rgba(0,0,0,0.6))",
                   zIndex: 1,
                   display: "flex",
                   alignItems: "center",
@@ -127,31 +137,7 @@ export default function CoachTendencies({ coachStats, tendencyScale }) {
                 }}
                 aria-hidden="true"
               >
-                <svg viewBox="0 0 28 20" width="100%" height="100%" aria-hidden="true">
-                  <path
-                    d="M2 10c0-4.6 4.6-8.4 10.2-8.4h3.6C21.4 1.6 26 5.4 26 10s-4.6 8.4-10.2 8.4h-3.6C6.6 18.4 2 14.6 2 10z"
-                    fill="#b86e22"
-                    stroke="rgba(0,0,0,0.5)"
-                    strokeWidth="1.6"
-                  />
-                  <path
-                    d="M6.2 7.2c0 2.2 1.8 4 4 4"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.9)"
-                    strokeWidth="1.3"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M21.8 7.2c0 2.2-1.8 4-4 4"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.9)"
-                    strokeWidth="1.3"
-                    strokeLinecap="round"
-                  />
-                  <path d="M11.5 6.1h5" stroke="rgba(255,255,255,0.95)" strokeWidth="1.4" />
-                  <path d="M11.8 8.2h4.4" stroke="rgba(255,255,255,0.95)" strokeWidth="1.2" />
-                  <path d="M11.8 11.8h4.4" stroke="rgba(255,255,255,0.95)" strokeWidth="1.2" />
-                </svg>
+                <FootballGlyph />
               </div>
             </div>
 
@@ -199,10 +185,9 @@ export default function CoachTendencies({ coachStats, tendencyScale }) {
                       position: "absolute",
                       left: markerLeftDefPct,
                       top: "50%",
-                      width: 18,
-                      height: 14,
+                      width: 24,
+                      height: 16,
                       transform: "translate(-50%, -50%)",
-                      filter: "drop-shadow(0 0 2px rgba(0,0,0,0.6))",
                       zIndex: 1,
                       display: "flex",
                       alignItems: "center",
@@ -210,31 +195,7 @@ export default function CoachTendencies({ coachStats, tendencyScale }) {
                     }}
                     aria-hidden="true"
                   >
-                    <svg viewBox="0 0 28 20" width="100%" height="100%" aria-hidden="true">
-                      <path
-                        d="M2 10c0-4.6 4.6-8.4 10.2-8.4h3.6C21.4 1.6 26 5.4 26 10s-4.6 8.4-10.2 8.4h-3.6C6.6 18.4 2 14.6 2 10z"
-                        fill="#b86e22"
-                        stroke="rgba(0,0,0,0.5)"
-                        strokeWidth="1.6"
-                      />
-                      <path
-                        d="M6.2 7.2c0 2.2 1.8 4 4 4"
-                        fill="none"
-                        stroke="rgba(255,255,255,0.9)"
-                        strokeWidth="1.3"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M21.8 7.2c0 2.2-1.8 4-4 4"
-                        fill="none"
-                        stroke="rgba(255,255,255,0.9)"
-                        strokeWidth="1.3"
-                        strokeLinecap="round"
-                      />
-                      <path d="M11.5 6.1h5" stroke="rgba(255,255,255,0.95)" strokeWidth="1.4" />
-                      <path d="M11.8 8.2h4.4" stroke="rgba(255,255,255,0.95)" strokeWidth="1.2" />
-                      <path d="M11.8 11.8h4.4" stroke="rgba(255,255,255,0.95)" strokeWidth="1.2" />
-                    </svg>
+                    <FootballGlyph />
                   </div>
                   </div>
                   </div>
