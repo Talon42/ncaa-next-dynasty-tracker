@@ -15,6 +15,7 @@ import { decodeWeight } from "../domain/players/playerMeasurements";
 import { calculateRecruitTendencyFromRatings, reconstructRecruitRatings } from "../domain/recruiting/recruitTendency";
 import { correctRecruitingClassScores } from "../domain/recruiting/recruitingClassScores";
 import { dynastySeasonToRecruitingClassYear } from "../domain/recruiting/recruitingClassYear";
+import { reconcilePlayerRecruitingCaliber } from "../services/playerRecruitingCaliber";
 import { getConferenceName, isFbsConferenceName } from "../domain/games/conferences";
 
 const OSPA_AWARDS = new Map([
@@ -1200,6 +1201,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
     });
     return { preserved: false, backfilledRecruitRatings: 0 };
   });
+  await reconcilePlayerRecruitingCaliber({ dynastyId, classYear: year + 1 });
   return { dynastyId, seasonYear: year, preservedRecruiting: preservation.preserved,
     backfilledRecruitRatings: preservation.backfilledRecruitRatings };
 }
@@ -2044,6 +2046,20 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         // Team logos are optional.
       }
     }
+  }
+
+  const uncalibratedPlayerUids = [...new Set(playerSeasonStats
+    .filter((row) => Number(row.classYear) === 0
+      && !identityByUidCombined.get(String(row.playerUid))?.recruitingCaliberSource)
+    .map((row) => row.playerUid))];
+  if (uncalibratedPlayerUids.length || byType.MRCT) {
+    await reconcilePlayerRecruitingCaliber({
+      dynastyId,
+      playerUids: uncalibratedPlayerUids,
+      newPlayerUids: newIdentities.map((identity) => identity.playerUid),
+      currentPlayerRows: playerSeasonStats,
+      ...(byType.MRCT ? { classYear: year + 1 } : {}),
+    });
   }
 
   return { dynastyId, seasonYear: year, teams: teamSeasons.length, games: games.length };

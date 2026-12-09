@@ -33,26 +33,6 @@
   overflow-wrap: anywhere;
 }
 
-.recruitProfileMeta {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.recruitProfileMeta + .recruitProfileMeta {
-  margin-top: var(--space-4);
-}
-
-.recruitProfileMeta > span + span::before {
-  content: "\00b7";
-  margin: 0 var(--space-8);
-  color: var(--text-secondary);
-  font-weight: 700;
-}
-
 .recruitProfileStatus {
   display: flex;
   min-width: 0;
@@ -60,10 +40,6 @@
   align-items: flex-end;
   gap: var(--space-8);
   text-align: right;
-}
-
-.recruitProfileStatus .recruitStars {
-  font-size: 1.25em;
 }
 
 .recruitProfileRank {

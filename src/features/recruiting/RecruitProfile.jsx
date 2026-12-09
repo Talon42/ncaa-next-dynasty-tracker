@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import ProfilePageModal from "../../components/modals/ProfilePageModal";
 import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
+import RecruitingStars from "../../components/football/RecruitingStars";
 import Player from "../players/Player";
 import { RatingBar } from "../players/PlayerRatings";
 import { resolveTransferPlayerUid } from "./transferPlayerIdentity";
-import { InterestedTeamLogo, Stars } from "./RecruitingTables";
+import { InterestedTeamLogo } from "./RecruitingTables";
 import { pickTeamAccentColor } from "../../services/teamColorService";
 
 const FULL_INTEREST_SCORE = 2100; // Committed recruits use this score in the sampled saves.
@@ -34,14 +35,20 @@ function RecruitProfileDetails({ recruit }) {
     ? recruit.transferFromName ? `Transfer from ${recruit.transferFromName}` : "Transfer"
     : "";
   const details = [
-    [recruit.positionName, recruit.tendency],
-    [recruit.heightLabel, recruit.weightLabel],
-    [hometown, transferFrom],
-  ].map((line) => line.filter(Boolean)).filter((line) => line.length);
+    { key: "physical", values: [recruit.positionName, recruit.heightLabel, recruit.weightLabel] },
+    { key: "archetype", values: [recruit.tendency, hometown] },
+    ...(recruit.committed ? [{ key: "commitment", values: [recruit.commitment || "Committed"] }] : []),
+    ...(transferFrom ? [{ key: "transfer", values: [transferFrom] }] : []),
+  ].map((line) => ({ ...line, values: line.values.filter(Boolean) })).filter((line) => line.values.length);
 
-  return details.map((line, index) => (
-    <div className="recruitProfileMeta" key={index}>
-      {line.map((value, valueIndex) => <span key={valueIndex}>{value}</span>)}
+  return details.map((line) => (
+    <div className="brandedProfileMeta" key={line.key}>
+      {line.key === "commitment" ? (
+        <span>
+          <span className="recruitProfileCommitmentGlyph" aria-hidden="true">{"\u2713"}</span>
+          {line.values[0]}
+        </span>
+      ) : line.values.map((value, valueIndex) => <span key={valueIndex}>{value}</span>)}
     </div>
   ));
 }
@@ -51,7 +58,6 @@ function RecruitProfileStatus({ recruit }) {
     ? recruit.overallRating : null;
   return (
     <div className="recruitProfileStatus" role="group" aria-label="Recruit status">
-      {recruit.stars != null ? <Stars count={recruit.stars} /> : null}
       {Number.isInteger(recruit.positionRank) && (
         <div className="recruitProfileRank">
           <span className="recruitProfileRankValue">{recruit.positionRank}</span>
@@ -63,10 +69,15 @@ function RecruitProfileStatus({ recruit }) {
           <div className="recruitProfileMetric">
             <span className="recruitProfileMetricValue recruitProfileOverallValue">{overall}</span>
             <span className="recruitProfileMetricLabel">OVR</span>
+            <RecruitingStars count={recruit.stars} profile title={recruit.stars == null
+              ? undefined : `Recruiting caliber: ${recruit.stars} star${recruit.stars === 1 ? "" : "s"}`} />
           </div>
         </div>
       )}
-      {(recruit.stageName || recruit.commitment) && (
+      {(!recruit.committed || overall == null) && recruit.stars != null
+        ? <RecruitingStars count={recruit.stars} profile title={`Recruiting caliber: ${recruit.stars} star${recruit.stars === 1 ? "" : "s"}`} />
+        : null}
+      {!recruit.committed && (recruit.stageName || recruit.commitment) && (
         <div className="recruitProfileStageCommitment">
           {recruit.stageName ? <span>{recruit.stageName}</span> : null}
           {recruit.commitment ? (
@@ -89,8 +100,7 @@ function RecruitRatings({ recruit, positionRatingMeans, teamAccentHex }) {
   const columns = [rows.slice(0, middle), rows.slice(middle)];
   const means = positionRatingMeans?.get(recruit.position) ?? {};
   return (
-    <section className="recruitRatingSection" aria-labelledby="recruit-ratings-title">
-      <h3 id="recruit-ratings-title" className="profileSectionTitle">Recruit Ratings</h3>
+    <section className="recruitRatingSection" aria-label="Recruit ratings">
       {rows.length ? (
         <div className="recruitRatingColumns">
           {columns.map((column, index) => <div className="recruitRatingColumn" key={index}>

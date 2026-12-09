@@ -346,6 +346,14 @@
   text-transform: uppercase;
 }
 
+.profileRecruitingStars {
+  display: block;
+  margin-top: var(--space-4);
+  font-size: 14px;
+  letter-spacing: 1px;
+  line-height: 1;
+}
+
 .playerProfileOverallValue {
   font-size: 56px;
   font-weight: 800;

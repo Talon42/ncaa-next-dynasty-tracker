@@ -63,6 +63,10 @@ async function runCachedTarget(fixtures, cached) {
       }
     }
   });
+  if (options.suite === "recruiting") {
+    const { testRecruitingCaliberRollover } = await import("./recruitingCaliber.mjs");
+    await testRecruitingCaliberRollover(report);
+  }
 }
 
 async function runFullData(fixtures) {
@@ -72,6 +76,7 @@ async function runFullData(fixtures) {
   const { reportRecruitingGaps } = await import("../validators/recruiting.mjs");
   const { testRecovery, testReplays } = await import("./recovery.mjs");
   const { testProtectedRecruitRatingBackfill } = await import("./recruitRatings.mjs");
+  const { testRecruitingCaliberRollover } = await import("./recruitingCaliber.mjs");
   const { fingerprint, clearValidated, saveValidated } = await import("./cache.mjs");
   const key = values["no-cache"] ? null : await timed(report.timings, "fingerprint", fingerprint);
   report.selection.push("Fresh replay and archive scenarios");
@@ -100,6 +105,7 @@ async function runFullData(fixtures) {
     }
     await testReplays(checkpoint, dynastyId, before);
     await testProtectedRecruitRatingBackfill(app, report, fixtures, prepared, dynastyId);
+    await testRecruitingCaliberRollover(report);
   });
   await withApplication((app) => testRecovery(app, report, fixtures, prepared));
   reportRecruitingGaps(report);

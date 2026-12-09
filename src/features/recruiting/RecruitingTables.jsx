@@ -1,4 +1,5 @@
 import { useState } from "react";
+import RecruitingStars from "../../components/football/RecruitingStars";
 
 const RECRUIT_SORT_COLUMNS = [
   ["rank", "Rank"], ["name", "Name"], ["position", "Pos"], ["height", "Height"],
@@ -15,11 +16,7 @@ const CLASS_RANKING_COLUMNS = [
 ];
 
 export function Stars({ count }) {
-  return count == null ? "—" : (
-    <span className="recruitStars" aria-label={`${count} out of 5 stars`} role="img">
-      {"★".repeat(count)}
-    </span>
-  );
+  return count == null ? "—" : <RecruitingStars count={count} />;
 }
 
 export function InterestedTeamLogo({ team }) {

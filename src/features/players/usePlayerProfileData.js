@@ -5,6 +5,7 @@ import { getCompletedChampionshipSeasons } from "../../services/dynastyGames";
 import { loadHometownLookup } from "../../services/hometownService";
 import { loadAwardLogoMap, loadConferenceLogoMap, loadTeamLogos } from "../../services/logoService";
 import { playerProfileSeasonQuery } from "./playerProfileSeasonQuery";
+import { reconcilePlayerRecruitingCaliber } from "../../services/playerRecruitingCaliber";
 
 export default function usePlayerProfileData(playerUid, dynastyIdOverride) {
   const [dynastyId, setDynastyId] = useState(dynastyIdOverride ?? null);
@@ -128,6 +129,13 @@ export default function usePlayerProfileData(playerUid, dynastyIdOverride) {
       subscription.unsubscribe();
     };
   }, [dynastyId, playerUid]);
+
+  useEffect(() => {
+    if (!dynastyId || !playerUid || !identity || !playerRows.length) return;
+    reconcilePlayerRecruitingCaliber({ dynastyId, playerUids: [playerUid] }).catch(() => {
+      // Recruiting caliber is supplemental profile metadata; keep player history available on repair errors.
+    });
+  }, [dynastyId, playerUid, identity?.recruitingCaliberSource, playerRows.length]);
 
   useEffect(() => {
     let alive = true;

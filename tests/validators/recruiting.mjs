@@ -2,7 +2,6 @@ import { compareRows, forSeason, integer } from "./source.mjs";
 
 export function reportRecruitingGaps(report) {
   report.issue("skip", "RECR-03", {}, { reason: "No final class ranking results in supplied saves" });
-  report.issue("skip", "RECR-04", {}, { reason: "Transfer source links verified, but recruit-to-roster identity linkage is not asserted" });
 }
 
 export function validateRecruiting(context) {

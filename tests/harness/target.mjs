@@ -2,6 +2,7 @@ import { fixtureByRole } from "./fixtures.mjs";
 import { withApplication } from "./node-runtime.mjs";
 import { makeReplay, startYear } from "./replay.mjs";
 import { testProtectedRecruitRatingBackfill } from "./recruitRatings.mjs";
+import { testRecruitingCaliberRollover } from "./recruitingCaliber.mjs";
 import { validateTarget } from "../validators/index.mjs";
 import { reportRecruitingGaps, validateRecruiting } from "../validators/recruiting.mjs";
 import { readSource, validateDecoder } from "../validators/source.mjs";
@@ -34,7 +35,10 @@ export async function runFreshTarget(report, fixtures, suite) {
       });
       before = state;
     }
-    if (recruitingSuite(suite)) await testProtectedRecruitRatingBackfill(app, report, fixtures, prepared, dynastyId);
+    if (recruitingSuite(suite)) {
+      await testProtectedRecruitRatingBackfill(app, report, fixtures, prepared, dynastyId);
+      await testRecruitingCaliberRollover(report);
+    }
   });
   if (recruitingSuite(suite)) reportRecruitingGaps(report);
 }

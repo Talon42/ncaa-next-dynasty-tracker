@@ -12,6 +12,7 @@ import { pickTeamAccentColor } from "../../services/teamColorService";
 import { PLAYER_IDS_PER_TEAM } from "../../domain/players/playerRosterIds";
 import HeaderLogo from "../../components/football/HeaderLogo";
 import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
+import RecruitingStars from "../../components/football/RecruitingStars";
 import { ONE_DECIMAL_KEYS, POSITION_LABELS, STAT_DEFS, classLabel, derivedValue, getPlayerStatsPageDefs, positionLabel, rowHasStatsForTab } from "../../domain/players/playerStatsUtils";
 import PlayerHonors from "./PlayerHonors";
 import { orderPlayerTrophyBadges } from "./playerTrophyOrder";
@@ -765,6 +766,11 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
     >
       <div className="playerProfileOverallValue">{ovr == null ? "-" : ovr}</div>
       <div className="playerProfileOverallLabel">OVR</div>
+      <RecruitingStars
+        count={identity?.recruitingCaliberStars}
+        source={identity?.recruitingCaliberSource}
+        profile
+      />
     </div>
   );
   const prideStickerBadge = (

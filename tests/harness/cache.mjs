@@ -23,7 +23,7 @@ export async function cacheFingerprintPaths(root = process.cwd()) {
     "tests/validators", "tests/fixtures"];
   const archiveHarness = ["tests/harness/fixtures.mjs", "tests/harness/node-runtime.mjs",
     "tests/harness/application.js", "tests/harness/replay.mjs", "tests/harness/recovery.mjs",
-    "tests/harness/recruitRatings.mjs", "tests/harness/cache.mjs", "tests/harness/run.mjs"];
+    "tests/harness/recruitRatings.mjs", "tests/harness/recruitingCaliber.mjs", "tests/harness/cache.mjs", "tests/harness/run.mjs"];
   const nested = (await Promise.all(roots.map((path) => files(resolve(root, path))))).flat()
     .map((path) => relative(root, path).replaceAll("\\", "/"));
   return [...new Set([...nested, ...archiveHarness, "package.json", "package-lock.json"])].sort();

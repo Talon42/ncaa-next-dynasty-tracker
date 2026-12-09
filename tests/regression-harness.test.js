@@ -171,11 +171,13 @@ test("archive cache fingerprints data and validation inputs but excludes browser
     for (const path of ["package.json", "package-lock.json", "src/import/decoder.js", "tests/fixtures/input.sav",
       "tests/validators/check.mjs", "tests/harness/replay.mjs", "tests/harness/application.js", "tests/harness/fixtures.mjs",
       "tests/harness/node-runtime.mjs", "tests/harness/recovery.mjs", "tests/harness/recruitRatings.mjs",
+      "tests/harness/recruitingCaliber.mjs",
       "tests/harness/cache.mjs", "tests/harness/run.mjs", "tests/harness/browser.mjs", "tests/harness/target.mjs",
       "tests/harness/selection.mjs", "tests/harness/report.mjs"]) await writeFile(join(root, path), "baseline");
     const inputs = await cacheFingerprintPaths(root);
     for (const relevant of ["src/import/decoder.js", "tests/fixtures/input.sav", "tests/validators/check.mjs",
-      "tests/harness/replay.mjs", "tests/harness/recruitRatings.mjs", "tests/harness/cache.mjs", "tests/harness/run.mjs"]) {
+      "tests/harness/replay.mjs", "tests/harness/recruitRatings.mjs", "tests/harness/recruitingCaliber.mjs",
+      "tests/harness/cache.mjs", "tests/harness/run.mjs"]) {
       assert.ok(inputs.includes(relevant), `${relevant} must invalidate cached archives`);
     }
     for (const unrelated of ["tests/harness/browser.mjs", "tests/harness/selection.mjs", "tests/harness/report.mjs", "tests/harness/target.mjs"]) {
