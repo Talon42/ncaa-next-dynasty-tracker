@@ -243,8 +243,8 @@
   position: absolute;
   top: 50%;
   right: clamp(32px, 9vw, 100px);
-  width: clamp(280px, 38vw, 420px);
-  height: clamp(280px, 38vw, 420px);
+  width: 378px;
+  height: 378px;
   object-fit: contain;
   opacity: 0.1;
   transform: translateY(-50%);
