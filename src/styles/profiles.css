@@ -272,7 +272,7 @@
   align-items: center;
   justify-content: center;
   align-self: center;
-  justify-self: center;
+  justify-self: end;
   width: max-content;
   max-width: 100%;
   min-width: 0;
@@ -380,7 +380,7 @@
     min-width: 0;
     grid-column: 1 / -1;
     grid-row: 3;
-    justify-self: center;
+    justify-self: end;
   }
 
   .playerProfileOverallValue {
