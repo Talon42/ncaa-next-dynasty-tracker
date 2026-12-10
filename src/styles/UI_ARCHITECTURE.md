@@ -36,11 +36,38 @@ Persistent player recruiting caliber is stored on `playerIdentities`, independen
 
 Training-grade research identifies PPOE as Potential in the DB Editor's PLAY and RCPT fields; its editor resolves raw values through PRLU to numeric potential ([DB Editor source](https://github.com/antdroidx/NCAA-DB-Editor/blob/master/NCAA_XDBE/Conversions.cs), [recruit field display](https://github.com/antdroidx/NCAA-DB-Editor/blob/master/NCAA_XDBE/RecruitEditor.cs)). The [NCAA NEXT v15.5 release](https://www.ncaanext.com/2025/02/ncaa-next-v155-release.html) describes the displayed player training rating as Potential, but the examined source and release notes do not establish a letter-grade conversion. Do not display or derive a Training letter grade until its exact mapping is independently verified. Overall and Training metrics remain committed-only.
 
-## Responsive behavior and known defect
+## Responsive layout
 
-The application shell switches from the desktop sidebar to the mobile header and single-column content at 1440 px. The smaller 1024 px rules adjust header spacing and page/table sizing. Keep the effective values and breakpoints stable during organizational work. Functional browser checks should cover only interactions relevant to the code change; visual review belongs to the application owner.
+The minimum supported viewport width is **810 CSS pixels**. Phone layouts and narrower widths are outside the supported design scope.
 
-Known pre-existing defect: between 1025 px and 1440 px, the three compact-filter pages render compact filter markup, but `.filterMenuBtn` is only revealed at 1024 px and below. At intermediate widths the regular controls are hidden and the compact menu trigger is also hidden. This phase preserves that behavior rather than making an unreviewed product change; browser interaction coverage exercises the menu at 1024 px.
+The application keeps three layout modes:
+
+- **Full desktop: above 1440px.** The persistent sidebar remains visible beside the centered routed content. Existing sidebar dimensions, page maximum widths, typography, table density, and approved profile designs are preserved.
+- **Compact desktop: above 1024px through 1440px.** Navigation and dynasty status move to the stacked mobile-header presentation, while routed content uses the available width subject to its existing page maximum. Compact filter menus replace inline filters at the 1440px transition.
+- **Tablet: 810px through 1024px.** The compact shell remains in use. Existing table column/group adaptations and smaller header controls apply at 1024px and below. The minimum supported width is 810px.
+
+At exactly 1440px, compact shell rules apply. Desktop drawer positioning begins above 1440px so the two shell modes do not overlap at the boundary.
+
+## Shared table overflow
+
+`.tableWrap` and `.statsTableWrap` are bounded by their parent and provide horizontal scrolling locally. This keeps wide columns available without creating document-level horizontal scrolling. Tables retain their existing column content and desktop density. Feature-specific table rules may define intentional column widths, group-row visibility, or compact layouts; shared wrapper overflow does not replace those rules.
+
+## Compact filters
+
+The shared `useCompactFilters` transition is `max-width: 1440px`. At that width and below, feature pages render the compact menu instead of inline filters, and its trigger is visible. Above 1440px, inline filter controls remain available. Filter consumers retain their own content/configuration, including solo filter menus.
+
+## Profiles and dialogs
+
+Profile headers should preserve their approved compositions, typography, logos, rating glyphs, and rating hierarchy. At constrained widths, use flexible grid tracks, wrapping, and bounded scrolling to prevent collisions and keep content reachable.
+
+Dialogs retain their approved maximum widths and are bounded by the viewport. Long content scrolls inside the dialog content region; nested lists such as Dynasty Manager keep their own bounded scrolling where appropriate. Make responsive changes only to resolve demonstrated clipping, collisions, or inaccessible controls.
+
+## Feature-specific exceptions
+
+- Player and team stats use existing compact group-header and column adaptations at 1440px and 1024px as defined in shared table and feature styles.
+- Team Stats retains its intentional team-column sizing and compact stat column behavior.
+- Profile typography adaptations below 700px and 420px, and recruit profile adaptation below 480px, are outside the supported minimum-width range; they remain legacy rules and do not define supported tablet behavior.
+- Awards, coaches, and game views retain their localized responsive rules where their feature structure requires them. Shared shell and table policies take precedence for overall layout and overflow.
 
 ## Research and adopted guidance
 
