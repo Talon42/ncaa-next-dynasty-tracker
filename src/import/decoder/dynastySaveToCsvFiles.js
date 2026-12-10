@@ -1,4 +1,5 @@
 ﻿import { decodeNameFromPlayRow, tableDumpToCsv } from "../tdbCsvBridge.js";
+import { buildDynastyHomeExtras } from "./dynastyHomeExtras.js";
 import { decodeTableWithLayout } from "./decodeWithLayout.js";
 import { extractDb08ChunksFromDynastySave } from "./extractDynastyDb.js";
 import { parseDb08TableDirectory, sliceDb08TableBytes } from "./db08.js";
@@ -75,16 +76,11 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   const bowlRows = decode("BOWL");
   progress.postseasonEvents = getScheduledPostseasonEvents(bowlRows, scheduleRows, isSeniorBowlTeam);
 
-  // MCOV is optional; existing saves without magazine data can still refresh.
-  if (byName.has("MCOV") && layout.tables.MCOV) {
-    progress.magazineCovers = decode("MCOV").map(({ SEWN, TGID, MHTX, MCTX }) => ({
-      week: SEWN, teamId: String(TGID), headline: MHTX.trim(), summary: MCTX.trim(),
-    })).filter(({ headline }) => headline);
-  }
-
+  const optional = (table) => byName.has(table) && layout.tables[table] ? decode(table) : undefined;
+  const extras = new Map();
   const files = [];
   for (const tableName of Object.keys(layout.tables)) {
-    if (tableName === "SEAI" || tableName === "MOIN" || tableName === "MCOV" || tableName === "TRAN") continue;
+    if (["SEAI", "MOIN", "MCOV", "INJY", "WQTS", "TRAN"].includes(tableName)) continue;
     // MRCT is reset while DB2 carries the active offseason recruiting board.
     // Its transitional rows reuse recruit IDs, so they are not a valid season
     // recruit snapshot for import.
@@ -94,8 +90,14 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
     if (tableName === "PLAY") {
       for (const row of rows) Object.assign(row, decodeNameFromPlayRow(row));
     }
+    if (["TEAM", "PLAY", "PRLU"].includes(tableName)) extras.set(tableName, rows);
     files.push(toCsv(tableName, rows, layout.tables[tableName], extraColumns));
   }
+  Object.assign(progress, buildDynastyHomeExtras({
+    covers: optional("MCOV"), injuries: optional("INJY"), quarters: optional("WQTS"),
+    schedule: scheduleRows, teams: extras.get("TEAM") ?? [],
+    players: extras.get("PLAY") ?? [], ratings: extras.get("PRLU") ?? [],
+  }));
   if (classRankingFile) files.push(classRankingFile);
   if (recruitingFiles) {
     return { progress: { ...progress, recruitingWeek }, files: [...files, ...recruitingFiles] };

@@ -9,7 +9,7 @@ const games = [
   game(6, "3", "2", null, null), game(6, "9", "511", null, null), game(9, "5", "6", 1, 0, { isExhibition: true }),
 ];
 const covers = { 0: { headline: "Preseason cover" }, 6: { headline: "Week 6 cover" } };
-const edition = (overrides = {}) => buildWeeklyEdition({ games, covers, week: 6, userTeamIds: ["1"], ...overrides });
+const edition = (overrides = {}) => buildWeeklyEdition({ games, covers, week: 6, userTeamIds: ["1"], pollRanks: new Map([["4", 25], ["2", 14]]), ...overrides });
 
 test("current bye distinguishes last week's results and upcoming matchups", () => {
   const { cover, teams: [team], finalsWeek, leagueFinals, leagueMatchups } = edition();
@@ -19,7 +19,7 @@ test("current bye distinguishes last week's results and upcoming matchups", () =
   assert.equal(team.next.week, 7);
   assert.equal(team.record, "1-0");
   assert.equal(finalsWeek, 5);
-  assert.deepEqual(leagueFinals, [games[2]]);
+  assert.deepEqual(leagueFinals, [games[1], games[2]]);
   assert.deepEqual(leagueMatchups, [games[3]]);
 });
 
@@ -38,4 +38,17 @@ test("preseason with games in slot zero shows the opener, not its later result",
   assert.equal(result.teams[0].record, "0-0");
   assert.deepEqual(result.teams[0].current, []);
   assert.equal(result.teams[0].next.week, 0);
+});
+
+
+test("Top 25 includes either ranked side, excludes unranked games and unavailable polls", () => {
+  const extra = [
+    game(5, "99", "98", 17, 14),
+    game(5, "24", "4", 40, 10),
+    game(5, "23", "22", 17, 14),
+  ];
+  const options = { week: 5, isHistorical: true, games: [...games, ...extra] };
+  const ranked = edition({ ...options, pollRanks: new Map([["99", 26], ["24", 23], ["4", 25], ["2", 14]]) });
+  assert.deepEqual(ranked.leagueFinals, [games[1], extra[1], games[2]]);
+  assert.deepEqual(edition({ ...options, pollRanks: new Map() }).leagueFinals, []);
 });

@@ -109,3 +109,48 @@
 @media (max-width: 850px) {
   .dynastyHomeLead { grid-template-columns: 1fr; }
 }
+
+.dynastyHomeCover { position: relative; isolation: isolate; overflow: hidden; }
+.dynastyHomeCoverWatermark {
+  position: absolute;
+  z-index: -1;
+  width: min(43%, 210px);
+  height: 195px;
+  right: -16px;
+  top: -19px;
+  object-fit: contain;
+  opacity: .13;
+  pointer-events: none;
+}
+.dynastyHomeCover > .dynastyHomeKicker { display: flex; align-items: center; gap: 7px; }
+.dynastyHomeCoverFeature { margin-top: 10px; color: var(--muted); font-size: .83rem; }
+.dynastyHomeCoverFeature strong { color: var(--text); margin-left: 6px; }
+.dynastyHomeCoverGame { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.dynastyHomeCoverTeams { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0; }
+.dynastyHomeCoverTeams > div { display: flex; align-items: center; gap: 8px; }
+.dynastyHomeCoverTeams img, .dynastyHomeInjuries img { width: 22px; height: 22px; object-fit: contain; }
+.dynastyHomeCoverTeams strong { font-variant-numeric: tabular-nums; }
+.dynastyHomeDetails summary { cursor: pointer; width: fit-content; color: var(--text); font-size: .82rem; }
+.dynastyHomeBoxScroll { overflow-x: auto; }
+.dynastyHomeCoverGame table { margin-top: 6px; border-collapse: collapse; font-size: .82rem; }
+.dynastyHomeCoverGame th, .dynastyHomeCoverGame td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--border); }
+.dynastyHomeCoverGame th:first-child { text-align: left; padding-left: 0; }
+.dynastyHomeLeagueNote { grid-column: 1 / -1; margin: 0; }
+.dynastyHomeLeague h2 span, .dynastyHomeInjuries h2 span {
+  color: var(--muted); font-size: .7rem; font-weight: 600; margin-left: 8px; white-space: nowrap;
+}
+.dynastyHomeRank { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dynastyHomeInjuries { border-top: 1px solid var(--border); padding-top: 16px; }
+.dynastyHomeInjuries h2 { margin: 0; font-size: 1.13rem; }
+.dynastyHomeInjuries ul { list-style: none; padding: 0; margin: 0; }
+.dynastyHomeInjuries li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) minmax(3ch, auto);
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  min-height: 32px;
+}
+.dynastyHomeInjuries li > strong:first-of-type { grid-column: 2; }
+.dynastyHomeInjuries li > span { color: var(--muted); }
+.dynastyHomeInjuries li > strong:last-child { font-variant-numeric: tabular-nums; text-align: right; }

@@ -1,0 +1,73 @@
+import { calcTeamIdFromPgid } from "../../domain/players/playerRosterIds.js";
+import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "../../domain/recruiting/prlu.js";
+
+const slot = (row) => `${row.SEWN}:${row.SGNM}`;
+const nameOf = (player) => [player?.FirstName, player?.LastName].filter(Boolean).join(" ");
+const norm = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, teams, players, ratings }) {
+  const playerById = new Map(players.filter((p) => p.PTYP !== 3).map((p) => [p.PGID, p]));
+  const teamById = new Map(teams.map((team) => [String(team.TGID), team]));
+  const teamIdOf = (player) => String(player.TGID || calcTeamIdFromPgid(player.PGID));
+  const ratingsLookup = injuries?.length ? buildPrluLurtByLuvl(ratings) : null;
+  const injuredIds = new Set(injuries?.filter((row) => row.INJL > 0).map((row) => row.PGID));
+  const notableInjuries = injuries && [...injuredIds].flatMap((id) => {
+    const player = playerById.get(id);
+    if (!player) return [];
+    const overall = prluLurtFromLuvl(player.POVR, ratingsLookup);
+    const name = nameOf(player);
+    const teamId = teamIdOf(player);
+    const team = teamById.get(teamId);
+    if (!team || !name || overall == null || overall < 85 || overall > 99) return [];
+    return [{ sourcePlayerId: id, name, teamId, teamName: team.TDNA || team.TMNA, position: player.PPOS, overall }];
+  }).sort((a, b) => b.overall - a.overall || a.name.localeCompare(b.name));
+
+  const periodsByGame = new Map();
+  for (const row of quarters ?? []) {
+    const key = slot(row);
+    if (!periodsByGame.has(key)) periodsByGame.set(key, []);
+    periodsByGame.get(key).push(row);
+  }
+  const magazineCovers = covers?.flatMap(({ SEWN: week, TGID, PGID, MHTX, MCTX }) => {
+    const headline = MHTX.trim();
+    if (!headline) return [];
+    const teamId = String(TGID);
+    const summary = MCTX.trim();
+    const featured = playerById.get(PGID);
+    const normalizedSummary = ` ${norm(summary)} `;
+    const surname = norm(featured?.LastName);
+    const featuredPlayer = featured && teamId === teamIdOf(featured) && surname && normalizedSummary.includes(` ${surname} `)
+      ? nameOf(featured) : null;
+    // A printed final, the cover's team, a named opponent, and an adjacent date
+    // must all agree. Headlines that are previews or have no match stay text-only.
+    const scores = [...summary.matchAll(/\b(\d{1,3})\s*[-–—]\s*(\d{1,3})\b/g)]
+      .map(([, a, b]) => [Math.min(+a, +b), Math.max(+a, +b)]);
+    const matches = scores.length ? schedule.filter((row) => {
+      if (row.SEWN !== week && row.SEWN !== week - 1) return false;
+      if (row.GSTA !== 1 && row.GSTA !== 2) return false;
+      const home = String(row.GHTG) === teamId;
+      if (!home && String(row.GATG) !== teamId) return false;
+      const opponent = teamById.get(String(home ? row.GATG : row.GHTG));
+      const opponentNamed = [opponent?.TDNA, opponent?.TMNA].some((value) =>
+        norm(value).length >= 3 && normalizedSummary.includes(` ${norm(value)} `));
+      return opponentNamed && scores.some(([lo, hi]) => lo === Math.min(row.GASC, row.GHSC) && hi === Math.max(row.GASC, row.GHSC));
+    }) : [];
+    const row = matches.length === 1 ? matches[0] : null;
+    const game = row && {
+      week: row.SEWN, awayTeamId: String(row.GATG), homeTeamId: String(row.GHTG),
+      awayScore: row.GASC, homeScore: row.GHSC,
+      periods: validatedPeriods(periodsByGame.get(slot(row)), row),
+    };
+    return [{ week, teamId, headline, summary, ...(featuredPlayer && { featuredPlayer }), ...(game && { game }) }];
+  });
+  return { notableInjuries, magazineCovers };
+}
+
+function validatedPeriods(rows, final) {
+  if (!rows || rows.length < 4) return [];
+  const sorted = [...rows].sort((a, b) => a.GQTR - b.GQTR);
+  if (sorted.some((row, index) => row.GQTR !== index + 1)) return [];
+  if (sorted.reduce((total, row) => total + row.GASC, 0) !== final.GASC ||
+      sorted.reduce((total, row) => total + row.GHSC, 0) !== final.GHSC) return [];
+  return sorted.map((row) => ({ period: row.GQTR, away: row.GASC, home: row.GHSC }));
+}

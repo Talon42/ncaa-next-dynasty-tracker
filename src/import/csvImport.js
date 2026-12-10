@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import { mergeMagazineEditions } from "./magazineArchive.js";
+import { mergeMagazineEditions, nextInjurySnapshot } from "./magazineArchive.js";
 import { db, getDynasty } from "../database/db";
 import { ensureCoachQuotesForSeason } from "../services/coachQuotes";
 import { upsertTeamLogosFromSeasonTeams } from "../services/logoService";
@@ -1359,6 +1359,8 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
           ...(magazineEditions !== current.magazineEditions ? { magazineEditions } : {}),
           ...(isCurrentSave ? {
             dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
+            ...(!plan?.historical && !plan?.stale && Array.isArray(progress.notableInjuries) ?
+              { injurySnapshot: nextInjurySnapshot(current.injurySnapshot, year, progress) } : {}),
             loadedSaveStatus: buildLoadedSaveStatus(progress, year, {
               coaches: savedCoaches, teams: savedTeams, games: savedGames,
               previous: current.loadedSaveStatus, postseasonEvents, isEligibleGame: hasSeasonGameResult,
@@ -1986,6 +1988,9 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       const magazineEditions = mergeMagazineEditions(d.magazineEditions, year, progress?.magazineCovers);
       if (magazineEditions !== d.magazineEditions) dynastyPatch.magazineEditions = magazineEditions;
       if (progress?.dynastyPhase && !plan?.historical) {
+        if (Array.isArray(progress.notableInjuries)) {
+          dynastyPatch.injurySnapshot = nextInjurySnapshot(d.injurySnapshot, year, progress);
+        }
         dynastyPatch.dynastyPhase = { ...progress.dynastyPhase, importedAt: new Date().toISOString() };
         dynastyPatch.loadedSaveStatus = buildLoadedSaveStatus(progress, year, {
           coaches, teams: teamSeasons, games, postseasonEvents, isEligibleGame: hasSeasonGameResult,

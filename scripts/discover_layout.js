@@ -15,7 +15,9 @@ const { byName } = parseDb08TableDirectory(db1Bytes);
 const tables = {
   SEAI: ["SEYR", "SEWN", "SERW", "SEOW"],
   MOIN: ["MTYP", "MCSA", "MPSA"],
-  MCOV: ["SEWN", "TGID", "MHTX", "MCTX"],
+  MCOV: ["SEWN", "TGID", "PGID", "MHTX", "MCTX"],
+  INJY: ["PGID", "INJL"],
+  WQTS: ["SEWN", "SGNM", "GQTR", "GASC", "GHSC"],
   MRCT: RECRUIT_FIELDS,
   TRAN: TRANSFER_FIELDS,
 };

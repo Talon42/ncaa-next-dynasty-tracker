@@ -12,7 +12,7 @@ export function getEditionWeeks({ games, covers, throughWeek }) {
   ])].filter((week) => Number.isInteger(week) && week >= 0 && week <= throughWeek).sort((a, b) => b - a);
 }
 
-export function buildWeeklyEdition({ games, week, covers, userTeamIds, isHistorical, isPreseason }) {
+export function buildWeeklyEdition({ games, week, covers, userTeamIds, isHistorical, isPreseason, pollRanks }) {
   const seasonGames = games.filter((game) => isAssignedMatchup(game) && !game.isExhibition &&
     Number.isInteger(game.week)).sort((a, b) => a.week - b.week || Number(a.sgnm) - Number(b.sgnm));
   const thisWeek = isPreseason ? [] : seasonGames.filter((game) => game.week === week);
@@ -42,12 +42,15 @@ export function buildWeeklyEdition({ games, week, covers, userTeamIds, isHistori
   const previousWeek = completedEarlier.at(-1)?.week;
   const finals = completedThisWeek.length || isHistorical
     ? completedThisWeek : completedEarlier.filter((game) => game.week === previousWeek);
-  const leagueFinals = finals.filter((game) => !teamIds.some((id) => includesTeam(game, id))).sort((a, b) => margin(a) - margin(b));
-  const leagueMatchups = thisWeek.filter((game) => !hasSeasonGameResult(game) &&
-    !teamIds.some((id) => includesTeam(game, id)));
+  const rank = (team) => pollRanks?.get(String(team)) ?? Infinity;
+  const topRank = (game) => Math.min(rank(game.homeTgid), rank(game.awayTgid));
+  const isRankedGame = (game) => topRank(game) <= 25;
+  const rankOrder = (a, b) => topRank(a) - topRank(b);
+  const leagueFinals = finals.filter(isRankedGame).sort((a, b) => rankOrder(a, b) || margin(a) - margin(b));
+  const leagueMatchups = thisWeek.filter((game) => !hasSeasonGameResult(game) && isRankedGame(game)).sort(rankOrder);
   return {
-    cover: covers?.[week] ?? null, teams, leagueFinals: leagueFinals.slice(0, 4),
+    cover: covers?.[week] ?? null, teams, leagueFinals,
     finalsWeek: completedThisWeek.length || isHistorical ? week : previousWeek,
-    leagueMatchups: leagueMatchups.slice(0, 4),
+    leagueMatchups,
   };
 }

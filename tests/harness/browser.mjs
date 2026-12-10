@@ -193,8 +193,21 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("home defaults to the loaded edition", await editionSelect.inputValue(), "6");
       check("home identifies the save's user team", await home.getByRole("link", { name: "Michigan", exact: true }).count(), 1);
       check("home displays the prior Michigan result", await home.getByText("W 28–21 at Minnesota", { exact: true }).count(), 1);
+      const injuries = home.getByRole("region", { name: /Notable injuries/ });
+      await injuries.getByText("Jadan Baugh", { exact: true }).waitFor();
+      check("injury report shows decoded overall", await injuries.getByLabel("96 overall").count(), 1);
+      await home.getByText("Scoring by quarter", { exact: true }).click();
+      const featuredScore = home.getByRole("table", { name: "Featured game scoring by quarter" });
+      await featuredScore.getByRole("row", { name: "Washington 3 0 9 0 12" }).waitFor();
+      await featuredScore.getByRole("row", { name: "USC 7 14 7 14 42" }).waitFor();
+      const league = home.getByRole("region", { name: /Around the league/ });
+      const scores = await league.locator(".dynastyHomeScore").all();
+      check("league has ranked finals", scores.length > 0, true);
+      check("every league final has at least one Top 25 team",
+        (await Promise.all(scores.map((score) => score.locator(".dynastyHomeRank").count()))).every(Boolean), true);
       await editionSelect.selectOption("5");
       await home.getByRole("heading", { name: "Needing Every Minute", exact: true }).waitFor();
+      await injuries.getByText("Jadan Baugh", { exact: true }).waitFor();
       await page.reload();
       await home.getByRole("heading", { name: "Needing Every Minute", exact: true }).waitFor();
       await home.getByRole("link", { name: "View full Schedule / Results" }).click();
