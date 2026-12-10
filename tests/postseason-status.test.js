@@ -6,6 +6,8 @@ import {
   getDynastyPostseasonWeekLabel,
   getScheduledPostseasonEvents,
 } from "../src/domain/games/postseasonMeta.js";
+import { hasSeasonGameResult, isSeniorBowlTeam, withBowlMetadata } from "../src/domain/games/gameResults.js";
+import { buildLoadedSaveStatus } from "../src/dynasty/dynastyStatus.js";
 
 test("postseason labels use names joined to the current schedule week, independent of week assumptions", () => {
   assert.equal(getDynastyPostseasonWeekLabel({
@@ -71,4 +73,47 @@ test("event lookup joins BOWL rows to assigned and unresolved SCHD slots by week
     { week: 18, sgnm: 4, name: "CFP - Round 1", bidx: 17 },
     { week: 27, sgnm: 3, name: "CFP - Semifinals", bidx: 25 },
   ]);
+});
+
+test("unplayed reserved-team Senior Bowl is found without BOWL metadata and keeps the season record", () => {
+  const schedule = [{
+    SEWN: "23", SGNM: "0", GATG: "245", GHTG: "246", GSTA: "0", GASC: "0", GHSC: "0",
+  }];
+  const events = getScheduledPostseasonEvents([], schedule, isSeniorBowlTeam);
+  assert.deepEqual(events, [{ week: 23, sgnm: 0, name: "Senior Bowl", bidx: null }]);
+
+  const coaches = [{ tgid: "51", isUser: true }];
+  const teams = [{ tgid: "51", tdna: "Michigan" }];
+  const games = Array.from({ length: 12 }, (_, index) => ({
+    week: 22,
+    homeTgid: "51",
+    awayTgid: String(100 + index),
+    homeScore: index === 11 ? 10 : 31,
+    awayScore: index === 11 ? 24 : 7,
+  }));
+  const seniorBowl = withBowlMetadata({
+    week: 23, sgnm: 0, homeTgid: "246", awayTgid: "245", homeScore: null, awayScore: null,
+  }, new Map());
+  assert.equal(seniorBowl.isExhibition, true);
+  games.push(seniorBowl);
+  const status = buildLoadedSaveStatus({
+    week: 23,
+    regularSeasonWeeks: 16,
+    dynastyPhase: { name: "season", mcsa: 3, mpsa: 15 },
+  }, 2028, { coaches, teams, games, postseasonEvents: events, isEligibleGame: hasSeasonGameResult });
+  assert.equal(status.seasonYear, 2028);
+  assert.equal(status.week, 23);
+  assert.equal(status.label, "Senior Bowl");
+  assert.equal(status.teamName, "Michigan");
+  assert.equal(status.record, "11-1");
+});
+
+test("Senior Bowl recognition follows its schedule slot when the week shifts and deduplicates BOWL metadata", () => {
+  const bowls = [{ SEWN: "31", SGNM: "4", BNME: "Senior Bowl", BIDX: "90" }];
+  const schedule = [{ SEWN: "31", SGNM: "4", GATG: "245", GHTG: "246", GSTA: "1" }];
+  const events = getScheduledPostseasonEvents(bowls, schedule, isSeniorBowlTeam);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].name, "Senior Bowl");
+  assert.equal(events[0].week, 31);
+  assert.equal(getDynastyPostseasonWeekLabel({ week: 31, regularSeasonWeeks: 16, events }), "Senior Bowl");
 });

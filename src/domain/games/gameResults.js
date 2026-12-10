@@ -1,5 +1,5 @@
-import { buildSeasonBowlNameMap, getSeasonBowlName, isNationalChampionshipBowl, isSeniorBowl } from "./postseasonMeta";
-import { calcTeamIdFromPgid } from "../players/playerRosterIds";
+import { buildSeasonBowlNameMap, getSeasonBowlName, isNationalChampionshipBowl, isSeniorBowl } from "./postseasonMeta.js";
+import { calcTeamIdFromPgid } from "../players/playerRosterIds.js";
 
 export function isAssignedMatchup({ homeTgid, awayTgid }) {
   const home = String(homeTgid ?? "");

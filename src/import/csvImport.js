@@ -1533,7 +1533,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     bnme: String(row.BNME ?? "").trim(),
   }));
   const bowlByKey = buildSeasonBowlNameMap(bowlGames);
-  postseasonEvents = getScheduledPostseasonEvents(bowlRows, schdRows);
+  postseasonEvents = getScheduledPostseasonEvents(bowlRows, schdRows, isSeniorBowlTeam);
   const teamIds = new Set(teams.map((team) => team.tgid));
   if (progress && (teamIds.size !== teams.length || !teamSeasons.some((team) => team.tdna && team.tmna))) {
     if (plan?.latest?.year === year || plan?.archivedGames.length) {

@@ -54,7 +54,7 @@ export function getDynastyPostseasonEventGroup(name, bidx) {
   if (namedRound === "CFP - Semifinals") return "National Semifinals";
   const explicitRound = normalized.match(/^(?:cfp|college football playoff)\s*-\s*round\s*(\d+)$/);
   if (explicitRound) return `CFP Round ${Number(explicitRound[1])}`;
-  if (/\bsenior bowl\b/.test(normalized)) return "Senior Bowl";
+  if (isSeniorBowl(normalized)) return "Senior Bowl";
   if (/\bchampionship\b/.test(normalized) && !/\b(?:national|nat|cfp|college football playoff)\b/.test(normalized)) {
     return "Conference Championships";
   }
@@ -90,7 +90,7 @@ export function getDynastyPostseasonWeekLabel({ week, regularSeasonWeeks, events
   return weekNumber > Number(regularSeasonWeeks) ? `Postseason · Week ${weekNumber}` : null;
 }
 
-export function getScheduledPostseasonEvents(bowlRows = [], scheduleRows = []) {
+export function getScheduledPostseasonEvents(bowlRows = [], scheduleRows = [], isSeniorBowlTeam = () => false) {
   const integer = (value) => {
     if (value == null || String(value).trim() === "") return null;
     const number = Number(value);
@@ -101,14 +101,27 @@ export function getScheduledPostseasonEvents(bowlRows = [], scheduleRows = []) {
     const sgnm = integer(row.SGNM ?? row.sgnm);
     return week != null && sgnm != null ? [`${week}|${sgnm}`] : [];
   }));
-  return bowlRows.flatMap((row) => {
+  const eventsBySlot = new Map();
+  for (const row of bowlRows) {
     const week = integer(row.SEWN ?? row.sewn);
     const sgnm = integer(row.SGNM ?? row.sgnm);
     const name = String(row.BNME ?? row.bnme ?? "").trim();
-    if (week == null || sgnm == null || !name || !scheduleSlots.has(`${week}|${sgnm}`)) return [];
+    if (week == null || sgnm == null || !name || !scheduleSlots.has(`${week}|${sgnm}`)) continue;
     const bidx = integer(row.BIDX ?? row.bidx);
-    return [{ week, sgnm, name, bidx }];
-  });
+    eventsBySlot.set(`${week}|${sgnm}`, { week, sgnm, name, bidx });
+  }
+  for (const row of scheduleRows) {
+    const week = integer(row.SEWN ?? row.week);
+    const sgnm = integer(row.SGNM ?? row.sgnm);
+    const homeTgid = row.GHTG ?? row.homeTgid;
+    const awayTgid = row.GATG ?? row.awayTgid;
+    if (week == null || sgnm == null || !isSeniorBowlTeam(homeTgid) || !isSeniorBowlTeam(awayTgid)) continue;
+    const key = `${week}|${sgnm}`;
+    eventsBySlot.set(key, {
+      ...eventsBySlot.get(key), week, sgnm, name: "Senior Bowl", bidx: eventsBySlot.get(key)?.bidx ?? null,
+    });
+  }
+  return [...eventsBySlot.values()];
 }
 
 export function isSeniorBowl(name) {

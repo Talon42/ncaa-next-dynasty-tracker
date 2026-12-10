@@ -3,6 +3,7 @@ import { decodeTableWithLayout } from "./decodeWithLayout.js";
 import { extractDb08ChunksFromDynastySave } from "./extractDynastyDb.js";
 import { parseDb08TableDirectory, sliceDb08TableBytes } from "./db08.js";
 import { getScheduledPostseasonEvents } from "../../domain/games/postseasonMeta.js";
+import { isSeniorBowlTeam } from "../../domain/games/gameResults.js";
 
 export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   const { db1Bytes, db2Bytes } = extractDb08ChunksFromDynastySave(saveBytes);
@@ -72,7 +73,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   };
   const scheduleRows = decode("SCHD");
   const bowlRows = decode("BOWL");
-  progress.postseasonEvents = getScheduledPostseasonEvents(bowlRows, scheduleRows);
+  progress.postseasonEvents = getScheduledPostseasonEvents(bowlRows, scheduleRows, isSeniorBowlTeam);
 
   const files = [];
   for (const tableName of Object.keys(layout.tables)) {

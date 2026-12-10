@@ -184,6 +184,23 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         hasRecord: /^\d+-\d+$/.test(status?.record || ""),
         cardContainsPhase: document.querySelector(".sidebar .dynastyStatusCard")?.innerText.includes(status?.label || "missing") || false,
       }), firstRefresh.status), { seasonYear: 2026, phase: "Week 6", hasUserTeam: true, hasRecord: true, cardContainsPhase: true });
+      await page.evaluate(async (url) => {
+        const { db } = await import(url + "src/database/db.js");
+        const dynasty = (await db.dynasties.toArray())[0];
+        await db.dynasties.update(dynasty.id, {
+          loadedSaveStatus: { ...dynasty.loadedSaveStatus, seasonYear: 2028, week: 23, label: "Senior Bowl", record: "11-1" },
+        });
+      }, base);
+      await page.reload();
+      const statusText = page.locator(".sidebar .dynastyStatusCard");
+      await statusText.getByText("Senior Bowl", { exact: true }).waitFor();
+      check("sidebar card displays the saved Senior Bowl label", (await statusText.innerText()).includes("Senior Bowl"), true);
+      await managerTrigger.click();
+      await managerDialog.waitFor({ state: "visible" });
+      check("Manage Dynasties uses the same Senior Bowl label",
+        (await managerDialog.locator(".dynastyManagerRow").first().innerText()).includes("Senior Bowl"), true);
+      await page.keyboard.press("Escape");
+      await managerDialog.waitFor({ state: "hidden" });
       await page.goto(base + "recruiting");
       await page.getByRole("heading", { name: "Recruiting", exact: true }).waitFor();
       const firstRecruit = page.locator(".recruitName").first();
