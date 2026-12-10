@@ -1,51 +1,85 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import GlobalSearch from "./GlobalSearch";
-import NavigationLinks from "./NavigationLinks";
+import NavigationLinks, { CompactNavigation, NavIcon } from "./NavigationLinks";
 import DynastyStatusCard from "./DynastyStatusCard";
 import TableScrollEnhancer from "../components/tables/TableScrollEnhancer";
 
-function DynastyActions({ dynasty, onClose = () => {} }) {
+function DynastyActions({ dynasty }) {
   const { activeDynasty, setShowDynastyManager, source } = dynasty;
   const { activeSource, dynastyRefresh, refreshDynasty } = source;
   return (
     <section className="sideSection dynastyActions" aria-label="Dynasty">
       <div className="sideTitle">Dynasty</div>
       <div className="sidebarActionStack">
-        {activeDynasty && <button className="primary" onClick={() => { refreshDynasty(); onClose(); }}
+        {activeDynasty && <button className="primary" onClick={() => refreshDynasty()}
           disabled={!activeSource || Boolean(dynastyRefresh)}>Refresh Dynasty</button>}
-        <button className="sidebarBtn" onClick={() => { setShowDynastyManager(true); onClose(); }}>Manage Dynasties</button>
+        <button className="sidebarBtn" onClick={() => setShowDynastyManager(true)}>Manage Dynasties</button>
       </div>
     </section>
   );
 }
 
-function MobileHeader({ dynasty, pathname, navigate, search, backgroundLocation, pageLocation,
-  drawerOpen, setDrawerOpen }) {
+function CompactToolbar({ dynasty, pathname, navigate, search, backgroundLocation, pageLocation, location }) {
+  const [openPanel, setOpenPanel] = useState(null);
+  const toolbarRef = useRef(null);
+  const searchButtonRef = useRef(null);
+  const { activeDynasty, setShowDynastyManager, source } = dynasty;
+  const { activeSource, dynastyRefresh, refreshDynasty } = source;
+
+  useEffect(() => { setOpenPanel(null); }, [location.pathname, location.search]);
+  useEffect(() => {
+    const onPointerDown = (event) => {
+      if (!toolbarRef.current?.contains(event.target)) setOpenPanel(null);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" && openPanel) {
+        event.preventDefault();
+        if (openPanel !== "search") document.querySelector(".compactCategoryButton[aria-expanded='true']")?.focus();
+        setOpenPanel(null);
+        if (openPanel === "search") searchButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openPanel]);
+
   return (
-    <div className="mobileHeader">
+    <header className="mobileHeader" ref={toolbarRef}>
       <div className="container mobileHeaderBar">
-        <div className="mobileBrandGroup">
-          <button className="headerHamburger" onClick={() => setDrawerOpen(true)} aria-label="Open navigation" title="Open navigation">
-            <span /><span /><span />
+        <div className="mobileTitle" aria-label="NCAA Next Dynasty Tracker"><span>NCAA Next</span><span>Dynasty Tracker</span></div>
+        <CompactNavigation pathname={pathname} navigate={navigate}
+          openGroup={openPanel === "search" ? null : openPanel}
+          setOpenGroup={(group) => setOpenPanel(group)} />
+        <div className="compactSearch">
+          <button ref={searchButtonRef} className="compactIconButton" type="button" aria-label="Open global search"
+            aria-expanded={openPanel === "search"} title="Search" onClick={() => setOpenPanel(openPanel === "search" ? null : "search")}>
+            <NavIcon name="search" className="compactActionIcon" />
           </button>
-          <div className="mobileTitle">NCAA Next Dynasty Tracker</div>
-        </div>
-        <div className="mobileStatusWrap"><DynastyStatusCard dynasty={dynasty.activeDynasty} compact /></div>
-      </div>
-      {drawerOpen ? (
-        <div className="mobileDrawerOverlay" onClick={() => setDrawerOpen(false)} role="presentation">
-          <aside className="mobileDrawer" onClick={(event) => event.stopPropagation()}>
-            <div className="mobileDrawerHeader">
-              <div className="mobileDrawerTitle">Navigation</div>
-              <button className="headerHamburger isClose" onClick={() => setDrawerOpen(false)} aria-label="Close navigation"><span /><span /></button>
+          {openPanel === "search" && (
+            <div className="compactSearchPopover">
+              <GlobalSearch search={search} navigate={(href, options) => { navigate(href, options); setOpenPanel(null); }}
+                backgroundLocation={backgroundLocation} pageLocation={pageLocation} />
             </div>
-            <NavigationLinks pathname={pathname} navigate={navigate} />
-            <GlobalSearch search={search} navigate={navigate} backgroundLocation={backgroundLocation} pageLocation={pageLocation} />
-            <DynastyActions dynasty={dynasty} onClose={() => setDrawerOpen(false)} />
-          </aside>
+          )}
         </div>
-      ) : null}
-    </div>
+        <div className="compactToolbarDivider" aria-hidden="true" />
+        <DynastyStatusCard dynasty={activeDynasty} compact presentation="toolbar" />
+        <div className="compactToolbarActions">
+          {activeDynasty && <button className="compactIconButton" type="button" aria-label="Refresh Dynasty" title="Refresh Dynasty"
+            onClick={() => refreshDynasty()} disabled={!activeSource || Boolean(dynastyRefresh)}>
+            <NavIcon name="refresh" className="compactActionIcon" />
+          </button>}
+          <button className="compactIconButton" type="button" aria-label="Manage Dynasties" title="Manage Dynasties"
+            onClick={() => setShowDynastyManager(true)}>
+            <NavIcon name="settings" className="compactActionIcon" />
+          </button>
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -62,29 +96,13 @@ function Sidebar({ dynasty, pathname, navigate, search }) {
 }
 
 export default function AppLayout({ location, pageLocation, backgroundLocation, navigate, dynasty, search, children, dialogs }) {
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-
-  useEffect(() => { setMobileDrawerOpen(false); }, [location.pathname, location.search]);
-  useEffect(() => {
-    if (typeof document === "undefined") return undefined;
-    const className = "mobile-drawer-open";
-    if (mobileDrawerOpen) document.body.classList.add(className);
-    else document.body.classList.remove(className);
-    return () => document.body.classList.remove(className);
-  }, [mobileDrawerOpen]);
-
-  function navigateFromMenu(href, options) {
-    navigate(href, options);
-    setMobileDrawerOpen(false);
-  }
-
   return (
     <div className="shell">
       <TableScrollEnhancer />
-      <MobileHeader dynasty={dynasty} pathname={pageLocation.pathname} navigate={navigateFromMenu} search={search}
-        backgroundLocation={backgroundLocation} pageLocation={pageLocation} drawerOpen={mobileDrawerOpen} setDrawerOpen={setMobileDrawerOpen} />
+      <CompactToolbar dynasty={dynasty} pathname={pageLocation.pathname} navigate={navigate} search={search}
+        backgroundLocation={backgroundLocation} pageLocation={pageLocation} location={location} />
       {!dynasty.clearingStorage && <div className="container"><div className="shellGrid">
-        <Sidebar dynasty={dynasty} pathname={pageLocation.pathname} navigate={navigateFromMenu}
+        <Sidebar dynasty={dynasty} pathname={pageLocation.pathname} navigate={navigate}
           search={<GlobalSearch search={search} navigate={navigate} backgroundLocation={backgroundLocation} pageLocation={pageLocation} />} />
         {children}
       </div></div>}

@@ -11,7 +11,7 @@ function savedStatus(dynasty) {
   return { seasonYear: imported.seasonYear, week: imported.week, label: `Week ${imported.week}` };
 }
 
-export default function DynastyStatusCard({ dynasty, compact = false }) {
+export default function DynastyStatusCard({ dynasty, compact = false, presentation = "card" }) {
   const [status, setStatus] = useState(null);
   const [teamName, setTeamName] = useState("");
   const [logo, setLogo] = useState("");
@@ -75,15 +75,26 @@ export default function DynastyStatusCard({ dynasty, compact = false }) {
   }, [dynasty]);
 
   return (
-    <section className={`dynastyStatusCard${compact ? " compact" : ""}`} style={color ? { "--dynasty-primary": color } : undefined}
+    <section className={`dynastyStatusCard${compact ? " compact" : ""}${presentation === "toolbar" ? " dynastyStatusToolbar" : ""}`} style={color ? { "--dynasty-primary": color } : undefined}
       aria-label={dynasty ? "Current dynasty status" : "Dynasty status"}>
       {dynasty ? (
         <>
           {logo ? <img className="dynastyStatusLogo" src={logo} alt="" /> : <div className="dynastyStatusLogo dynastyStatusLogoFallback" aria-hidden="true">🏈</div>}
           <div className="dynastyStatusIdentity">
-            <span className="dynastyStatusSeason">{status?.seasonYear ?? "Dynasty"}</span>
-            <strong title={teamName}>{teamName || "Loading team…"}</strong>
-            <span title={status?.label || "Awaiting first import"}>{status?.label || "Awaiting first import"}</span>
+            {presentation === "toolbar" ? (
+              <>
+                <strong title={teamName}>{teamName || "Loading team…"}</strong>
+                <span className="dynastyStatusToolbarDetails" title={status?.label || "Awaiting first import"}>
+                  <span>{status?.seasonYear ?? "Dynasty"}</span><span aria-hidden="true"> · </span><span>{status?.label || "Awaiting first import"}</span>
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="dynastyStatusSeason">{status?.seasonYear ?? "Dynasty"}</span>
+                <strong title={teamName}>{teamName || "Loading team…"}</strong>
+                <span title={status?.label || "Awaiting first import"}>{status?.label || "Awaiting first import"}</span>
+              </>
+            )}
           </div>
           <strong className="dynastyStatusRecord" aria-label={`Record ${record}`}>{record}</strong>
         </>

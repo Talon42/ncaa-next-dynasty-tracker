@@ -101,15 +101,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
     const button = (name) => page.getByRole("button", { name, exact: true }).filter({ visible: true });
     const dialog = (heading) => page.locator(".modalCard").filter({ has: page.getByRole("heading", { name: heading, exact: true }) });
     const refresh = async () => {
-      const refreshButton = button("Refresh Dynasty").first();
-      if (await refreshButton.count()) {
-        await refreshButton.click();
-      } else {
-        await button("Open navigation").click();
-        const drawer = page.locator(".mobileDrawer");
-        await drawer.waitFor({ state: "visible" });
-        await drawer.getByRole("button", { name: "Refresh Dynasty", exact: true }).click();
-      }
+      await button("Refresh Dynasty").first().click();
       await dialog("Refresh Dynasty").waitFor({ state: "visible" });
     };
     const waitForRefreshClose = async () => {
@@ -221,6 +213,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       for (const viewport of [
         { width: 2560, height: 1440, compact: false },
         { width: 1920, height: 1080, compact: false },
+        { width: 1440, height: 900, compact: true, columns: 4 },
         { width: 1366, height: 768, compact: true, columns: 3 },
         { width: 1080, height: 810, compact: true, columns: 3 },
         { width: 810, height: 1080, compact: true, columns: 2 },
@@ -230,9 +223,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
           const visible = (element) => Boolean(element && getComputedStyle(element).display !== "none");
           const toolbar = document.querySelector(".mobileHeader");
           const toolbarBar = document.querySelector(".mobileHeaderBar");
-          const groups = [...document.querySelectorAll(".mobileBrandGroup, .mobileStatusWrap")];
-          const brand = document.querySelector(".mobileBrandGroup");
-          const statusCard = document.querySelector(".mobileStatusWrap .dynastyStatusCard");
+          const groups = [...document.querySelectorAll(".mobileTitle, .compactCategoryNav, .compactSearch, .dynastyStatusToolbar, .compactToolbarActions")];
+          const statusCard = document.querySelector(".dynastyStatusToolbar");
           const statusCardBox = statusCard?.getBoundingClientRect();
           const grid = document.querySelector(".matchupGrid");
           const gridBox = grid?.getBoundingClientRect();
@@ -247,12 +239,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
               const bar = toolbarBar.getBoundingClientRect();
               return box.left >= bar.left - 1 && box.right <= bar.right + 1;
             }),
-            toolbarActionsAbsent: !toolbar?.querySelector(".mobileDynastyActions"),
-            titleSeparatorAbsent: !brand || getComputedStyle(brand).borderRightWidth === "0px",
             statusCardWidth: statusCardBox ? Math.round(statusCardBox.width) : 0,
-            statusCardRightAligned: !statusCardBox || Math.abs(
-              statusCardBox.right - (toolbarBar.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(toolbarBar).paddingRight)),
-            ) <= 1,
+            toolbarHasCompactActions: Boolean(toolbar?.querySelector(".compactToolbarActions [aria-label='Manage Dynasties']")),
+            toolbarHasSearch: Boolean(toolbar?.querySelector(".compactIconButton[aria-label='Open global search']")),
+            toolbarTitlePresent: Boolean(toolbar?.querySelector(".mobileTitle")),
             gridFits: !gridBox || cards.every((card) => card.left >= gridBox.left - 1 && card.right <= gridBox.right + 1),
             compactColumns: grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : null,
           };
@@ -262,39 +252,61 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         check(`shell mode at ${viewport.width}px`, [layout.toolbarVisible, layout.sidebarVisible],
           viewport.compact ? [true, false] : [false, true]);
         if (viewport.compact) {
-          check(`compact toolbar groups at ${viewport.width}px`, layout.toolbarGroups, 2);
+          check(`compact toolbar groups fit in one row at ${viewport.width}px`, layout.toolbarGroups, 5);
           check(`compact toolbar actions and status alignment at ${viewport.width}px`, [
-            layout.toolbarActionsAbsent,
-            layout.titleSeparatorAbsent,
+            layout.toolbarHasCompactActions,
+            layout.toolbarHasSearch,
+            layout.toolbarTitlePresent,
             layout.statusCardWidth <= 360,
-            layout.statusCardRightAligned,
           ], [true, true, true, true]);
         }
         if (viewport.compact) check(`matchup grid columns at ${viewport.width}px`, layout.compactColumns, viewport.columns);
       }
       await page.setViewportSize({ width: 810, height: 720 });
-      await page.getByRole("button", { name: "Open navigation" }).click();
-      const compactDrawer = page.locator(".mobileDrawer");
-      await compactDrawer.waitFor({ state: "visible" });
-      await compactDrawer.getByRole("textbox", { name: "Search teams, coaches, or players" }).waitFor({ state: "visible" });
-      const drawerRefresh = compactDrawer.getByRole("button", { name: "Refresh Dynasty", exact: true });
-      await drawerRefresh.waitFor({ state: "visible" });
-      check("compact drawer retains enabled Refresh Dynasty action", await drawerRefresh.isEnabled(), true);
-      await compactDrawer.getByRole("button", { name: "Manage Dynasties", exact: true }).waitFor({ state: "visible" });
-      await compactDrawer.getByRole("link", { name: "Postseason", exact: true }).click();
+      await page.goto(base + "postseason");
       await page.getByRole("heading", { name: "Postseason", exact: true }).waitFor();
-      check("compact navigation closes the drawer after routing", await page.locator(".mobileDrawer").count(), 0);
+      const scheduleCategory = button("Schedule");
+      await scheduleCategory.click();
+      const scheduleMenu = page.locator("#compact-menu-0");
+      await scheduleMenu.waitFor({ state: "visible" });
+      check("compact dropdown highlights selected destination with sidebar treatment", [
+        await scheduleMenu.getByRole("menuitem", { name: "Postseason", exact: true }).getAttribute("aria-current"),
+        /active/.test(await scheduleMenu.getByRole("menuitem", { name: "Postseason", exact: true }).getAttribute("class")),
+        await scheduleCategory.getAttribute("class"),
+      ], ["page", true, "compactCategoryButton isOpen"]);
+      await page.keyboard.press("Escape");
+      check("Escape dismisses compact navigation dropdown", await page.locator(".compactCategoryMenu").count(), 0);
+      await scheduleCategory.click();
+      await page.getByRole("heading", { name: "Postseason", exact: true }).click();
+      check("outside click dismisses compact navigation dropdown", await page.locator(".compactCategoryMenu").count(), 0);
+      await page.getByRole("button", { name: "Statistics", exact: true }).click();
+      await page.locator("#compact-menu-1").waitFor({ state: "visible" });
+      check("only one compact navigation dropdown is open", await page.locator(".compactCategoryMenu").count(), 1);
+      await page.locator("#compact-menu-1").getByRole("menuitem", { name: "Player Stats", exact: true }).click();
+      await page.waitForURL("**/player-stats**");
+      check("compact navigation closes dropdown after routing", await page.locator(".compactCategoryMenu").count(), 0);
+      await page.getByRole("button", { name: "Open global search", exact: true }).click();
+      const compactSearch = page.getByRole("textbox", { name: "Search teams, coaches, or players" });
+      await compactSearch.waitFor({ state: "visible" });
+      await compactSearch.fill("Air Force");
+      await page.keyboard.press("Escape");
+      check("Escape dismisses global search popover", await page.locator(".compactSearchPopover").count(), 0);
+      await page.getByRole("button", { name: "Open global search", exact: true }).click();
+      await compactSearch.waitFor({ state: "visible" });
+      await page.locator(".main").click({ position: { x: 8, y: 8 }, force: true });
+      check("outside click dismisses global search popover", await page.locator(".compactSearchPopover").count(), 0);
+      const compactManagerTrigger = button("Manage Dynasties");
+      await compactManagerTrigger.click();
+      await managerDialog.waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await managerDialog.waitFor({ state: "hidden" });
+      check("compact manage action restores focus", await compactManagerTrigger.evaluate((element) => document.activeElement === element), true);
+      await page.goto(base + "postseason");
+      await page.getByRole("heading", { name: "Postseason", exact: true }).waitFor();
       const bowlResultsTab = page.getByRole("button", { name: "Bowl Results", exact: true });
       await bowlResultsTab.waitFor({ state: "visible" });
       await bowlResultsTab.click();
       check("Postseason Bowl Results control activates", /\bactive\b/.test(await bowlResultsTab.getAttribute("class")), true);
-      await page.getByRole("button", { name: "Open navigation" }).click();
-      const dynastyDrawer = page.locator(".mobileDrawer");
-      await dynastyDrawer.waitFor({ state: "visible" });
-      await dynastyDrawer.getByRole("button", { name: "Manage Dynasties", exact: true }).click();
-      await managerDialog.waitFor({ state: "visible" });
-      await page.keyboard.press("Escape");
-      await managerDialog.waitFor({ state: "hidden" });
       await page.goto(base + "recruiting");
       await page.getByRole("heading", { name: "Recruiting", exact: true }).waitFor();
       const firstRecruit = page.locator(".recruitName").first();

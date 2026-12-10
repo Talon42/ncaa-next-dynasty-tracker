@@ -1,94 +1,190 @@
-/* Responsive rules for the application frame and its page-width policy. */
-@media (min-width: 1440.01px) {
-  .mobileDrawerOverlay {
-    background: rgba(0, 0, 0, 0);
-    justify-content: flex-start;
-    align-items: flex-start;
-  }
-
-  .mobileDrawer {
-    position: absolute;
-    top: calc(var(--header-height, 60px) + 8px);
-    left: 12px;
-    width: auto;
-    min-width: 220px;
-    max-width: 420px;
-    max-height: calc(100vh - var(--header-height, 60px) - 16px);
-    height: auto;
-    border-radius: var(--app-control-radius);
-    padding: 12px;
-    overflow: auto;
-  }
-
-  .mobileDrawerHeader {
-    margin-bottom: 8px;
-  }
-}
-
+/* Responsive rules for the application frame and compact navigation toolbar. */
 @media (max-width: 1440px) {
   .mobileHeader {
     display: flex;
-    font-size: 1rem;
-    min-height: 72px;
+    min-height: 64px;
     box-sizing: border-box;
-    padding: 8px 0;
+    padding: 6px 0;
     margin-bottom: 8px;
+    overflow: visible;
   }
 
   .mobileHeaderBar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    box-sizing: border-box;
+    gap: var(--space-8);
     min-width: 0;
-  }
-
-  .mobileBrandGroup {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
+    width: 100%;
   }
 
   .mobileTitle {
-    min-width: 0;
+    display: flex;
+    flex: 0 1 118px;
+    flex-direction: column;
+    min-width: 82px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: var(--app-header-font-weight);
+    letter-spacing: 0.15px;
+    line-height: 1.12;
     text-align: left;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
   }
 
-  .mobileStatusWrap {
+  .compactCategoryNav {
     display: flex;
-    flex: 0 1 auto;
-    justify-content: flex-end;
-    width: max-content;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .compactCategory { position: relative; }
+
+  .compactCategoryButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 7px;
+    border: 1px solid transparent;
+    border-radius: var(--app-control-radius);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .compactCategoryButton:hover,
+  .compactCategoryButton.isOpen {
+    border-color: var(--border);
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  .compactCategoryButton:focus-visible,
+  .compactIconButton:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 1px;
+  }
+
+  .compactCategoryChevron {
+    width: 6px;
+    height: 6px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+
+  .compactCategoryMenu {
+    position: absolute;
+    z-index: 1300;
+    top: calc(100% + 5px);
+    left: 0;
+    min-width: 230px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel-elevated);
+    box-shadow: var(--shadow);
+  }
+
+  .compactCategoryMenu.sideNav { gap: 2px; }
+  .compactCategoryMenu.sideNav a { min-height: 34px; }
+
+  .compactSearch { position: relative; flex: 0 0 auto; }
+
+  .compactIconButton {
+    display: inline-flex;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--app-control-radius);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .compactIconButton:hover:not(:disabled) {
+    border-color: var(--border);
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  .compactIconButton:disabled { cursor: not-allowed; opacity: .5; }
+  .compactActionIcon { width: 19px; height: 19px; }
+
+  .compactSearchPopover {
+    position: absolute;
+    z-index: 1300;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(340px, calc(100vw - 24px));
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel-elevated);
+    box-shadow: var(--shadow);
+  }
+
+  .compactSearchPopover .sideSection { margin: 0; }
+
+  .compactToolbarDivider {
+    flex: 0 0 1px;
+    width: 1px;
+    height: 30px;
+    margin-inline: 2px;
+    background: var(--border);
+  }
+
+  .dynastyStatusCard.dynastyStatusToolbar {
+    display: grid;
+    flex: 0 1 330px;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: var(--space-8);
+    width: auto;
     max-width: 360px;
     min-width: 0;
-    margin-left: auto;
-  }
-
-  .mobileStatusWrap .dynastyStatusCard.compact {
-    width: max-content;
-    max-width: 100%;
-    min-width: 0;
     margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
   }
 
-  .mobileStatusWrap .dynastyStatusCard {
-    flex: 0 1 auto;
+  .dynastyStatusCard.dynastyStatusToolbar::after { display: none; }
+  .dynastyStatusToolbar .dynastyStatusLogo { width: 38px; height: 38px; }
+  .dynastyStatusToolbar .dynastyStatusIdentity { gap: 2px; }
+  .dynastyStatusToolbar .dynastyStatusIdentity > strong { font-size: 15px; font-weight: 650; }
+  .dynastyStatusToolbar .dynastyStatusToolbarDetails {
+    display: block;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dynastyStatusToolbar .dynastyStatusRecord { font-size: 19px; }
+
+  .compactToolbarActions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 2px;
   }
 
-  .headerTrigger,
-  .headerNavBtn {
-    font-size: var(--app-header-menu-font-size);
-    font-weight: var(--app-header-menu-font-weight);
-    letter-spacing: 0.2px;
-  }
-
-  .shell {
-    padding: 0 0 24px;
-  }
+  .shell { padding: 0 0 24px; }
 
   .shellGrid {
     margin-top: 0;
@@ -104,10 +200,12 @@
     margin-right: 0;
   }
 
-  .sidebar {
-    display: none;
-  }
+  .sidebar { display: none; }
+}
 
+@media (max-width: 1024px) {
+  .shell,
+  .shellGrid { max-width: 100%; }
 }
 
 @media (max-width: 620px) {
@@ -118,32 +216,8 @@
   .dynastyManagerActive { display: none; }
 }
 
-@media (max-width: 1024px) {
-  .mobileHeader {
-    --header-control-h: 30px;
-    padding: 8px 0;
-  }
-
-  .headerMenus { gap: 6px; }
-  .headerNavButtons { gap: 4px; flex-wrap: wrap; }
-  .headerTrigger { padding: 0 8px; }
-  .headerNavBtn { padding: 4px 6px; max-width: 140px; }
-  .headerAddSeason { font-size: 20px; }
-
-  .mobileHeader .headerHamburger {
-    width: var(--header-control-h);
-    height: var(--header-control-h);
-  }
-
-  .shell,
-  .shellGrid {
-    max-width: 100%;
-  }
-}
-
 /* Shared surfaces used by the frame and routed pages. */
 .sidebar,
-.mobileDrawer,
 .main > .card,
 .routedCard.card {
   background-color: var(--panel);

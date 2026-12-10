@@ -1,4 +1,4 @@
-const navigationGroups = [
+export const navigationGroups = [
   {
     label: "Schedule",
     items: [
@@ -45,14 +45,52 @@ const iconShapes = {
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
   user: <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>,
   target: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" /></>,
+  refresh: <><path d="M20 7v5h-5" /><path d="M19 12a7 7 0 1 1-2-5l3 5" /></>,
+  settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.8 1.8 0 0 0-1.9.1 1.8 1.8 0 0 0-.8 1.6v.2h-3.4v-.2a1.8 1.8 0 0 0-1.1-1.6 1.8 1.8 0 0 0-1.9.2l-.2.1-1.7-2.9.1-.1a1.8 1.8 0 0 0 .3-1.9 1.8 1.8 0 0 0-1.6-1H5.4v-3.4h.2a1.8 1.8 0 0 0 1.6-1.1 1.8 1.8 0 0 0-.2-1.9l-.1-.2 2.9-1.7.1.1a1.8 1.8 0 0 0 1.9.3 1.8 1.8 0 0 0 1-1.6v-.2h3.4v.2a1.8 1.8 0 0 0 1.1 1.6 1.8 1.8 0 0 0 1.9-.2l.2-.1 1.7 2.9-.1.1a1.8 1.8 0 0 0-.3 1.9 1.8 1.8 0 0 0 1.6 1h.2v3.4h-.2a1.8 1.8 0 0 0-1.6 1z" /></>,
 };
 
-function NavIcon({ name }) {
+export function NavIcon({ name, className = "sideNavIcon" }) {
   return (
-    <svg className="sideNavIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {iconShapes[name]}
     </svg>
+  );
+}
+
+function NavigationItem({ item, pathname, navigate, onNavigate, menuItem = false }) {
+  const active = pathname === item.path;
+  const href = item.getHref ? item.getHref() : item.path;
+  return (
+    <a
+      key={item.key}
+      href={href}
+      className={active ? "active" : ""}
+      aria-current={active ? "page" : undefined}
+      role={menuItem ? "menuitem" : undefined}
+      tabIndex={menuItem ? 0 : undefined}
+      onClick={(event) => {
+        event.preventDefault();
+        navigate(href);
+        onNavigate?.();
+      }}
+      onKeyDown={menuItem ? (event) => {
+        const links = [...event.currentTarget.parentElement.querySelectorAll("a[role='menuitem']")];
+        const index = links.indexOf(event.currentTarget);
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          links[(index + (event.key === "ArrowDown" ? 1 : links.length - 1)) % links.length]?.focus();
+        } else if (event.key === "Home" || event.key === "End") {
+          event.preventDefault();
+          links[event.key === "Home" ? 0 : links.length - 1]?.focus();
+        }
+      } : undefined}
+      title={item.label}
+    >
+      <NavIcon name={item.icon} />
+      <span>{item.label}</span>
+    </a>
   );
 }
 
@@ -62,27 +100,50 @@ export default function NavigationLinks({ pathname, navigate }) {
       {navigationGroups.map((group) => (
         <section className="sideNavGroup" key={group.label} aria-label={group.label}>
           <div className="sideNavGroupTitle">{group.label}</div>
-          {group.items.map((item) => {
-            const active = pathname === item.path;
-            return (
-              <a
-                key={item.key}
-                href={item.getHref ? item.getHref() : item.path}
-                className={active ? "active" : ""}
-                aria-current={active ? "page" : undefined}
-                onClick={(event) => {
-                  event.preventDefault();
-                  navigate(item.getHref ? item.getHref() : item.path);
-                }}
-                title={item.label}
-              >
-                <NavIcon name={item.icon} />
-                <span>{item.label}</span>
-              </a>
-            );
-          })}
+          {group.items.map((item) => <NavigationItem key={item.key} item={item} pathname={pathname} navigate={navigate} />)}
         </section>
       ))}
+    </nav>
+  );
+}
+
+export function CompactNavigation({ pathname, navigate, openGroup, setOpenGroup }) {
+  const buttonRefs = [];
+  const menuRefs = [];
+  return (
+    <nav className="compactCategoryNav" aria-label="Primary navigation">
+      {navigationGroups.map((group, index) => {
+        const expanded = openGroup === group.label;
+        return (
+          <div className="compactCategory" key={group.label}>
+            <button
+              ref={(element) => { buttonRefs[index] = element; }}
+              className={`compactCategoryButton${expanded ? " isOpen" : ""}`}
+              type="button"
+              aria-expanded={expanded}
+              aria-haspopup="menu"
+              aria-controls={`compact-menu-${index}`}
+              onClick={() => setOpenGroup(expanded ? null : group.label)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  setOpenGroup(group.label);
+                  requestAnimationFrame(() => menuRefs[index]?.querySelector("a")?.focus());
+                }
+                if (event.key === "ArrowLeft") buttonRefs[(index + 2) % 3]?.focus();
+                if (event.key === "ArrowRight") buttonRefs[(index + 1) % 3]?.focus();
+              }}
+            >
+              {group.label}<span className="compactCategoryChevron" aria-hidden="true" />
+            </button>
+            {expanded && (
+              <div className="compactCategoryMenu sideNav" id={`compact-menu-${index}`} role="menu" ref={(element) => { menuRefs[index] = element; }}>
+                {group.items.map((item) => <NavigationItem key={item.key} item={item} pathname={pathname} navigate={navigate} menuItem onNavigate={() => setOpenGroup(null)} />)}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 }
