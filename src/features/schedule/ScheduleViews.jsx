@@ -1,3 +1,4 @@
+import MatchupCard from "../../components/football/MatchupCard";
 import TeamCell from "../../components/football/TeamCell";
 import { Fragment } from "react";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
@@ -79,57 +80,7 @@ export function ScheduleCards({ groupedRows }) {
         <section key={group.week ?? "week"} className="matchupWeekGroup">
           <div className="matchupWeekHeader">Week {group.week ?? "-"}</div>
           <div className="matchupGrid">
-            {group.rows.map((r, idx) => (
-              <div key={`${r.week}-${idx}`} className="matchupCard">
-                {r.isExhibition ? (
-                  <div className="matchupTeam">
-                    <img className="matchupLogo" src={SENIOR_BOWL_LOGO_URL} alt="" loading="lazy" />
-                    {r.bowlName}
-                  </div>
-                ) : null}
-                <div className="matchupRow">
-                  <MatchupTeamLink
-                    tgid={r.awayTgid}
-                    name={r.awayName}
-                    isExhibition={r.isExhibition}
-                    className="matchupTeam"
-                  >
-                    <img className="matchupLogo" src={r.awayLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                    <span className="matchupTeamName">{r.awayName}</span>
-                  </MatchupTeamLink>
-                  <span className="matchupScore">
-                    {r.awayScore}
-                    {r.winner === "away" ? <span className="winnerCaret" aria-hidden="true" /> : null}
-                  </span>
-                </div>
-                {!r.isExhibition ? (
-                  <div className="matchupMeta">
-                    ({r.awayRecord}, {r.awayConfRecord} {r.awayConfName})
-                  </div>
-                ) : null}
-
-                <div className="matchupRow">
-                  <MatchupTeamLink
-                    tgid={r.homeTgid}
-                    name={r.homeName}
-                    isExhibition={r.isExhibition}
-                    className="matchupTeam"
-                  >
-                    <img className="matchupLogo" src={r.homeLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                    <span className="matchupTeamName">{r.homeName}</span>
-                  </MatchupTeamLink>
-                  <span className="matchupScore">
-                    {r.homeScore}
-                    {r.winner === "home" ? <span className="winnerCaret" aria-hidden="true" /> : null}
-                  </span>
-                </div>
-                {!r.isExhibition ? (
-                  <div className="matchupMeta">
-                    ({r.homeRecord}, {r.homeConfRecord} {r.homeConfName})
-                  </div>
-                ) : null}
-              </div>
-            ))}
+            {group.rows.map((r, idx) => <MatchupCard key={`${r.week}-${idx}`} matchup={r} />)}
           </div>
         </section>
       ))}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { dynastySaveBytesToCsvFiles } from "../src/import/decoder/dynastySaveToCsvFiles.js";
-import { mergeMagazineEditions, nextInjurySnapshot } from "../src/import/magazineArchive.js";
+import { mergeMagazineEditions, mergePollSnapshot, nextInjurySnapshot } from "../src/import/magazineArchive.js";
 
 const layout = JSON.parse(readFileSync(new URL("../src/import/decoder/layouts/ncaa_next_required_layout.json", import.meta.url), "utf8"));
 function decodeProgress(name) {
@@ -19,7 +19,7 @@ test("Week 6 save supplies the current and prior magazine editions", () => {
   assert.deepEqual(covers[6], {
     week: 6, teamId: "102", headline: "Battle for the Big Ten",
     summary: "Jordan's play leads USC to a 42-12 win over Washington.",
-    featuredPlayer: "Waymond Jordan",
+    featuredPlayer: "Waymond Jordan", featuredPlayerId: 8673,
     game: {
       week: 5, awayTeamId: "110", homeTeamId: "102", awayScore: 12, homeScore: 42,
       periods: [{ period: 1, away: 3, home: 7 }, { period: 2, away: 0, home: 14 },
@@ -54,7 +54,7 @@ test("a protected refresh can backfill missing editions without replacing any ne
 
 test("existing covers can gain context without rewriting a protected edition", () => {
   const full = decode("03_week6")[6];
-  const { game, featuredPlayer, ...old } = full;
+  const { game, featuredPlayer, featuredPlayerId, ...old } = full;
   const previous = mergeMagazineEditions(undefined, 2026, [old]);
   const enriched = mergeMagazineEditions(previous, 2026, [full], { preserve: true });
   assert.deepEqual(enriched[2026][6], full);
@@ -72,4 +72,26 @@ test("Week 6 INJY joins current roster players and applies decoded 85+ OVR", () 
   assert.equal(nextInjurySnapshot(snapshot, 2026, { week: 5, notableInjuries: [] }), snapshot);
   assert.deepEqual(nextInjurySnapshot(snapshot, 2026, decodeProgress("05_seasoncomplete")).players, []);
   assert.equal(decode("01_preseason")[0].game, undefined);
+});
+
+
+test("injury countdown uses the save's 20 units per week and keeps special lengths unknown", () => {
+  const player = (fixture, name) => decodeProgress(fixture).notableInjuries.find((row) => row.name === name);
+  assert.equal(player("01_preseason", "Dezz Ricks").weeksRemaining, 7);
+  assert.equal(player("02_week1", "Dezz Ricks").weeksRemaining, 6);
+  assert.equal(player("03_week6", "Dezz Ricks").weeksRemaining, 1);
+  assert.equal(player("03_week6", "Ethan O'Connor").weeksRemaining, null);
+});
+
+test("AP and Bowl rankings are separate save fields, guarded from stale replacement", () => {
+  const midseason = decodeProgress("03_week6");
+  assert.deepEqual(midseason.dynastyPolls.ap.slice(0, 3), [
+    { teamId: "70", rank: 1 }, { teamId: "30", rank: 2 }, { teamId: "102", rank: 3 },
+  ]);
+  assert.equal(midseason.dynastyPolls.ap.length, 25);
+  assert.deepEqual(midseason.dynastyPolls.bowl, []);
+  const postseason = decodeProgress("04_endseason");
+  assert.equal(postseason.dynastyPolls.bowl.length, 25);
+  const archive = mergePollSnapshot(undefined, 2026, postseason);
+  assert.equal(mergePollSnapshot(archive, 2026, midseason), archive);
 });

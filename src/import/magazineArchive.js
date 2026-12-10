@@ -17,8 +17,12 @@ export function mergeMagazineEditions(archive, year, editions, { preserve = fals
           game = edition.game;
         }
         const featuredPlayer = previous.featuredPlayer ?? edition.featuredPlayer;
-        if (game === previous.game && featuredPlayer === previous.featuredPlayer) continue;
-        season[edition.week] = { ...previous, ...(game && { game }), ...(featuredPlayer && { featuredPlayer }) };
+        const featuredPlayerId = previous.featuredPlayerId ??
+          (featuredPlayer === edition.featuredPlayer ? edition.featuredPlayerId : undefined);
+        if (game === previous.game && featuredPlayer === previous.featuredPlayer &&
+            featuredPlayerId === previous.featuredPlayerId) continue;
+        season[edition.week] = { ...previous, ...(game && { game }), ...(featuredPlayer && { featuredPlayer }),
+          ...(featuredPlayerId != null && { featuredPlayerId }) };
         changed = true;
         continue;
       }
@@ -35,4 +39,11 @@ export function nextInjurySnapshot(previous, year, progress) {
   if (previous && (previous.seasonYear > year ||
       (previous.seasonYear === year && previous.week > progress.week))) return previous;
   return { seasonYear: year, week: progress.week, players: progress.notableInjuries };
+}
+
+export function mergePollSnapshot(archive, year, progress) {
+  if (!progress?.dynastyPolls || archive?.[year]?.week > progress.week) return archive;
+  const incoming = { week: progress.week, ...progress.dynastyPolls };
+  if (JSON.stringify(archive?.[year]) === JSON.stringify(incoming)) return archive;
+  return { ...archive, [year]: incoming };
 }

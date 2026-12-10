@@ -1,6 +1,6 @@
 .dynastyHome {
   display: grid;
-  gap: var(--space-24, 24px);
+  gap: var(--space-16, 16px);
 }
 
 .dynastyHomeHeading,
@@ -86,16 +86,22 @@
 .dynastyHomeSchedule { grid-column: 1 / -1; }
 .dynastyHomeLeague h2 { margin: 0; font-size: 1.13rem; }
 .dynastyHomeLeague ul { margin: 0; padding: 0; list-style: none; }
-.dynastyHomeLeague li { padding: 6px 0; border-bottom: 1px solid var(--border); }
-.dynastyHomeLeague a { width: max-content; max-width: 100%; }
-.dynastyHomeScore {
+.dynastyHomeLeague li { min-width: 0; }
+.dynastyHomeLeague a { max-width: 100%; }
+.dynastyHomeLeague .dynastyHomeMatchups {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(2ch, auto) minmax(0, 1fr) minmax(2ch, auto);
-  column-gap: 12px;
-  align-items: baseline;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 6px;
+  margin: 6px 0;
 }
-.dynastyHomeScore strong { text-align: right; font-variant-numeric: tabular-nums; }
-.dynastyHomeScore span:nth-of-type(2) { padding-left: 8px; }
+.dynastyHomeScoreCard { padding: 6px 8px; gap: 3px; font-size: .81rem; height: 100%; }
+.dynastyHomeScoreCard .matchupTeam { gap: 4px; }
+.dynastyHomeScoreCard .matchupLogo { width: 15px; height: 15px; flex: 0 0 auto; }
+.dynastyHomeScoreCard .matchupScore {
+  min-width: 2.6ch; padding-right: 8px; font-variant-numeric: tabular-nums;
+}
+.dynastyHomeScoreCard .winnerCaret { border-width: 4px 5px 4px 0; }
+.dynastyHomeScoreCard[data-final="false"] .matchupScore { display: none; }
 
 .compactDynastyHome {
   display: inline-grid;
@@ -145,7 +151,7 @@
 .dynastyHomeInjuries ul { list-style: none; padding: 0; margin: 0; }
 .dynastyHomeInjuries li {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) minmax(3ch, auto);
+  grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) max-content minmax(7.5ch, auto);
   gap: 8px;
   align-items: center;
   border-bottom: 1px solid var(--border);
@@ -153,4 +159,46 @@
 }
 .dynastyHomeInjuries li > strong:first-of-type { grid-column: 2; }
 .dynastyHomeInjuries li > span { color: var(--muted); }
-.dynastyHomeInjuries li > strong:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+.dynastyHomeInjuries li > strong[aria-label] { font-variant-numeric: tabular-nums; text-align: right; }
+
+
+.dynastyHomeInjuryDuration { text-align: right; font-size: .8rem; }
+.dynastyHomeCoverStats { margin-top: 10px; }
+.dynastyHomeCoverStats dl { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 5px 0 0; }
+.dynastyHomeCoverStats dl > div { display: flex; align-items: baseline; gap: 5px; }
+.dynastyHomeCoverStats dt { color: var(--muted); font-size: .77rem; }
+.dynastyHomeCoverStats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dynastyHomeDigestGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.dynastyHomeDigest { padding: 12px; border: 1px solid var(--border); background: var(--panel); }
+.dynastyHomeDigest h2 { margin: 0; font-size: 1.13rem; }
+.dynastyHomeDigest p { margin: 3px 0 8px; }
+.dynastyHomeLeaderGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dynastyHomeLeaderGrid > div { border-top: 1px solid var(--border); padding-top: 6px; min-width: 0; }
+.dynastyHomeLeaderGrid ol, .dynastyHomePoll ul { list-style: none; margin: 0; padding: 0; }
+.dynastyHomeLeaderGrid li, .dynastyHomePoll li {
+  display: grid;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: .79rem;
+}
+.dynastyHomeLeaderGrid li { grid-template-columns: 15px minmax(0, 1fr) max-content; }
+.dynastyHomeLeaderGrid li > div { grid-column: 2; min-width: 0; }
+.dynastyHomeLeaderGrid li small { display: block; color: var(--muted); }
+.dynastyHomeLeaderGrid li strong, .dynastyHomePoll li strong { font-variant-numeric: tabular-nums; }
+.dynastyHomeLeaderGrid img, .dynastyHomePoll img { width: 15px; height: 15px; object-fit: contain; }
+.dynastyHomePoll li { grid-template-columns: 3.8ch 15px minmax(0, 1fr); }
+.dynastyHomePoll li a { grid-column: 3; }
+.dynastyHomePollHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.dynastyHomePollHeader select { font-size: .8rem; }
+@media (max-width: 1100px) {
+  .dynastyHomeLeaderGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 850px) {
+  .dynastyHomeDigestGrid { grid-template-columns: 1fr; }
+}

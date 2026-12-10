@@ -10,8 +10,13 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, t
   const teamById = new Map(teams.map((team) => [String(team.TGID), team]));
   const teamIdOf = (player) => String(player.TGID || calcTeamIdFromPgid(player.PGID));
   const ratingsLookup = injuries?.length ? buildPrluLurtByLuvl(ratings) : null;
-  const injuredIds = new Set(injuries?.filter((row) => row.INJL > 0).map((row) => row.PGID));
-  const notableInjuries = injuries && [...injuredIds].flatMap((id) => {
+  // Across preseason → Week 1 and Week 1 → Week 6, ordinary durations
+  // count down by 20 per advance. 254+ is a special value, not a week count.
+  const injuryLengths = new Map();
+  for (const { PGID, INJL } of injuries ?? []) {
+    if (INJL > 0) injuryLengths.set(PGID, Math.max(injuryLengths.get(PGID) ?? 0, INJL));
+  }
+  const notableInjuries = injuries && [...injuryLengths].flatMap(([id, length]) => {
     const player = playerById.get(id);
     if (!player) return [];
     const overall = prluLurtFromLuvl(player.POVR, ratingsLookup);
@@ -19,7 +24,7 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, t
     const teamId = teamIdOf(player);
     const team = teamById.get(teamId);
     if (!team || !name || overall == null || overall < 85 || overall > 99) return [];
-    return [{ sourcePlayerId: id, name, teamId, teamName: team.TDNA || team.TMNA, position: player.PPOS, overall }];
+    return [{ sourcePlayerId: id, name, teamId, teamName: team.TDNA || team.TMNA, position: player.PPOS, overall, weeksRemaining: length < 254 ? Math.ceil(length / 20) : null }];
   }).sort((a, b) => b.overall - a.overall || a.name.localeCompare(b.name));
 
   const periodsByGame = new Map();
@@ -58,9 +63,14 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, t
       awayScore: row.GASC, homeScore: row.GHSC,
       periods: validatedPeriods(periodsByGame.get(slot(row)), row),
     };
-    return [{ week, teamId, headline, summary, ...(featuredPlayer && { featuredPlayer }), ...(game && { game }) }];
+    return [{ week, teamId, headline, summary, ...(featuredPlayer && { featuredPlayer, featuredPlayerId: PGID }), ...(game && { game }) }];
   });
-  return { notableInjuries, magazineCovers };
+  const poll = (key) => teams.flatMap((team) => {
+    const rank = Number(team[key]);
+    return Number.isInteger(rank) && rank >= 1 && rank <= 25 ? [{ teamId: String(team.TGID), rank }] : [];
+  }).sort((a, b) => a.rank - b.rank);
+  const dynastyPolls = teams.some((team) => team.TMRK != null) ? { ap: poll("TMRK"), bowl: poll("TBRK") } : undefined;
+  return { notableInjuries, magazineCovers, dynastyPolls };
 }
 
 function validatedPeriods(rows, final) {

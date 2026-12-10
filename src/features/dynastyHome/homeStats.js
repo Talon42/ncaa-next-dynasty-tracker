@@ -1,0 +1,82 @@
+export const BOWL_POLL_FIRST_WEEK = 11;
+
+export const LEADER_CATEGORIES = [
+  { key: "passYds", title: "Passing yards" }, { key: "rushYds", title: "Rushing yards" },
+  { key: "recvYds", title: "Receiving yards" }, { key: "defTkl", title: "Tackles" },
+  { key: "defSack", title: "Sacks" }, { key: "defInt", title: "Interceptions" },
+];
+
+export function topSeasonPlayers(rows, allowedTeams) {
+  const leaders = LEADER_CATEGORIES.map(({ key, title }) => ({ key, title, players: [] }));
+  for (const row of rows) {
+    if (!row.playerUid || !allowedTeams.has(String(row.tgid))) continue;
+    for (const { key, players } of leaders) {
+      const value = row[key];
+      if (!Number.isFinite(value) || value <= 0) continue;
+      const index = players.findIndex(({ value: preceding, pgid }) =>
+        value > preceding || (value === preceding && Number(row.pgid) < Number(pgid)));
+      if (index < 0 && players.length >= 3) continue;
+      players.splice(index < 0 ? players.length : index, 0,
+        { playerUid: row.playerUid, teamId: String(row.tgid), pgid: row.pgid, value });
+      if (players.length > 3) players.pop();
+    }
+  }
+  return leaders;
+}
+
+const storyStats = {
+  passing: [["passYds", "Pass yds"], ["passTd", "Pass TD"], ["passComp", "Completions"]],
+  rushing: [["rushYds", "Rush yds"], ["rushTd", "Rush TD"], ["rushAtt", "Carries"]],
+  receiving: [["recvYds", "Rec yds"], ["recvTd", "Rec TD"], ["recvCat", "Catches"]],
+  defense: [["defTkl", "Tackles"], ["defSack", "Sacks"], ["defInt", "INT"]],
+  sacks: [["defSack", "Sacks"], ["defTfl", "TFL"], ["defTkl", "Tackles"]],
+  picks: [["defInt", "INT"], ["defPDef", "Pass breakups"], ["defTkl", "Tackles"]],
+  kicking: [["fgm", "FG made"], ["fga", "FG attempts"], ["fgLong", "Long"]],
+  punting: [["puntYds", "Punt yds"], ["puntAtt", "Punts"], ["puntLong", "Long"]],
+  line: [["olPancakes", "Pancakes"], ["olSacksAllowed", "Sacks allowed"]],
+  returns: [["krYds", "Kick return yds"], ["prYds", "Punt return yds"], ["krTd", "Kick return TD"], ["prTd", "Punt return TD"]],
+};
+function hintedCategory(text) {
+  const hints = [
+    ["returns", /\b(kick|punt)[ -]return|\breturn(er|s)?\b/i],
+    ["sacks", /\b(sacks?|pass[ -]rush|backfield)\b/i],
+    ["picks", /\b(interceptions?|pick[ -]?six|picked off)\b/i],
+    ["defense", /\b(defen[cs]e|defensive|tackles?|shutdown)\b/i],
+    ["passing", /\b(pass(?:es|er|ing)?|quarterback|throws?|through the air|air raid)\b/i],
+    ["receiving", /\b(catch(?:es)?|caught|receiv(?:er|ing)|receptions?|hands)\b/i],
+    ["rushing", /\b(rush(?:es|er|ing)?|runn(?:ing|er)|ground game|carries|tailback)\b/i],
+    ["kicking", /\b(field goal|kicker|kicks)\b/i],
+    ["punting", /\bpunt(?:s|er|ing)?\b/i],
+    ["line", /\b(block(?:s|er|ing)|pancakes)\b/i],
+  ];
+  return hints.find(([, pattern]) => pattern.test(text ?? ""))?.[0];
+}
+
+function positionCategory(position) {
+  if (position === 0) return "passing";
+  if ([1, 2].includes(position)) return "rushing";
+  if ([3, 4].includes(position)) return "receiving";
+  if (position >= 5 && position <= 9) return "line";
+  if (position >= 10 && position <= 18) return "defense";
+  if (position === 19) return "kicking";
+  if (position === 20) return "punting";
+}
+
+export function featuredSeasonStats(cover, player) {
+  if (!player) return [];
+  for (const key of new Set([hintedCategory(cover?.headline), hintedCategory(cover?.summary), positionCategory(player.position)])) {
+    const fields = storyStats[key] ?? [];
+    if (!fields.some(([stat]) => Number.isFinite(player[stat]) && player[stat] > 0)) continue;
+    return fields.flatMap(([stat, label]) => Number.isFinite(player[stat]) ? [{ stat, label, value: player[stat] }] : []).slice(0, 3);
+  }
+  return [];
+}
+
+export function pollForEdition(snapshot, week) {
+  return { ap: snapshot?.ap ?? [],
+    bowl: week >= BOWL_POLL_FIRST_WEEK && snapshot?.week >= BOWL_POLL_FIRST_WEEK ? snapshot.bowl ?? [] : [] };
+}
+
+export function activePollForEdition(bowl, choice) {
+  return bowl.length && choice !== "ap" ? "bowl" : "ap";
+}

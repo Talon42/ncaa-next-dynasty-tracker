@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import MatchupCard from "../../components/football/MatchupCard";
 import PageHeader from "../../components/PageHeader";
 import { db, getImportedSeasonYears } from "../../database/db";
 import { positionLabel } from "../../domain/players/playerStatsUtils";
@@ -7,6 +8,7 @@ import { hasSeasonGameResult } from "../../domain/games/gameResults";
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { loadTeamLogos } from "../../services/logoService";
 import { pickTeamPrimaryColor } from "../../services/teamColorService";
+import { activePollForEdition, BOWL_POLL_FIRST_WEEK, featuredSeasonStats, pollForEdition, topSeasonPlayers } from "./homeStats";
 import { buildWeeklyEdition, getEditionWeeks } from "./weeklyEdition";
 
 const weekLabel = (week) => week === 0 ? "Preseason" : `Week ${week}`;
@@ -24,19 +26,31 @@ function useSeasonYears(dynastyId) {
   return result?.dynastyId === dynastyId ? result : null;
 }
 
+async function loadHomeStats(dynastyId, year, teams) {
+  const rows = await db.playerSeasonStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray();
+  const leaders = topSeasonPlayers(rows, new Set(teams.map((team) => String(team.tgid))));
+  const uids = [...new Set(leaders.flatMap((category) => category.players.map((player) => player.playerUid)))];
+  const profiles = await db.playerIdentities.bulkGet(uids.map((uid) => [dynastyId, uid]));
+  const names = new Map(uids.map((uid, index) => [uid,
+    [profiles[index]?.firstName, profiles[index]?.lastName].filter(Boolean).join(" ")]));
+  return { leaders, names, players: new Map(rows.map((row) => [Number(row.pgid), row])) };
+}
+
 function useEditionData(dynastyId, year) {
   const [result, setResult] = useState(null);
   useEffect(() => {
     if (!dynastyId || year == null) return undefined;
     let active = true;
     const scope = { dynastyId, seasonYear: year };
-    Promise.all([
-      loadDynastyGames(dynastyId, year),
-      db.teamSeasons.where(scope).toArray(),
-      db.coaches.where(scope).toArray(),
-      loadTeamLogos(dynastyId).catch(() => []),
-    ]).then(([games, teams, coaches, logos]) => {
-      if (active) setResult({ dynastyId, year, games,
+    async function load() {
+      const [games, teams, coaches, logos] = await Promise.all([
+        loadDynastyGames(dynastyId, year),
+        db.teamSeasons.where(scope).toArray(),
+        db.coaches.where(scope).toArray(),
+        loadTeamLogos(dynastyId).catch(() => []),
+      ]);
+      const stats = await loadHomeStats(dynastyId, year, teams).catch(() => null);
+      if (active) setResult({ dynastyId, year, games, stats,
         names: new Map(teams.map((team) => [String(team.tgid), team.tdna || team.tmna])),
         pollRanks: new Map(teams.flatMap((team) => {
           const rank = Number(team.tcrk);
@@ -45,12 +59,31 @@ function useEditionData(dynastyId, year) {
         userTeamIds: coaches.filter((coach) => coach.isUser).map((coach) => String(coach.tgid)),
         logos: new Map(logos.filter(Boolean).map((logo) => [String(logo.tgid), logo.url])),
       });
-    }, () => {
-      if (active) setResult({ dynastyId, year, error: true });
-    });
+    }
+    load().catch(() => { if (active) setResult({ dynastyId, year, error: true }); });
     return () => { active = false; };
   }, [dynastyId, year]);
   return result?.dynastyId === dynastyId && result?.year === year ? result : null;
+}
+
+function useFeaturedSeasonStats(cover, data) {
+  const [verified, setVerified] = useState(null);
+  const row = cover?.featuredPlayerId != null && data?.stats?.players.get(Number(cover.featuredPlayerId));
+  const playerUid = row && row.playerUid;
+  const dynastyId = data?.dynastyId;
+  useEffect(() => {
+    let active = true;
+    if (playerUid && dynastyId) {
+      db.playerIdentities.get([dynastyId, playerUid]).then((identity) => {
+        if (active) setVerified({ dynastyId, playerUid,
+          name: [identity?.firstName, identity?.lastName].filter(Boolean).join(" ") });
+      }, () => {});
+    }
+    return () => { active = false; };
+  }, [playerUid, dynastyId]);
+  if (!row || String(row.tgid) !== cover.teamId || verified?.playerUid !== playerUid ||
+      verified?.dynastyId !== dynastyId || verified.name !== cover.featuredPlayer) return [];
+  return featuredSeasonStats(cover, row);
 }
 
 const displayName = (names, id) => names.get(String(id)) || `Team ${id}`;
@@ -119,7 +152,9 @@ function TeamMark({ teamId, logos, className }) {
   return src ? <img className={className} src={src} alt="" onError={(event) => { event.currentTarget.hidden = true; }} /> : null;
 }
 
-function MagazineCover({ cover, names, logos }) {
+function MagazineCover({ cover, data, year }) {
+  const { names, logos } = data;
+  const playerStats = useFeaturedSeasonStats(cover, data);
   const team = cover && names.get(cover.teamId);
   const game = cover?.game;
   const sides = game ? [
@@ -133,6 +168,12 @@ function MagazineCover({ cover, names, logos }) {
       <h3>{cover.headline}</h3>
       {cover.summary && <p>{cover.summary}</p>}
       {cover.featuredPlayer && <div className="dynastyHomeCoverFeature">Featured player <strong>{cover.featuredPlayer}</strong></div>}
+      {!!playerStats.length && <div className="dynastyHomeCoverStats">
+        <div className="dynastyHomeKicker">{year} season totals</div>
+        <dl>{playerStats.map(({ stat, label, value }) =>
+          <div key={stat}><dt>{label}</dt><dd>{value.toLocaleString("en-US")}</dd></div>
+        )}</dl>
+      </div>}
       {game && <div className="dynastyHomeCoverGame">
         <div className="dynastyHomeKicker">Featured game · Week {game.week} · Final</div>
         <div className="dynastyHomeCoverTeams">{sides.map(({ id, final }) =>
@@ -156,25 +197,25 @@ function MagazineCover({ cover, names, logos }) {
   </section>;
 }
 
-function RankedTeam({ id, data }) {
-  const rank = data.pollRanks.get(String(id));
-  return <span>{rank && <small className="dynastyHomeRank">#{rank} </small>}{displayName(data.names, id)}</span>;
+function LeagueMatchup({ game, data, year }) {
+  const final = hasSeasonGameResult(game);
+  const matchup = {
+    awayTgid: game.awayTgid, homeTgid: game.homeTgid,
+    awayName: displayName(data.names, game.awayTgid), homeName: displayName(data.names, game.homeTgid),
+    awayLogo: data.logos.get(String(game.awayTgid)), homeLogo: data.logos.get(String(game.homeTgid)),
+    awayRank: data.pollRanks.get(String(game.awayTgid)), homeRank: data.pollRanks.get(String(game.homeTgid)),
+    awayScore: final ? game.awayScore : null, homeScore: final ? game.homeScore : null,
+    winner: !final || game.awayScore === game.homeScore ? null : game.awayScore > game.homeScore ? "away" : "home",
+  };
+  return <MatchupCard matchup={matchup} compact seasonYear={year} />;
 }
 
-function LeagueScore({ game, data }) {
-  return <div className="dynastyHomeScore">
-    <RankedTeam id={game.awayTgid} data={data} /><strong>{game.awayScore}</strong>
-    <RankedTeam id={game.homeTgid} data={data} /><strong>{game.homeScore}</strong>
-  </div>;
-}
-
-function ExpandableRows({ items, label, render }) {
-  const visibleCount = 5;
+function ExpandableRows({ items, label, render, visibleCount = 5, listClass }) {
   return <>
-    <ul>{items.slice(0, visibleCount).map(render)}</ul>
+    <ul className={listClass}>{items.slice(0, visibleCount).map(render)}</ul>
     {items.length > visibleCount && <details className="dynastyHomeDetails">
       <summary>Show {items.length - visibleCount} more {label}</summary>
-      <ul>{items.slice(visibleCount).map(render)}</ul>
+      <ul className={listClass}>{items.slice(visibleCount).map(render)}</ul>
     </details>}
   </>;
 }
@@ -187,14 +228,14 @@ function LeagueUpdates({ games, matchups, data, finalsWeek, week, year, isPresea
     <p className="dynastyHomeLeagueNote kicker">Rankings use the latest imported Coaches Poll for this season.</p>
     {games.length > 0 && <div>
       <h3 className="dynastyHomeKicker">Final scores · Week {finalsWeek}</h3>
-      <ExpandableRows items={games} label="finals" render={(game) =>
-        <li key={gameKey(game)}><LeagueScore game={game} data={data} /></li>} />
+      <ExpandableRows items={games} label="finals" visibleCount={4} listClass="dynastyHomeMatchups" render={(game) =>
+        <li key={gameKey(game)}><LeagueMatchup game={game} data={data} year={year} /></li>} />
       {finalsWeek !== week && <Link to={scheduleUrl(finalsWeek)}>See Week {finalsWeek} results</Link>}
     </div>}
     {matchups.length > 0 && <div>
       <h3 className="dynastyHomeKicker">On the schedule · Week {week}</h3>
-      <ExpandableRows items={matchups} label="matchups" render={(game) =>
-        <li key={gameKey(game)}><RankedTeam id={game.awayTgid} data={data} /> <span className="kicker">at</span> <RankedTeam id={game.homeTgid} data={data} /></li>} />
+      <ExpandableRows items={matchups} label="matchups" visibleCount={4} listClass="dynastyHomeMatchups" render={(game) =>
+        <li key={gameKey(game)}><LeagueMatchup game={game} data={data} year={year} /></li>} />
     </div>}
     {!games.length && !matchups.length && <p className="kicker">{isPreseason ? "Regular-season play has not started in this edition." :
       (data.pollRanks.size ? "No Top 25 matchups are available for this week." : "No Coaches Poll is available for this season.")}</p>}
@@ -206,15 +247,63 @@ function NotableInjuries({ snapshot, logos }) {
   return <section className="dynastyHomeInjuries" aria-labelledby="dynasty-home-injuries">
     <h2 id="dynasty-home-injuries">Notable injuries <span>85+ OVR</span></h2>
     {snapshot ? <>
-      <p className="kicker">Injury report from the latest refresh · {snapshot.seasonYear} · {weekLabel(snapshot.week)}</p>
+      <p className="kicker">Latest refresh · {snapshot.seasonYear} · {weekLabel(snapshot.week)} · Estimated time remaining</p>
       {snapshot.players.length ? <ExpandableRows items={snapshot.players} label="players" render={(player) =>
         <li key={player.sourcePlayerId ?? `${player.teamId}:${player.name}:${player.position}`}>
           <TeamMark teamId={player.teamId} logos={logos} />
           <strong>{player.name}</strong><span>{[positionLabel(player.position), player.teamName].filter(Boolean).join(" · ")}</span>
           <strong aria-label={`${player.overall} overall`}>{player.overall}</strong>
+          <span className="dynastyHomeInjuryDuration">{Number.isInteger(player.weeksRemaining)
+            ? `${player.weeksRemaining} ${player.weeksRemaining === 1 ? "wk" : "wks"}` : "No return date"}</span>
         </li>
       } /> : <p className="kicker">No injured players rated 85 or higher in the latest save.</p>}
     </> : <p className="kicker">Refresh Dynasty to load the injury report from the save.</p>}
+  </section>;
+}
+
+function SeasonLeaders({ data, year }) {
+  const categories = data.stats?.leaders.filter(({ players }) => players.length) ?? [];
+  return <section className="dynastyHomeDigest" aria-labelledby="dynasty-home-leaders">
+    <h2 id="dynasty-home-leaders">Season leaders</h2>
+    <p className="kicker">{year} totals from the latest season import</p>
+    {categories.length ? <div className="dynastyHomeLeaderGrid">
+      {categories.map(({ key, title, players }) => <div key={key}>
+        <h3 className="dynastyHomeKicker">{title}</h3>
+        <ol>{players.map(({ playerUid, teamId, value }) =>
+          <li key={playerUid}>
+            <TeamMark teamId={teamId} logos={data.logos} />
+            <div><Link to={`/player/${playerUid}?season=${year}`}>{data.stats.names.get(playerUid) || "Unnamed player"}</Link>
+              <small>{displayName(data.names, teamId)}</small></div>
+            <strong>{value.toLocaleString("en-US")}</strong>
+          </li>
+        )}</ol>
+      </div>)}
+    </div> : <p className="kicker">No season stats are available yet.</p>}
+  </section>;
+}
+
+function PollTile({ snapshot, week, year, data }) {
+  const [choice, setChoice] = useState(null);
+  const { ap, bowl } = pollForEdition(snapshot, week);
+  const active = activePollForEdition(bowl, choice);
+  const rankings = active === "bowl" ? bowl : ap;
+  return <section className="dynastyHomeDigest dynastyHomePoll" aria-labelledby="dynasty-home-poll">
+    <div className="dynastyHomePollHeader">
+      <h2 id="dynasty-home-poll">{active === "bowl" ? "Bowl rankings" : "AP Top 25"}</h2>
+      {!!bowl.length && <select aria-label="Ranking poll" value={active} onChange={(event) => setChoice(event.target.value)}>
+        <option value="ap">AP Top 25</option><option value="bowl">Bowl rankings</option>
+      </select>}
+    </div>
+    {rankings.length ? <>
+      <p className="kicker">Latest saved poll · {year} · {weekLabel(snapshot.week)}</p>
+      <ExpandableRows items={rankings} label="teams" render={({ teamId, rank }) =>
+        <li key={teamId}><strong>#{rank}</strong><TeamMark teamId={teamId} logos={data.logos} />
+          <Link to={`/team/${teamId}?season=${year}`}>{displayName(data.names, teamId)}</Link></li>
+      } />
+    </> : <p className="kicker">No AP poll snapshot on file. Refresh with a save from this season.</p>}
+    {!bowl.length && <p className="kicker">{week < BOWL_POLL_FIRST_WEEK ?
+      `Bowl rankings appear starting Week ${BOWL_POLL_FIRST_WEEK} in current NEXT builds.` :
+      "No bowl rankings on file for this edition."}</p>}
   </section>;
 }
 
@@ -271,10 +360,14 @@ export default function DynastyHome({ dynasty }) {
       <>
         <div className="dynastyHomeLead">
           <TeamOverview teams={edition.teams} data={data} year={year} isPreseason={week === 0} week={week} />
-          <MagazineCover cover={edition.cover} names={data.names} logos={data.logos} />
+          <MagazineCover cover={edition.cover} data={data} year={year} />
         </div>
         <LeagueUpdates games={edition.leagueFinals} matchups={edition.leagueMatchups} data={data}
           finalsWeek={edition.finalsWeek} week={week} year={year} isPreseason={week === 0} />
+        <div className="dynastyHomeDigestGrid">
+          <SeasonLeaders data={data} year={year} />
+          <PollTile snapshot={dynasty.dynastyPolls?.[year]} week={week} year={year} data={data} />
+        </div>
         <NotableInjuries snapshot={dynasty.injurySnapshot} logos={data.logos} />
       </>}
   </div>;

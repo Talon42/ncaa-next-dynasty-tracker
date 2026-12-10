@@ -200,8 +200,17 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const featuredScore = home.getByRole("table", { name: "Featured game scoring by quarter" });
       await featuredScore.getByRole("row", { name: "Washington 3 0 9 0 12" }).waitFor();
       await featuredScore.getByRole("row", { name: "USC 7 14 7 14 42" }).waitFor();
+      await home.locator(".dynastyHomeCoverStats").getByText("565", { exact: true }).waitFor();
+      await home.locator(".dynastyHomeCoverStats").getByText("2026 season totals", { exact: true }).waitFor();
+      await home.getByRole("region", { name: "AP Top 25" }).getByRole("link", { name: "Ohio State", exact: true }).waitFor();
+      await home.getByRole("region", { name: "Season leaders" }).getByRole("heading", { name: "Passing yards" }).waitFor();
+      check("ranked team-season leader list is capped at three", await home.locator(".dynastyHomeLeaderGrid ol").first().locator("li").count(), 3);
+      check("before Week 11 the AP tile does not offer an unreleased bowl poll",
+        await home.getByRole("combobox", { name: "Ranking poll" }).count(), 0);
+      const injuryRow = injuries.locator("li").filter({ hasText: "Jadan Baugh" });
+      await injuryRow.getByText(/wks?|No return date/).waitFor();
       const league = home.getByRole("region", { name: /Around the league/ });
-      const scores = await league.locator(".dynastyHomeScore").all();
+      const scores = await league.locator('.dynastyHomeScoreCard[data-final="true"]').all();
       check("league has ranked finals", scores.length > 0, true);
       check("every league final has at least one Top 25 team",
         (await Promise.all(scores.map((score) => score.locator(".dynastyHomeRank").count()))).every(Boolean), true);

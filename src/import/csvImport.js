@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import { mergeMagazineEditions, nextInjurySnapshot } from "./magazineArchive.js";
+import { mergeMagazineEditions, mergePollSnapshot, nextInjurySnapshot } from "./magazineArchive.js";
 import { db, getDynasty } from "../database/db";
 import { ensureCoachQuotesForSeason } from "../services/coachQuotes";
 import { upsertTeamLogosFromSeasonTeams } from "../services/logoService";
@@ -1347,6 +1347,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         throw new Error("The archive changed during import. Click Refresh Dynasty again to review the save.");
       }
       const magazineEditions = mergeMagazineEditions(current.magazineEditions, year, progress?.magazineCovers, { preserve: true });
+      const dynastyPolls = plan?.stale ? current.dynastyPolls : mergePollSnapshot(current.dynastyPolls, year, progress);
       if (progress?.dynastyPhase) {
         const isCurrentSave = current.currentYear == null || year >= Number(current.currentYear) ||
           year >= Number(current.lastDynastyImport?.seasonYear);
@@ -1357,6 +1358,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         ]) : [[], [], []];
         await db.dynasties.update(dynastyId, {
           ...(magazineEditions !== current.magazineEditions ? { magazineEditions } : {}),
+          ...(dynastyPolls !== current.dynastyPolls ? { dynastyPolls } : {}),
           ...(isCurrentSave ? {
             dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
             ...(!plan?.historical && !plan?.stale && Array.isArray(progress.notableInjuries) ?
@@ -1987,6 +1989,8 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       const dynastyPatch = { archiveRevision };
       const magazineEditions = mergeMagazineEditions(d.magazineEditions, year, progress?.magazineCovers);
       if (magazineEditions !== d.magazineEditions) dynastyPatch.magazineEditions = magazineEditions;
+      const dynastyPolls = mergePollSnapshot(d.dynastyPolls, year, progress);
+      if (dynastyPolls !== d.dynastyPolls) dynastyPatch.dynastyPolls = dynastyPolls;
       if (progress?.dynastyPhase && !plan?.historical) {
         if (Array.isArray(progress.notableInjuries)) {
           dynastyPatch.injurySnapshot = nextInjurySnapshot(d.injurySnapshot, year, progress);
