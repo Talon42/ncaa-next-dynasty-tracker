@@ -484,6 +484,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(240px, 1fr));
   gap: 12px;
+  min-width: 0;
 }
 
 .matchupWeekGroups {
@@ -591,7 +592,15 @@
 @media (max-width: 1440px) {
   .matchupGrid,
   .matchupGridPostseason {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  }
+
+  .matchupCard .matchupTeamName {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 

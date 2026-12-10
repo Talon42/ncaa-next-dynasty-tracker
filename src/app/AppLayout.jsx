@@ -23,19 +23,19 @@ function MobileHeader({ dynasty, pathname, navigate, search, backgroundLocation,
   return (
     <div className="mobileHeader">
       <div className="container mobileHeaderBar">
-        <div className="mobileHeaderActions">
+        <div className="mobileBrandGroup">
           <button className="headerHamburger" onClick={() => setDrawerOpen(true)} aria-label="Open navigation" title="Open navigation">
             <span /><span /><span />
           </button>
+          <div className="mobileTitle">NCAA Next Dynasty Tracker</div>
         </div>
-        <div className="mobileTitle">NCAA Next Dynasty Tracker</div>
-      </div>
-      <div className="container mobileStatusWrap">
-        <DynastyStatusCard dynasty={dynasty.activeDynasty} />
-        <div className="mobileDynastyActions">
+        <div className="mobileStatusWrap"><DynastyStatusCard dynasty={dynasty.activeDynasty} compact /></div>
+        <div className="mobileDynastyActions" aria-label="Dynasty actions">
           {dynasty.activeDynasty && <button className="primary" onClick={dynasty.source.refreshDynasty}
-            disabled={!dynasty.source.activeSource || Boolean(dynasty.source.dynastyRefresh)}>Refresh Dynasty</button>}
-          <button className="sidebarBtn" onClick={() => dynasty.setShowDynastyManager(true)}>Manage Dynasties</button>
+            aria-label="Refresh Dynasty" title="Refresh Dynasty"
+            disabled={!dynasty.source.activeSource || Boolean(dynasty.source.dynastyRefresh)}><span className="mobileActionLong">Refresh Dynasty</span><span className="mobileActionShort">Refresh</span></button>}
+          <button className="sidebarBtn" onClick={() => dynasty.setShowDynastyManager(true)}
+            aria-label="Manage Dynasties" title="Manage Dynasties"><span className="mobileActionLong">Manage Dynasties</span><span className="mobileActionShort">Manage</span></button>
         </div>
       </div>
       {drawerOpen ? (

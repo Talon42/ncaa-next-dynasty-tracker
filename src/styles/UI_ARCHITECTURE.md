@@ -48,6 +48,8 @@ The application keeps three layout modes:
 
 At exactly 1440px, compact shell rules apply. Desktop drawer positioning begins above 1440px so the two shell modes do not overlap at the boundary.
 
+From 810px through 1440px, the compact shell uses one horizontal toolbar for navigation, application identity, active dynasty status, and dynasty actions. The toolbar reuses `DynastyStatusCard` in its compact variant and preserves the navigation drawer and search. Content-sized actions retain their full accessible labels when the visible labels shorten at tablet widths. The desktop sidebar and its status card remain unchanged above 1440px.
+
 ## Shared table overflow
 
 `.tableWrap` and `.statsTableWrap` are bounded by their parent and provide horizontal scrolling locally. This keeps wide columns available without creating document-level horizontal scrolling. Tables retain their existing column content and desktop density. Feature-specific table rules may define intentional column widths, group-row visibility, or compact layouts; shared wrapper overflow does not replace those rules.
@@ -65,6 +67,8 @@ Dialogs retain their approved maximum widths and are bounded by the viewport. Lo
 ## Feature-specific exceptions
 
 - Player and team stats use existing compact group-header and column adaptations at 1440px and 1024px as defined in shared table and feature styles.
+- Schedule, conference championship, and bowl result matchup grids use shared fluid columns with approximately 310 px minimum cards at compact widths; container width determines whether two or three columns fit. Team labels truncate within their row so scores remain visible. CFP bracket presentation remains feature-owned and unchanged.
+- Compact Schedule / Results cards retain the same horizontal page padding as other routed pages, including Postseason.
 - Team Stats retains its intentional team-column sizing and compact stat column behavior.
 - Profile typography adaptations below 700px and 420px, and recruit profile adaptation below 480px, are outside the supported minimum-width range; they remain legacy rules and do not define supported tablet behavior.
 - Awards, coaches, and game views retain their localized responsive rules where their feature structure requires them. Shared shell and table policies take precedence for overall layout and overflow.

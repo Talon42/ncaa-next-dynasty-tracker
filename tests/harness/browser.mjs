@@ -173,8 +173,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await button("Select Dynasty Folder").click();
       await page.getByText("Save folder: Regression fixture", { exact: true }).waitFor();
       await button("Close modal").click();
+      await page.setViewportSize({ width: 810, height: 1080 });
       await refresh();
       await waitForRefreshClose();
+      await page.setViewportSize({ width: 1600, height: 1000 });
       const firstRefresh = await archived();
       check("first refresh", [firstRefresh.currentYear, firstRefresh.week, firstRefresh.games], [2026, 6, 897]);
       check("loaded-save status is persisted and visible", await page.evaluate((status) => ({
@@ -199,6 +201,67 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await managerDialog.waitFor({ state: "visible" });
       check("Manage Dynasties uses the same Senior Bowl label",
         (await managerDialog.locator(".dynastyManagerRow").first().innerText()).includes("Senior Bowl"), true);
+      await page.keyboard.press("Escape");
+      await managerDialog.waitFor({ state: "hidden" });
+      await page.goto(base);
+      await page.getByRole("heading", { name: /Schedule/ }).first().waitFor();
+      await page.getByRole("combobox", { name: "Season" }).waitFor({ state: "visible" });
+      await page.getByRole("combobox", { name: "Conference" }).waitFor({ state: "visible" });
+      await page.getByRole("combobox", { name: "Week" }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Cards", exact: true }).click();
+      await page.locator(".matchupGrid .matchupCard").first().waitFor({ state: "visible" });
+      for (const viewport of [
+        { width: 2560, height: 1440, compact: false },
+        { width: 1920, height: 1080, compact: false },
+        { width: 1366, height: 768, compact: true, columns: 3 },
+        { width: 1080, height: 810, compact: true, columns: 3 },
+        { width: 810, height: 1080, compact: true, columns: 2 },
+      ]) {
+        await page.setViewportSize(viewport);
+        const layout = await page.evaluate(() => {
+          const visible = (element) => Boolean(element && getComputedStyle(element).display !== "none");
+          const toolbar = document.querySelector(".mobileHeader");
+          const toolbarBar = document.querySelector(".mobileHeaderBar");
+          const groups = [...document.querySelectorAll(".mobileBrandGroup, .mobileStatusWrap, .mobileDynastyActions")];
+          const grid = document.querySelector(".matchupGrid");
+          const gridBox = grid?.getBoundingClientRect();
+          const cards = [...(grid?.querySelectorAll(".matchupCard") || [])].map((card) => card.getBoundingClientRect());
+          return {
+            documentFits: document.documentElement.scrollWidth <= innerWidth,
+            toolbarVisible: visible(toolbar),
+            sidebarVisible: visible(document.querySelector(".sidebar")),
+            groupsFit: !toolbarBar || groups.every((group) => {
+              const box = group.getBoundingClientRect();
+              const bar = toolbarBar.getBoundingClientRect();
+              return box.left >= bar.left - 1 && box.right <= bar.right + 1;
+            }),
+            gridFits: !gridBox || cards.every((card) => card.left >= gridBox.left - 1 && card.right <= gridBox.right + 1),
+            compactColumns: grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : null,
+          };
+        });
+        check(`responsive shell and content containment at ${viewport.width}px`, layout.documentFits && layout.groupsFit && layout.gridFits,
+          true);
+        check(`shell mode at ${viewport.width}px`, [layout.toolbarVisible, layout.sidebarVisible],
+          viewport.compact ? [true, false] : [false, true]);
+        if (viewport.compact) check(`matchup grid columns at ${viewport.width}px`, layout.compactColumns, viewport.columns);
+      }
+      await page.setViewportSize({ width: 810, height: 1080 });
+      const compactRefresh = button("Refresh Dynasty");
+      await compactRefresh.waitFor({ state: "visible" });
+      check("compact refresh action remains enabled with an active source", await compactRefresh.isEnabled(), true);
+      await page.getByRole("button", { name: "Open navigation" }).click();
+      const compactDrawer = page.locator(".mobileDrawer");
+      await compactDrawer.waitFor({ state: "visible" });
+      await compactDrawer.getByRole("textbox", { name: "Search teams, coaches, or players" }).waitFor({ state: "visible" });
+      await compactDrawer.getByRole("link", { name: "Postseason", exact: true }).click();
+      await page.getByRole("heading", { name: "Postseason", exact: true }).waitFor();
+      check("compact navigation closes the drawer after routing", await page.locator(".mobileDrawer").count(), 0);
+      const bowlResultsTab = page.getByRole("button", { name: "Bowl Results", exact: true });
+      await bowlResultsTab.waitFor({ state: "visible" });
+      await bowlResultsTab.click();
+      check("Postseason Bowl Results control activates", /\bactive\b/.test(await bowlResultsTab.getAttribute("class")), true);
+      await page.getByRole("button", { name: "Manage Dynasties", exact: true }).click();
+      await managerDialog.waitFor({ state: "visible" });
       await page.keyboard.press("Escape");
       await managerDialog.waitFor({ state: "hidden" });
       await page.goto(base + "recruiting");

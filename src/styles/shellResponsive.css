@@ -27,16 +27,56 @@
 
 @media (max-width: 1440px) {
   .mobileHeader {
-    /* Keep the existing stacked header/status arrangement from the block layout. */
-    display: block;
+    display: flex;
     font-size: 1rem;
+    min-height: 72px;
+    box-sizing: border-box;
+    padding: 8px 0;
+    margin-bottom: 8px;
   }
 
-  .mobileHeaderBar { padding-top: 0; }
-  .mobileStatusWrap { padding-bottom: 10px; }
+  .mobileHeaderBar {
+    display: grid;
+    grid-template-columns: minmax(145px, 0.9fr) minmax(210px, 1.5fr) auto;
+    align-items: center;
+    justify-content: initial;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .mobileBrandGroup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding-right: 12px;
+    border-right: 1px solid var(--border);
+  }
+
+  .mobileTitle {
+    min-width: 0;
+    text-align: left;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .mobileStatusWrap { min-width: 0; }
   .mobileStatusWrap .dynastyStatusCard { margin: 0; }
-  .mobileDynastyActions { display: flex; gap: 8px; margin-top: 8px; }
-  .mobileDynastyActions > button { flex: 1; min-width: 0; justify-content: center; }
+  .mobileDynastyActions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+  }
+  .mobileDynastyActions > button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .mobileActionShort { display: none; }
 
   .headerTrigger,
   .headerNavBtn {
@@ -78,10 +118,6 @@
     margin-right: 0;
   }
 
-  .routedCard.cardSchedule {
-    padding-left: 0;
-    padding-right: 0;
-  }
 }
 
 @media (max-width: 620px) {
@@ -95,35 +131,57 @@
 @media (max-width: 1024px) {
   .mobileHeader {
     --header-control-h: 30px;
-    padding: 10px 0;
+    padding: 8px 0;
   }
 
-  .headerMenus {
-    gap: 6px;
+  .mobileHeaderBar {
+    grid-template-columns: minmax(132px, 0.8fr) minmax(190px, 1.4fr) auto;
+    gap: 8px;
   }
 
-  .headerNavButtons {
-    gap: 4px;
-    flex-wrap: wrap;
+  .mobileBrandGroup {
+    gap: 7px;
+    padding-right: 8px;
   }
 
-  .headerTrigger {
-    padding: 0 8px;
-  }
+  .mobileTitle { font-size: 12px; }
+  .mobileStatusWrap .dynastyStatusCard.compact { gap: 6px; padding-inline: 6px; }
+  .mobileStatusWrap .dynastyStatusLogo { width: 32px; height: 32px; }
+  .mobileStatusWrap .dynastyStatusIdentity > strong { font-size: 13px; }
+  .mobileStatusWrap .dynastyStatusIdentity > span:last-child { font-size: 11px; }
+  .mobileStatusWrap .dynastyStatusRecord { font-size: 15px; }
+  .mobileDynastyActions { gap: 6px; }
+  .mobileDynastyActions > button { padding-inline: 8px; font-size: 12px; }
+  .mobileActionLong { display: none; }
+  .mobileActionShort { display: inline; }
 
-  .headerNavBtn {
-    padding: 4px 6px;
-    max-width: 140px;
-  }
+  .headerMenus { gap: 6px; }
+  .headerNavButtons { gap: 4px; flex-wrap: wrap; }
+  .headerTrigger { padding: 0 8px; }
+  .headerNavBtn { padding: 4px 6px; max-width: 140px; }
+  .headerAddSeason { font-size: 20px; }
 
-  .headerAddSeason {
-    font-size: 20px;
+  .mobileHeader .headerHamburger {
+    width: var(--header-control-h);
+    height: var(--header-control-h);
   }
 
   .shell,
   .shellGrid {
     max-width: 100%;
   }
+}
+
+@media (max-width: 900px) {
+  .mobileHeaderBar {
+    grid-template-columns: minmax(112px, 0.7fr) minmax(180px, 1.3fr) auto;
+    gap: 6px;
+  }
+
+  .mobileBrandGroup { gap: 6px; padding-right: 6px; }
+  .mobileTitle { font-size: 11px; }
+  .mobileDynastyActions { gap: 4px; }
+  .mobileDynastyActions > button { padding-inline: 6px; }
 }
 
 /* Shared surfaces used by the frame and routed pages. */

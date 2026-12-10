@@ -83,7 +83,7 @@ export default function DynastyStatusCard({ dynasty, compact = false }) {
           <div className="dynastyStatusIdentity">
             <span className="dynastyStatusSeason">{status?.seasonYear ?? "Dynasty"}</span>
             <strong title={teamName}>{teamName || "Loading team…"}</strong>
-            <span>{status?.label || "Awaiting first import"}</span>
+            <span title={status?.label || "Awaiting first import"}>{status?.label || "Awaiting first import"}</span>
           </div>
           <strong className="dynastyStatusRecord" aria-label={`Record ${record}`}>{record}</strong>
         </>

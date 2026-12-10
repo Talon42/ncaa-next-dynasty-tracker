@@ -534,6 +534,32 @@ body.mobile-drawer-open {
   overflow: hidden;
 }
 
+.dynastyStatusCard.compact {
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px 10px 11px;
+}
+
+.dynastyStatusCard.compact .dynastyStatusLogo {
+  width: 36px;
+  height: 36px;
+}
+
+.dynastyStatusCard.compact .dynastyStatusIdentity > strong,
+.dynastyStatusCard.compact .dynastyStatusIdentity > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dynastyStatusCard.compact .dynastyStatusIdentity > span:last-child {
+  min-width: 0;
+}
+
+.dynastyStatusCard.compact .dynastyStatusRecord {
+  font-size: 17px;
+}
+
 .dynastyStatusCard::after {
   position: absolute;
   inset: auto 0 0;
