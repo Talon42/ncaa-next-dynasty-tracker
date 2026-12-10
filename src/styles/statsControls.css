@@ -232,7 +232,7 @@
   max-width: min(320px, 84vw);
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1440px) {
   .filterMenuBtn {
     display: inline-flex;
   }

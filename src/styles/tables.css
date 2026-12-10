@@ -3,21 +3,13 @@
 .statsTableWrap {
   max-width: 100%;
   min-width: 0;
-  overflow-x: visible;
-  overflow-y: visible;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   position: relative;
   /* Wrapper handles outer border and rounded corners */
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  overflow: hidden;
-}
-
-@media (max-width: 1024px) {
-  .tableWrap,
-  .statsTableWrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
+  overflow-y: hidden;
 }
 
 
