@@ -36,8 +36,7 @@ export function buildWeeklyEdition({ games, week, covers, userTeamIds, isHistori
       else ties++;
     }
     return {
-      teamId, current, last: prior.at(-1) ?? null,
-      next: later[0] ?? null, upcoming,
+      teamId, current, last: results.at(-1) ?? null, upcoming,
       record: `${wins}-${losses}${ties ? `-${ties}` : ""}`,
     };
   });

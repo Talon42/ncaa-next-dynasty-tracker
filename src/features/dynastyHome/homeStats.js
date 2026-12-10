@@ -72,6 +72,24 @@ export function featuredSeasonStats(cover, player) {
   return [];
 }
 
+// Use the decoded rating (povr), not the raw PLAY lookup level (overall).
+export function topRatedMatchupPlayers(rows, matchupTeams) {
+  const byTeam = new Map([...matchupTeams].map((id) => [id, []]));
+  for (const row of rows) {
+    const list = byTeam.get(String(row.tgid));
+    if (!list || !row.playerUid || !Number.isInteger(row.povr) || row.povr < 1 || row.povr > 99) continue;
+    list.push(row);
+  }
+  for (const [id, list] of byTeam) {
+    const players = list.sort((a, b) => b.povr - a.povr || String(a.playerUid).localeCompare(String(b.playerUid))).slice(0, 2);
+    byTeam.set(id, players.map((row) => ({
+      playerUid: row.playerUid, position: row.position, overall: row.povr,
+      stat: featuredSeasonStats(null, row).find(({ value }) => value > 0),
+    })));
+  }
+  return byTeam;
+}
+
 export function pollForEdition(snapshot, week) {
   return { ap: snapshot?.ap ?? [],
     bowl: week >= BOWL_POLL_FIRST_WEEK && snapshot?.week >= BOWL_POLL_FIRST_WEEK ? snapshot.bowl ?? [] : [] };

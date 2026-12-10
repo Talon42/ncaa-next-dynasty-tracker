@@ -1,21 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { hasSeasonGameResult } from "../../domain/games/gameResults";
+import TeamGamePreview from "./TeamGamePreview";
 import { positionLabel } from "../../domain/players/playerStatsUtils";
 import { pickTeamPrimaryColor } from "../../services/teamColorService";
 
 const displayName = (names, id) => names.get(String(id)) || `Team ${id}`;
 const gameKey = (game) => `${game.week}:${game.sgnm}:${game.homeTgid}:${game.awayTgid}`;
-
-function teamGame(game, teamId, names) {
-  const home = String(game.homeTgid) === teamId;
-  const matchup = `${home ? "vs." : "at"} ${displayName(names, home ? game.awayTgid : game.homeTgid)}`;
-  if (!hasSeasonGameResult(game)) return matchup;
-  const us = Number(home ? game.homeScore : game.awayScore);
-  const them = Number(home ? game.awayScore : game.homeScore);
-  const outcome = us === them ? "T" : us > them ? "W" : "L";
-  return `${outcome} ${us}–${them} ${matchup}`;
-}
 
 function TeamLeaders({ leaders = [], names, year }) {
   const leadersWithStats = leaders.filter(({ players }) => players.length);
@@ -65,8 +55,8 @@ function TeamUpcoming({ games, teamId, data, year }) {
   };
   return <div className="dynastyHomeTeamPane">
     <h4>Upcoming schedule</h4>
-    <p className="dynastyHomeTeamMeta">From the selected edition</p>
-    {games.length ? <ul>{games.slice(0, 4).map(render)}</ul> : <p className="kicker">No upcoming games on the schedule.</p>}
+    <p className="dynastyHomeTeamMeta">After the next matchup</p>
+    {games.length ? <ul>{games.slice(0, 4).map(render)}</ul> : <p className="kicker">No further games on the schedule.</p>}
     {games.length > 4 && <details className="dynastyHomeDetails dynastyHomeTeamMore">
       <summary>Show {games.length - 4} more games</summary>
       <ul>{games.slice(4).map(render)}</ul>
@@ -122,18 +112,14 @@ export default function TeamOverview({ teams, data, year, isPreseason, snapshot 
             <h3><Link to={`/team/${teamId}?season=${year}`}>{displayName(data.names, teamId)}</Link></h3>
             <span className="dynastyHomeRecord" aria-label={`Record ${record}`}>{record}</span>
           </div>
-          <dl className="dynastyHomeTeamFacts">
-            <div><dt>Previous result</dt><dd>{last ? teamGame(last, teamId, data.names) : "No final yet"}</dd></div>
-            <div><dt>{isPreseason ? "Phase" : "This week"}</dt><dd>{isPreseason ? "Preseason" : current.length ?
-              current.map((game) => <span key={gameKey(game)}>{teamGame(game, teamId, data.names)}</span>) :
-              "No game scheduled"}</dd></div>
-          </dl>
+          {(isPreseason || !current.length) && <span className="kicker">{isPreseason ? "Preseason" : "No game this week"}</span>}
         </div>
+        <TeamGamePreview last={last} next={upcoming[0]} teamId={teamId} data={data} year={year} />
         <div className="dynastyHomeTeamPanels">
           <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} year={year} />
           <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
           <TeamInjuries snapshot={snapshot} teamId={teamId} year={year} />
-          <TeamUpcoming games={upcoming} teamId={teamId} data={data} year={year} />
+          <TeamUpcoming games={upcoming.slice(1)} teamId={teamId} data={data} year={year} />
         </div>
       </article>
     ))}

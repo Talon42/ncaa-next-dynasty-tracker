@@ -191,10 +191,19 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const editionSelect = home.getByRole("combobox", { name: "Edition" });
       await home.getByRole("heading", { name: "Battle for the Big Ten", exact: true }).waitFor();
       check("home defaults to the loaded edition", await editionSelect.inputValue(), "6");
-      check("home identifies the save's user team",
-        await home.getByRole("region", { name: "Your dynasty team" }).getByRole("link", { name: "Michigan", exact: true }).count(), 1);
-      check("home displays the prior Michigan result", await home.getByText("W 28–21 at Minnesota", { exact: true }).count(), 1);
       const team = home.getByRole("region", { name: "Your dynasty team" });
+      await team.getByRole("heading", { name: "Michigan", exact: true }).getByRole("link").waitFor();
+      const lastGame = team.getByRole("region", { name: "Last game" });
+      const upcomingGame = team.getByRole("region", { name: "Upcoming game" });
+      const playersToWatch = team.getByRole("region", { name: "Players to watch" });
+      check("Michigan's last game shows its final score", await lastGame.getByRole("listitem").allTextContents(), ["Michigan28", "Minnesota21"]);
+      await lastGame.getByText("Win", { exact: true }).waitFor();
+      await upcomingGame.getByRole("link", { name: "Penn State", exact: true }).waitFor();
+      await upcomingGame.getByRole("link", { name: "Week 7", exact: true }).waitFor();
+      await playersToWatch.getByRole("link", { name: "John Henry Daley", exact: true }).waitFor();
+      await playersToWatch.getByRole("link", { name: "Jeremiah Cooper", exact: true }).waitFor();
+      check("the next matchup shows two rated players per team", await playersToWatch.getByRole("listitem").count(), 4);
+      await playersToWatch.getByLabel("93 overall").waitFor();
       const pane = (label) => team.locator(".dynastyHomeTeamPane").filter({ has: page.getByRole("heading", { name: label, exact: true }) });
       const passing = pane("Player leaders").getByRole("listitem").filter({ hasText: "Passing yards" });
       await passing.getByRole("link", { name: "Bryce Underwood" }).waitFor();
@@ -206,9 +215,9 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const injured = pane("Injuries").getByRole("listitem").filter({ hasText: "JJ Buchanan" });
       await injured.getByText("1 wk", { exact: true }).waitFor();
       const nextOpponents = pane("Upcoming schedule").locator("ul").first().getByRole("listitem");
-      check("the next four Michigan opponents begin after the Week 6 bye",
+      check("the remaining schedule starts after the featured next matchup",
         await nextOpponents.getByRole("link").allTextContents(),
-        ["Penn State", "Week 7", "Indiana", "Week 8", "Rutgers", "Week 9", "Michigan State", "Week 10"]);
+        ["Indiana", "Week 8", "Rutgers", "Week 9", "Michigan State", "Week 10", "Oregon", "Week 11"]);
       const coverRegion = home.getByRole("region", { name: /Weekly magazine/ });
       check("team dashboard precedes the magazine in the reading order",
         await coverRegion.evaluate((cover) => cover.previousElementSibling?.classList.contains("dynastyHomeTeam")), true);
@@ -259,6 +268,11 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("league has ranked finals", scores.length > 0, true);
       check("every league final has at least one Top 25 team",
         (await Promise.all(scores.map((score) => score.locator(".dynastyHomeRank").count()))).every(Boolean), true);
+      await editionSelect.selectOption("4");
+      await upcomingGame.getByRole("link", { name: "Minnesota" }).waitFor();
+      check("a future completed game stays score-free in a past edition",
+        await upcomingGame.locator(".dynastyHomeGameTeams strong").count(), 0);
+      await lastGame.getByText("40", { exact: true }).waitFor();
       await editionSelect.selectOption("5");
       await home.getByRole("heading", { name: "Needing Every Minute", exact: true }).waitFor();
       await injuries.getByText("Jadan Baugh", { exact: true }).waitFor();

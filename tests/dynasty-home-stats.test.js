@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activePollForEdition, featuredSeasonStats, pollForEdition, topSeasonPlayers } from "../src/features/dynastyHome/homeStats.js";
+import { activePollForEdition, featuredSeasonStats, pollForEdition, topRatedMatchupPlayers, topSeasonPlayers } from "../src/features/dynastyHome/homeStats.js";
 
 test("headline picks the featured player's stat group before position", () => {
   const player = { position: 1, rushYds: 565, rushAtt: 119, rushTd: 7, recvYds: 41, recvTd: 0, recvCat: 4 };
@@ -40,4 +40,21 @@ test("Bowl becomes the default once available, and AP remains selectable", () =>
   assert.equal(activePollForEdition(bowl, null), "bowl");
   assert.equal(activePollForEdition(bowl, "ap"), "ap");
   assert.equal(activePollForEdition([], "bowl"), "ap");
+});
+
+test("matchup players use decoded ratings and show one relevant positive season stat", () => {
+  const result = topRatedMatchupPlayers([
+    { tgid: 51, playerUid: "receiver", povr: 92, overall: 104, position: 3, recvYds: 390 },
+    { tgid: 51, playerUid: "defender", povr: 91, position: 12, defTkl: 0, defSack: 4 },
+    { tgid: 51, playerUid: "raw-only", povr: null, overall: 99, position: 0 },
+    { tgid: 51, playerUid: "middle", povr: 89, position: 3, recvYds: 500 },
+    { tgid: 76, playerUid: "lineman", povr: 93, position: 5, olPancakes: 0 },
+    { tgid: 12, playerUid: "unrelated", povr: 99, position: 0, passYds: 900 },
+  ], new Set(["51", "76"]));
+  assert.deepEqual(result.get("51"), [
+    { playerUid: "receiver", overall: 92, position: 3, stat: { stat: "recvYds", label: "Rec yds", value: 390 } },
+    { playerUid: "defender", overall: 91, position: 12, stat: { stat: "defSack", label: "Sacks", value: 4 } },
+  ]);
+  assert.equal(result.get("76")[0].stat, undefined);
+  assert.equal(result.has("12"), false);
 });

@@ -16,7 +16,7 @@ test("current bye distinguishes last week's results and upcoming matchups", () =
   assert.equal(cover.headline, "Week 6 cover");
   assert.deepEqual(team.current, []);
   assert.equal(team.last.week, 5);
-  assert.equal(team.next.week, 7);
+  assert.equal(team.upcoming[0].week, 7);
   assert.equal(team.record, "1-0");
   assert.equal(finalsWeek, 5);
   assert.deepEqual(leagueFinals, [games[1], games[2]]);
@@ -29,6 +29,7 @@ test("past edition does not substitute a cover or leak later results into the te
   assert.equal(result.teams[0].record, "1-0");
   assert.equal(result.finalsWeek, 5);
   assert.deepEqual(result.teams[0].current, [games[1]]);
+  assert.equal(result.teams[0].last, games[1]);
   assert.deepEqual(result.teams[0].upcoming, [games[0]]);
   assert.deepEqual(getEditionWeeks({ games, covers, throughWeek: 6 }), [6, 5, 0]);
 });
@@ -38,7 +39,7 @@ test("preseason with games in slot zero shows the opener, not its later result",
     games: [game(0, "2", "1", 10, 14), ...games] });
   assert.equal(result.teams[0].record, "0-0");
   assert.deepEqual(result.teams[0].current, []);
-  assert.equal(result.teams[0].next.week, 0);
+  assert.equal(result.teams[0].upcoming[0].week, 0);
 });
 
 
