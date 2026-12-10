@@ -9,7 +9,6 @@
   }
 
   .statsTableWrap .statsTable {
-    width: 100%;
     min-width: max-content;
   }
 }

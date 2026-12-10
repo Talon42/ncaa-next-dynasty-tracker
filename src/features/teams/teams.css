@@ -62,6 +62,18 @@
   border-radius: var(--radius);
 }
 
+.teamStatsTable {
+  --teamstats-team-min: 280px;
+  --teamstats-team-max: 280px;
+  --teamstats-team-w: 280px;
+  --teamstats-stat-w: 84px;
+  table-layout: fixed;
+}
+
+.teamStatsTable col.teamColWidth { width: var(--teamstats-team-w); }
+.teamStatsTable col.statColWidth { width: auto; }
+.teamStatsTable .teamStatsGroupRowCompact { display: none; }
+
 .teamStatsTable .teamCol {
   width: var(--teamstats-team-w);
   min-width: var(--teamstats-team-min);
@@ -123,6 +135,8 @@
 }
 
 @media (max-width: 1024px) {
+  .teamStatsTable .teamStatsGroupRow { display: none; }
+
   .teamStatsTable .teamCol {
     white-space: nowrap;
   }

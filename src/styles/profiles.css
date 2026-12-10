@@ -507,11 +507,6 @@
   margin-top: var(--space-24);
 }
 
-.playerProfileRegular > .tableWrap.statsTableWrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
 .playerProfileRegular .playerStatsCategoryRow,
 .playerProfileRegular .playerStatsControlRow {
   width: 100%;

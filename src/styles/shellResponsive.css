@@ -107,17 +107,6 @@
     display: none;
   }
 
-  .routedCard,
-  .routedCard.cardWide,
-  .routedCard.cardPlayer,
-  .routedCard.cardStatsWide,
-  .routedCard.cardSchedule {
-    max-width: 100%;
-    width: 100%;
-    margin-left: 0;
-    margin-right: 0;
-  }
-
 }
 
 @media (max-width: 620px) {

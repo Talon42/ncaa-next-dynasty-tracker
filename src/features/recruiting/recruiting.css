@@ -2,10 +2,6 @@
   margin-bottom: 12px;
 }
 
-.recruitingPage .statsTableWrap {
-  overflow-x: auto;
-}
-
 .recruitingTable {
   table-layout: auto;
 }

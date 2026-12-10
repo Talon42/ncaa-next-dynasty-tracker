@@ -55,11 +55,6 @@
   justify-content: center;
 }
 
-.awardWinnersTableWrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
 .awardWinnersTable {
   min-width: 760px;
 }

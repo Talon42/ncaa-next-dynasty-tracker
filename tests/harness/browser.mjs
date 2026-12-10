@@ -354,6 +354,50 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await coachCloseButton.waitFor({ state: "visible" });
       await coachCloseButton.click();
       await coachProfileDialog.waitFor({ state: "hidden" });
+
+      for (const viewport of [
+        { width: 810, height: 1080 },
+        { width: 1366, height: 768 },
+        { width: 1920, height: 1080 },
+      ]) {
+        await page.setViewportSize(viewport);
+        for (const pageCase of [
+          { path: "standings", variant: "standard", max: 980 },
+          { path: "teams", variant: "wide", max: 1500 },
+        ]) {
+          await page.goto(base + pageCase.path);
+          const routedCard = page.locator(".routedCard");
+          await routedCard.waitFor({ state: "visible" });
+          const bounds = await page.evaluate(() => {
+            const card = document.querySelector(".routedCard");
+            const main = document.querySelector(".main");
+            const cardBox = card.getBoundingClientRect();
+            const mainBox = main.getBoundingClientRect();
+            const wrappers = [...card.querySelectorAll(".tableWrap, .statsTableWrap")];
+            return {
+              cardWidth: cardBox.width,
+              mainWidth: mainBox.width,
+              centered: Math.abs((cardBox.left + cardBox.right) / 2 - (mainBox.left + mainBox.right) / 2) <= 1,
+              documentFits: document.documentElement.scrollWidth <= innerWidth,
+              wrapperLocalOverflow: wrappers
+                .every((wrapper) => wrapper.scrollWidth <= wrapper.clientWidth || getComputedStyle(wrapper).overflowX === "auto"),
+            };
+          });
+          check(`${pageCase.variant} routed layout at ${viewport.width}px`, {
+            centered: bounds.centered,
+            documentFits: bounds.documentFits,
+            width: Math.round(bounds.cardWidth),
+            wrapperLocalOverflow: bounds.wrapperLocalOverflow,
+          }, {
+            centered: true,
+            documentFits: true,
+            width: Math.round(Math.min(bounds.mainWidth, pageCase.max)),
+            wrapperLocalOverflow: true,
+          });
+          check(`${pageCase.variant} page width token at ${viewport.width}px`,
+            await routedCard.evaluate((element, variant) => element.classList.contains(`routedCard--${variant}`), pageCase.variant), true);
+        }
+      }
       check("unexpected browser errors", pageErrors, []);
     });
     if (scenario === "full") report.check("UI-03", scope, true);

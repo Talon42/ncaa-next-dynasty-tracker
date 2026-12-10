@@ -73,11 +73,9 @@
   --app-infocard-value-font-weight: 400;
 
 
-  /* page widths */
-  --page-max: 980px;   /* default pages (Home/Team/Import) */
-  --page-max-static: 980px;
-  --teams-max: 1600px; /* TeamsIndex page */
-  --schedule-max: 1500px; /* Schedule / Results page */
+  /* Routed page width variants */
+  --page-width-standard: 980px;
+  --page-width-wide: 1500px;
 
 }
 
@@ -164,7 +162,6 @@ h2 {
 
 @media (max-width: 1024px) {
   :root {
-    --page-max: 100%;
     --app-table-header-font-size: 0.7rem;
     --app-table-cell-font-size: 0.9rem;
   }

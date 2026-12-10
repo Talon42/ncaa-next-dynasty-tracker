@@ -690,33 +690,13 @@ body.mobile-drawer-open {
 /* Default routed page card sizing */
 .routedCard {
   width: 100%;
-  max-width: min(100%, var(--page-max));
-  margin-left: auto;
-  margin-right: auto;
+  max-width: min(100%, var(--routed-page-width, var(--page-width-standard)));
+  margin-inline: auto;
   min-width: 0;
 }
 
-.routedCard.cardFixedMax {
-  max-width: min(100%, var(--page-max-static));
-}
-/* Wide variant only used for TeamsIndex route (via App.jsx class) */
-.routedCard.cardWide {
-  max-width: min(100%, var(--teams-max));
-}
-
-.routedCard.cardPlayer {
-  max-width: 1500px;
-}
-
-.routedCard.cardSchedule {
-  max-width: var(--schedule-max);
-  padding-left: 24px;
-  padding-right: 24px;
-}
-
-.routedCard.cardStatsWide {
-  max-width: 1500px;
-}
+.routedCard--standard { --routed-page-width: var(--page-width-standard); }
+.routedCard--wide { --routed-page-width: var(--page-width-wide); }
 
 .card {
   background: var(--panel);

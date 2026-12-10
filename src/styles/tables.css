@@ -1,6 +1,7 @@
 /* Tables */
 .tableWrap,
 .statsTableWrap {
+  width: 100%;
   max-width: 100%;
   min-width: 0;
   overflow-x: auto;
@@ -12,24 +13,6 @@
   overflow-y: hidden;
 }
 
-
-/* Fixed-width first column utility (opt-in per table). */
-.firstColFixed280 th:first-child,
-.firstColFixed280 td:first-child {
-  width: 280px;
-  min-width: 280px;
-  max-width: 280px;
-}
-
-@media (max-width: 1440px) {
-  /* On small screens we scroll the whole table; don't force a wide fixed first column. */
-  .firstColFixed280 th:first-child,
-  .firstColFixed280 td:first-child {
-    width: auto;
-    min-width: 0;
-    max-width: none;
-  }
-}
 
 .table {
   width: 100%;
@@ -56,11 +39,6 @@
   border-right: 1px solid var(--border);
 }
 
-/* First row bottom border: applies to thead th, or tbody first row cells if no thead */
-.table thead th {
-  border-bottom: 1px solid var(--border);
-}
-
 /* Keep clickable sort cues consistent and give the active sort a quiet underline. */
 .table thead th:has(.tableSortIndicator) {
   color: var(--text);
@@ -76,10 +54,6 @@
   line-height: 1;
   vertical-align: 0.04em;
 }
-.table tbody tr:first-child th {
-  border-bottom: 1px solid var(--border);
-}
-
 /* Global header-bottom border for all tables (header row only).
    Applies to `thead` headers, and to the first row in tables
    that don't use `thead`/`tbody`. Uses `var(--border)` and
@@ -91,42 +65,6 @@ table tr:first-child th {
   border-bottom: 1px solid var(--border) !important;
 }
 
-
-.statsTable {
-  width: 100%;
-  max-width: 100%;
-}
-
-.teamStatsTable {
-  width: 100%;
-  max-width: 100%;
-  --teamstats-team-min: 280px;
-  --teamstats-team-max: 280px;
-  --teamstats-team-w: 280px;
-  --teamstats-stat-w: 84px;
-  table-layout: fixed;
-}
-
-.teamStatsTable col.teamColWidth {
-  width: var(--teamstats-team-w);
-}
-
-.teamStatsTable col.statColWidth {
-  width: auto;
-}
-
-/* Team Stats group header rows:
-   - Desktop uses the full colSpan layout.
-   - <=1024 uses a compact colSpan layout that matches P0/P1 visibility. */
-.teamStatsTable .teamStatsGroupRowCompact {
-  display: none;
-}
-
-@media (max-width: 1024px) {
-  .teamStatsTable .teamStatsGroupRow {
-    display: none;
-  }
-}
 
 .table thead th {
   text-align: left;
@@ -397,10 +335,6 @@ table tr:first-child th {
   padding: 0;
   height: 2px;
   background: var(--border);
-}
-
-.statsTableWrap .table {
-  width: 100%;
 }
 
 .statsTableWrap .table th,

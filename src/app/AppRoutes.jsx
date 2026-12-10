@@ -47,14 +47,10 @@ export default function AppRoutes({
 }) {
   const { dynasties, activeId, activeDynasty, importRevision, showNewDynasty, setShowNewDynasty } = dynasty;
   const pathname = pageLocation.pathname;
-  const isWidePage =
-    pathname === "/team-stats" ||
-    pathname === "/player-stats" ||
-    pathname === "/team-rosters" ||
-    pathname === "/recruiting" ||
-    pathname === "/coaches" ||
-    pathname.startsWith("/coach/");
-  const isSchedulePage = pathname === "/";
+  const isWidePage = [
+    "/", "/teams", "/team-stats", "/player-stats", "/team-rosters", "/recruiting",
+    "/coaches", "/postseason", "/player-awards",
+  ].includes(pathname) || pathname.startsWith("/coach/") || pathname.startsWith("/player/") || pathname.startsWith("/award/");
 
   return (
     <main className="main shrink0">
@@ -65,27 +61,7 @@ export default function AppRoutes({
           className={[
             "card",
             "routedCard",
-            isWidePage ? "cardWide" : "",
-            isSchedulePage ? "cardSchedule" : "",
-            pathname.startsWith("/player/") ? "cardPlayer" : "",
-            pathname === "/player-stats" ||
-            pathname === "/team-stats" ||
-            pathname === "/team-rosters" ||
-            pathname === "/recruiting" ||
-            pathname === "/teams" ||
-            pathname === "/coaches" ||
-            pathname.startsWith("/coach/") ||
-            pathname === "/postseason" ||
-            pathname === "/player-awards" ||
-            pathname.startsWith("/award/")
-              ? "cardStatsWide"
-              : "",
-            pathname === "/coaches-poll" ? "pollRankingsCard" : "",
-            pathname === "/standings" ||
-            pathname === "/coaches-poll" ||
-            pathname.startsWith("/postseason/bowl")
-              ? "cardFixedMax"
-              : "",
+            isWidePage ? "routedCard--wide" : "routedCard--standard",
           ]
             .filter(Boolean)
             .join(" ")}

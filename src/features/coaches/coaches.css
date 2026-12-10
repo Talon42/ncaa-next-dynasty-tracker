@@ -104,10 +104,8 @@
 }
 
 .coachHistoryTable {
-  width: 100%;
   max-width: 1000px;
   margin: 0 auto;
-  overflow-x: auto;
 }
 
 @media (max-width: 700px) {

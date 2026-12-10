@@ -28,8 +28,8 @@ export default function TeamRosterTable({
   showTeamLogo, showTeamAbbr, visibleCount, filteredRows, setVisibleCount,
 }) {
   return (
-    <div style={{ width: "100%", maxWidth: "100%", minWidth: 0 }}>
-      <div className="tableWrap statsTableWrap" style={{ width: "100%", maxWidth: "100%" }}>
+    <div>
+      <div className="tableWrap statsTableWrap">
         <table className="table statsTable playerStatsTable teamRostersTable">
           <colgroup>
             <col className="playerStatsRankCol" />

@@ -54,6 +54,14 @@ From 810px through 1440px, the compact shell uses one horizontal toolbar for nav
 
 `.tableWrap` and `.statsTableWrap` are bounded by their parent and provide horizontal scrolling locally. This keeps wide columns available without creating document-level horizontal scrolling. Tables retain their existing column content and desktop density. Feature-specific table rules may define intentional column widths, group-row visibility, or compact layouts; shared wrapper overflow does not replace those rules.
 
+## Page widths and table layout
+
+Every routed page uses one centered width variant: standard pages use `--page-width-standard` (980 px), and wide pages use `--page-width-wide` (1500 px). Both variants share the same full-available-width container, automatic horizontal margins, zero minimum width, and card padding. Select the variant in `AppRoutes.jsx`; do not add route-specific responsive width rules or new page-width classes.
+
+Shared `.tableWrap` and `.statsTableWrap` wrappers fill their parent, allow shrinking, and own local horizontal scrolling. `.table` fills the wrapper. Statistical tables may retain intrinsic minimum widths where their stat columns require them; that overflow stays inside the wrapper. Table typography, default cell spacing, and common alignment live in `tables.css`, while responsive statistical group headers and compact cell density live in `responsiveTables.css`.
+
+Feature-owned exceptions remain narrow: Team Stats owns its fixed team/stat column widths and grouped-header changes in `features/teams/teams.css`; award winner tables retain their minimum width for the winner and metric columns; player season and coach history tables may retain a 1000 px cap inside wider profile sections. These rules preserve the data presentation within their own section and do not alter routed page widths.
+
 ## Compact filters
 
 The shared `useCompactFilters` transition is `max-width: 1440px`. At that width and below, feature pages render the compact menu instead of inline filters, and its trigger is visible. Above 1440px, inline filter controls remain available. Filter consumers retain their own content/configuration, including solo filter menus.
@@ -67,7 +75,7 @@ Dialogs retain their approved maximum widths and are bounded by the viewport. Lo
 ## Feature-specific exceptions
 
 - Player and team stats use existing compact group-header and column adaptations at 1440px and 1024px as defined in shared table and feature styles.
-- Schedule, conference championship, and bowl result matchup grids use shared fluid columns with approximately 310 px minimum cards at compact widths; container width determines whether two or three columns fit. Team labels truncate within their row so scores remain visible. CFP bracket presentation remains feature-owned and unchanged.
+- Schedule, conference championship, and bowl result matchup grids use shared fluid columns with approximately 320 px minimum cards at compact widths; container width determines whether two or three columns fit. Team labels truncate within their row so scores remain visible. CFP bracket presentation remains feature-owned and unchanged.
 - Compact Schedule / Results cards retain the same horizontal page padding as other routed pages, including Postseason.
 - Team Stats retains its intentional team-column sizing and compact stat column behavior.
 - Profile typography adaptations below 700px and 420px, and recruit profile adaptation below 480px, are outside the supported minimum-width range; they remain legacy rules and do not define supported tablet behavior.

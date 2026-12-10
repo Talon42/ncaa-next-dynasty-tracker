@@ -21,10 +21,6 @@
   border-radius: var(--radius);
 }
 
-.routedCard.cardWide.pollRankingsCard {
-  max-width: 950px;
-}
-
 .bowlResultsTable {
   table-layout: fixed;
 }
@@ -592,7 +588,7 @@
 @media (max-width: 1440px) {
   .matchupGrid,
   .matchupGridPostseason {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   }
 
   .matchupCard .matchupTeamName {

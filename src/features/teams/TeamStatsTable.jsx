@@ -38,9 +38,9 @@ export default function TeamStatsTable({
   sortIndicator, sortedRows,
 }) {
   return (
-    <div style={{ width: "100%", maxWidth: "100%", minWidth: 0 }}>
-      <div className="tableWrap statsTableWrap" style={{ width: "100%", maxWidth: "100%" }}>
-       <table className="table statsTable teamStatsTable firstColFixed280">
+    <div>
+      <div className="tableWrap statsTableWrap">
+         <table className="table statsTable teamStatsTable">
          <colgroup>
            <col className="teamColWidth" />
            {colsForTab.map((c) => (
