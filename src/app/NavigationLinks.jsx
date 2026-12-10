@@ -1,8 +1,12 @@
+import { Link } from "react-router-dom";
+
+const dynastyHomeItem = { key: "dynasty-home", label: "Dynasty Home", path: "/", icon: "home" };
+
 export const navigationGroups = [
   {
     label: "Schedule",
     items: [
-      { key: "schedule", label: "Schedule / Results", path: "/", icon: "calendar" },
+      { key: "schedule", label: "Schedule / Results", path: "/schedule", icon: "calendar" },
       {
         key: "standings",
         label: "Conference Standings",
@@ -34,6 +38,7 @@ export const navigationGroups = [
 ];
 
 const iconShapes = {
+  home: <><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6" /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></>,
   chart: <><path d="M4 19V5M4 19h17" /><path d="m7 15 4-4 3 2 6-7" /></>,
   ranking: <><path d="M8 6h13M8 12h13M8 18h13" /><path d="M3 6h.01M3 12h.01M3 18h.01" /></>,
@@ -63,17 +68,15 @@ function NavigationItem({ item, pathname, navigate, onNavigate, menuItem = false
   const active = pathname === item.path;
   const href = item.getHref ? item.getHref() : item.path;
   return (
-    <a
+    <Link
       key={item.key}
-      href={href}
+      to={href}
       className={active ? "active" : ""}
       aria-current={active ? "page" : undefined}
       role={menuItem ? "menuitem" : undefined}
       tabIndex={menuItem ? 0 : undefined}
       onClick={(event) => {
-        event.preventDefault();
-        navigate(href);
-        onNavigate?.();
+        if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onNavigate?.();
       }}
       onKeyDown={menuItem ? (event) => {
         const links = [...event.currentTarget.parentElement.querySelectorAll("a[role='menuitem']")];
@@ -90,13 +93,14 @@ function NavigationItem({ item, pathname, navigate, onNavigate, menuItem = false
     >
       <NavIcon name={item.icon} />
       <span>{item.label}</span>
-    </a>
+    </Link>
   );
 }
 
 export default function NavigationLinks({ pathname, navigate }) {
   return (
     <nav className="sideNav" aria-label="Primary navigation">
+      <NavigationItem item={dynastyHomeItem} pathname={pathname} navigate={navigate} />
       {navigationGroups.map((group) => (
         <section className="sideNavGroup" key={group.label} aria-label={group.label}>
           <div className="sideNavGroupTitle">{group.label}</div>
@@ -112,6 +116,8 @@ export function CompactNavigation({ pathname, navigate, openGroup, setOpenGroup 
   const menuRefs = [];
   return (
     <nav className="compactCategoryNav" aria-label="Primary navigation">
+      <Link className="compactDynastyHome" to="/" aria-current={pathname === "/" ? "page" : undefined}
+        aria-label="Dynasty Home" title="Dynasty Home" onClick={() => setOpenGroup(null)}><NavIcon name="home" className="compactActionIcon" /></Link>
       {navigationGroups.map((group, index) => {
         const expanded = openGroup === group.label;
         return (

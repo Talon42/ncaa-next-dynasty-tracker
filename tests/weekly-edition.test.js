@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildWeeklyEdition, getEditionWeeks } from "../src/features/dynastyHome/weeklyEdition.js";
+
+const game = (week, awayTgid, homeTgid, awayScore, homeScore, extra = {}) =>
+  ({ week, awayTgid, homeTgid, awayScore, homeScore, ...extra });
+const games = [
+  game(7, "4", "1", 31, 10), game(5, "1", "2", 21, 7), game(5, "3", "4", 21, 24),
+  game(6, "3", "2", null, null), game(6, "9", "511", null, null), game(9, "5", "6", 1, 0, { isExhibition: true }),
+];
+const covers = { 0: { headline: "Preseason cover" }, 6: { headline: "Week 6 cover" } };
+const edition = (overrides = {}) => buildWeeklyEdition({ games, covers, week: 6, userTeamIds: ["1"], ...overrides });
+
+test("current bye distinguishes last week's results and upcoming matchups", () => {
+  const { cover, teams: [team], finalsWeek, leagueFinals, leagueMatchups } = edition();
+  assert.equal(cover.headline, "Week 6 cover");
+  assert.deepEqual(team.current, []);
+  assert.equal(team.last.week, 5);
+  assert.equal(team.next.week, 7);
+  assert.equal(team.record, "1-0");
+  assert.equal(finalsWeek, 5);
+  assert.deepEqual(leagueFinals, [games[2]]);
+  assert.deepEqual(leagueMatchups, [games[3]]);
+});
+
+test("past edition does not substitute a cover or leak later results into the team's record", () => {
+  const result = edition({ week: 5, isHistorical: true });
+  assert.equal(result.cover, null);
+  assert.equal(result.teams[0].record, "1-0");
+  assert.equal(result.finalsWeek, 5);
+  assert.deepEqual(result.teams[0].current, [games[1]]);
+  assert.deepEqual(getEditionWeeks({ games, covers, throughWeek: 6 }), [6, 5, 0]);
+});
+
+test("preseason with games in slot zero shows the opener, not its later result", () => {
+  const result = edition({ week: 0, isHistorical: true, isPreseason: true,
+    games: [game(0, "2", "1", 10, 14), ...games] });
+  assert.equal(result.teams[0].record, "0-0");
+  assert.deepEqual(result.teams[0].current, []);
+  assert.equal(result.teams[0].next.week, 0);
+});

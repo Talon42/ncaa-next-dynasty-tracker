@@ -1,7 +1,8 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import BackBreadcrumb from "./BackBreadcrumb";
 import ProfilePageModal from "../components/modals/ProfilePageModal";
-import Home from "../features/schedule/Home";
+import Schedule from "../features/schedule/Home";
+import DynastyHome from "../features/dynastyHome/DynastyHome";
 import Team from "../features/teams/Team";
 import ConferenceStandings from "../features/standings/ConferenceStandings";
 import TeamsIndex from "../features/teams/TeamsIndex";
@@ -47,8 +48,11 @@ export default function AppRoutes({
 }) {
   const { dynasties, activeId, activeDynasty, importRevision, showNewDynasty, setShowNewDynasty } = dynasty;
   const pathname = pageLocation.pathname;
+  // Keep links saved before Dynasty Home took over the root route working.
+  const rootQuery = new URLSearchParams(pageLocation.search);
+  const legacySchedule = ["season", "week", "conf", "view"].some((key) => rootQuery.has(key));
   const isWidePage = [
-    "/", "/teams", "/team-stats", "/player-stats", "/team-rosters", "/recruiting",
+    "/", "/schedule", "/teams", "/team-stats", "/player-stats", "/team-rosters", "/recruiting",
     "/coaches", "/postseason", "/player-awards",
   ].includes(pathname) || pathname.startsWith("/coach/") || pathname.startsWith("/player/") || pathname.startsWith("/award/");
 
@@ -71,7 +75,9 @@ export default function AppRoutes({
           </div>
           <DynastyArchiveCoverage coverage={activeDynasty?.seasonCoverage} />
           <Routes key={importRevision} location={pageLocation}>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={legacySchedule ? <Navigate to={{ pathname: "/schedule", search: pageLocation.search }} replace /> :
+              <DynastyHome key={activeId} dynasty={activeDynasty} />} />
+            <Route path="/schedule" element={<Schedule />} />
             <Route path="/teams" element={<TeamsIndex />} />
             <Route path="/team/:tgid" element={<Team />} />
             <Route path="/team-stats" element={<TeamStats />} />

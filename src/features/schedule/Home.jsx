@@ -19,12 +19,12 @@ export default function Home() {
   const [dynastyId, setDynastyId] = useState(undefined);
 
   const [availableSeasons, setAvailableSeasons] = useState([]);
-  const [seasonYear, setSeasonYear] = useState("");
+  const [seasonYear, setSeasonYear] = useState(() => getSeasonFromParamOrSaved(new URLSearchParams(location.search).get("season")) ?? "");
   const [seasonsLoaded, setSeasonsLoaded] = useState(false);
 
   const [availableWeeks, setAvailableWeeks] = useState([]);
-  const [weekFilter, setWeekFilter] = useState("All");
-  const [confFilter, setConfFilter] = useState("All");
+  const [weekFilter, setWeekFilter] = useState(() => new URLSearchParams(location.search).get("week") ?? "All");
+  const [confFilter, setConfFilter] = useState(() => new URLSearchParams(location.search).get("conf") ?? "All");
   const [view, setView] = useState("cards");
   const [viewReady, setViewReady] = useState(false);
 
@@ -121,7 +121,7 @@ export default function Home() {
     const current = params.get("view");
     if (normalizedView !== current) {
       params.set("view", normalizedView);
-      navigate({ pathname: "/", search: `?${params.toString()}` }, { replace: true });
+      navigate({ pathname: "/schedule", search: `?${params.toString()}` }, { replace: true });
     }
     writeViewPreference({ page: "home", dynastyId, view: normalizedView });
   }, [dynastyId, view, navigate, location.search]);
@@ -135,7 +135,7 @@ export default function Home() {
     }
     if (weekFilter) params.set("week", weekFilter);
     if (confFilter) params.set("conf", confFilter);
-    navigate({ pathname: "/", search: `?${params.toString()}` }, { replace: true });
+    navigate({ pathname: "/schedule", search: `?${params.toString()}` }, { replace: true });
   }, [dynastyId, seasonYear, weekFilter, confFilter, navigate, location.search]);
 
   useEffect(() => {
@@ -165,23 +165,23 @@ export default function Home() {
   useEffect(() => {
     if (!dynastyId || seasonYear === "") {
       setAvailableWeeks([]);
-      setWeekFilter("All");
       return;
     }
 
+    let alive = true;
     (async () => {
       const year = Number(seasonYear);
       const games = await loadDynastyGames(dynastyId, year);
+      if (!alive) return;
       const weeks = Array.from(new Set(games.filter(isScheduledMatchup).map((g) => g.week))).sort(
         (a, b) => a - b
       );
       setAvailableWeeks(weeks);
 
-      if (weekFilter !== "All" && !weeks.includes(Number(weekFilter))) {
-        setWeekFilter("All");
-      }
+      setWeekFilter((current) => current === "All" || weeks.includes(Number(current)) ? current : "All");
     })();
-  }, [dynastyId, seasonYear, location.search]);
+    return () => { alive = false; };
+  }, [dynastyId, seasonYear]);
 
   useEffect(() => {
     if (!dynastyId || seasonYear === "") {

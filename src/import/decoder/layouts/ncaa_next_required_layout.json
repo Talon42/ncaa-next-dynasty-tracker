@@ -3,6 +3,7 @@
   "tables": {
     "SEAI": ["SEYR","SEWN","SERW","SEOW"],
     "MOIN": ["MTYP","MCSA","MPSA"],
+    "MCOV": ["SEWN","TGID","MHTX","MCTX"],
     "MRCT": ["PRID","FSPN","LSPN","PPOS","SPSL","RCHD","STID","POVR","MSTG","RCCM","WGTP","WGTL","WGTY","WGTS","WGTC","WGTA","PT01","PS01","PT02","PS02","PT03","PS03","PT04","PS04","PT05","PS05","PT06","PS06","PT07","PS07","PT08","PS08"],
     "TRAN": ["PGID","PTID"],
     "TEAM": ["TSI1","TEZ1","TSD2","TSI2","TSO2","TEZ2","TL35","TMAA","TMIA","TDNA","TMNA","TSNA","TCPA","TDPA","TSPA","TRDB","TFFB","TRLB","TFOB","TDPB","TOPB","TRQB","TRRB","TWPC","CGID","DGID","LGID","SGID","TGID","TOID","TPID","MSID","TFRD","TORD","TRDE","TCHE","TROF","TCPF","TDPF","TSPF","TFFG","TFOG","TSWI","TBRK","TCRK","TMRK","TNCL","TRDL","TMFL","TLGL","TCHL","TIOL","TROL","TPIO","TSLO","INPO","DCAP","OCAP","TMCP","NCDP","TCFP","TMFP","TIKP","TMPP","TCRP","TCWP","TDWP","TTYP","TMAR","TFOR","TBPR","TCPR","TDPR","TMPR","TOPR","TDRR","TORR","TWRR","SDUR","TOVR","TSCS","TSDS","TCHS","TVIS","THPS","TMPS","TPRS","SNCT","TCHT","TCPT","TMPT","TRST","TENV","TROV","TMRV","TNCW","TCHW","TSLW","tsal","tsbl","tscl","tsdl","tshl","tscs","tsns","tsaw","tsbw","tscw","tsdw","tshw"],

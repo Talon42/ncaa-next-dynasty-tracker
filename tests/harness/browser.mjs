@@ -186,6 +186,27 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         hasRecord: /^\d+-\d+$/.test(status?.record || ""),
         cardContainsPhase: document.querySelector(".sidebar .dynastyStatusCard")?.innerText.includes(status?.label || "missing") || false,
       }), firstRefresh.status), { seasonYear: 2026, phase: "Week 6", hasUserTeam: true, hasRecord: true, cardContainsPhase: true });
+      // The real Week 6 save contains both its cover and previous editions.
+      const home = page.locator(".dynastyHome");
+      const editionSelect = home.getByRole("combobox", { name: "Edition" });
+      await home.getByRole("heading", { name: "Battle for the Big Ten", exact: true }).waitFor();
+      check("home defaults to the loaded edition", await editionSelect.inputValue(), "6");
+      check("home identifies the save's user team", await home.getByRole("link", { name: "Michigan", exact: true }).count(), 1);
+      check("home displays the prior Michigan result", await home.getByText("W 28–21 at Minnesota", { exact: true }).count(), 1);
+      await editionSelect.selectOption("5");
+      await home.getByRole("heading", { name: "Needing Every Minute", exact: true }).waitFor();
+      await page.reload();
+      await home.getByRole("heading", { name: "Needing Every Minute", exact: true }).waitFor();
+      await home.getByRole("link", { name: "View full Schedule / Results" }).click();
+      await page.waitForURL("**/schedule?**");
+      const scheduleWeek = page.getByRole("combobox", { name: "Week" });
+      await scheduleWeek.locator('option[value="5"]').waitFor({ state: "attached" });
+      check("home schedule link preserves the selected week", await scheduleWeek.inputValue(), "5");
+      await page.goto(base + "?season=2026&week=5&view=cards");
+      await page.waitForURL("**/schedule?**");
+      check("legacy schedule links keep their week", new URL(page.url()).searchParams.get("week"), "5");
+      await page.goto(base);
+      await home.getByRole("heading", { name: "Battle for the Big Ten", exact: true }).waitFor();
       await page.evaluate(async (url) => {
         const { db } = await import(url + "src/database/db.js");
         const dynasty = (await db.dynasties.toArray())[0];
@@ -203,7 +224,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         (await managerDialog.locator(".dynastyManagerRow").first().innerText()).includes("Senior Bowl"), true);
       await page.keyboard.press("Escape");
       await managerDialog.waitFor({ state: "hidden" });
-      await page.goto(base);
+      await page.goto(base + "schedule");
       await page.getByRole("heading", { name: /Schedule/ }).first().waitFor();
       await page.getByRole("combobox", { name: "Season" }).waitFor({ state: "visible" });
       await page.getByRole("combobox", { name: "Conference" }).waitFor({ state: "visible" });
@@ -345,7 +366,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         check("accepted rollover", [rolloverState.currentYear, rolloverState.week, rolloverState.games], [2027, 0, 1744]);
         check("next preseason resets the persisted user record", rolloverState.status?.record, "0-0");
         await page.reload();
-        await page.getByRole("heading", { name: /Schedule/ }).first().waitFor();
+        await page.locator(".dynastyHome").getByRole("heading", { name: "Preseason", exact: true }).waitFor();
+        await page.locator(".dynastyHome").getByRole("combobox", { name: "Season" }).selectOption("2026");
+        await page.locator(".dynastyHome").getByRole("combobox", { name: "Edition" }).selectOption("6");
+        await page.locator(".dynastyHome").getByRole("heading", { name: "Battle for the Big Ten", exact: true }).waitFor();
         const reloaded = await archived();
         check("same native IndexedDB after reload", [reloaded.currentYear, reloaded.week, reloaded.games], [2027, 0, 1744]);
         check("status card remains at loaded preseason after reload",
@@ -468,6 +492,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         await persistentTableScrollbar.evaluate((bar) => getComputedStyle(bar).display === "none"), true);
       await playerStatsTableWrapper.focus();
       await page.keyboard.press("ArrowRight");
+      // Chromium applies native keyboard scrolling on a later animation frame.
+      await page.waitForFunction(() => document.querySelector(".statsTableWrap").scrollLeft > 0);
       check("player stats table wrapper responds to keyboard scrolling",
         await playerStatsTableWrapper.evaluate((wrapper) => wrapper.scrollLeft > 0), true);
       const firstPlayerProfileLink = page.locator('a[href*="/player/"]').filter({ visible: true }).first();

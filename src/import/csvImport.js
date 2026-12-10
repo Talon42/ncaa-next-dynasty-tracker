@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { mergeMagazineEditions } from "./magazineArchive.js";
 import { db, getDynasty } from "../database/db";
 import { ensureCoachQuotesForSeason } from "../services/coachQuotes";
 import { upsertTeamLogosFromSeasonTeams } from "../services/logoService";
@@ -1345,6 +1346,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
           current.lastDynastyImport?.id !== dynasty.lastDynastyImport?.id) {
         throw new Error("The archive changed during import. Click Refresh Dynasty again to review the save.");
       }
+      const magazineEditions = mergeMagazineEditions(current.magazineEditions, year, progress?.magazineCovers, { preserve: true });
       if (progress?.dynastyPhase) {
         const isCurrentSave = current.currentYear == null || year >= Number(current.currentYear) ||
           year >= Number(current.lastDynastyImport?.seasonYear);
@@ -1354,6 +1356,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
           db.games.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
         ]) : [[], [], []];
         await db.dynasties.update(dynastyId, {
+          ...(magazineEditions !== current.magazineEditions ? { magazineEditions } : {}),
           ...(isCurrentSave ? {
             dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
             loadedSaveStatus: buildLoadedSaveStatus(progress, year, {
@@ -1980,6 +1983,8 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
       const archiveRevision = crypto.randomUUID();
       const dynastyPatch = { archiveRevision };
+      const magazineEditions = mergeMagazineEditions(d.magazineEditions, year, progress?.magazineCovers);
+      if (magazineEditions !== d.magazineEditions) dynastyPatch.magazineEditions = magazineEditions;
       if (progress?.dynastyPhase && !plan?.historical) {
         dynastyPatch.dynastyPhase = { ...progress.dynastyPhase, importedAt: new Date().toISOString() };
         dynastyPatch.loadedSaveStatus = buildLoadedSaveStatus(progress, year, {

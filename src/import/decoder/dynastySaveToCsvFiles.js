@@ -75,9 +75,16 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   const bowlRows = decode("BOWL");
   progress.postseasonEvents = getScheduledPostseasonEvents(bowlRows, scheduleRows, isSeniorBowlTeam);
 
+  // MCOV is optional; existing saves without magazine data can still refresh.
+  if (byName.has("MCOV") && layout.tables.MCOV) {
+    progress.magazineCovers = decode("MCOV").map(({ SEWN, TGID, MHTX, MCTX }) => ({
+      week: SEWN, teamId: String(TGID), headline: MHTX.trim(), summary: MCTX.trim(),
+    })).filter(({ headline }) => headline);
+  }
+
   const files = [];
   for (const tableName of Object.keys(layout.tables)) {
-    if (tableName === "SEAI" || tableName === "MOIN" || tableName === "TRAN") continue;
+    if (tableName === "SEAI" || tableName === "MOIN" || tableName === "MCOV" || tableName === "TRAN") continue;
     // MRCT is reset while DB2 carries the active offseason recruiting board.
     // Its transitional rows reuse recruit IDs, so they are not a valid season
     // recruit snapshot for import.

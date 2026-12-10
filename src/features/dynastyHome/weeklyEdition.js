@@ -1,0 +1,53 @@
+import { hasSeasonGameResult, isAssignedMatchup } from "../../domain/games/gameResults.js";
+
+const includesTeam = (game, teamId) => String(game.homeTgid) === teamId || String(game.awayTgid) === teamId;
+const margin = (game) => Math.abs(Number(game.homeScore) - Number(game.awayScore));
+
+export function getEditionWeeks({ games, covers, throughWeek }) {
+  if (!Number.isInteger(throughWeek)) return [];
+  return [...new Set([
+    throughWeek,
+    ...Object.keys(covers ?? {}).map(Number),
+    ...games.filter((game) => isAssignedMatchup(game) && !game.isExhibition).map((game) => game.week),
+  ])].filter((week) => Number.isInteger(week) && week >= 0 && week <= throughWeek).sort((a, b) => b - a);
+}
+
+export function buildWeeklyEdition({ games, week, covers, userTeamIds, isHistorical, isPreseason }) {
+  const seasonGames = games.filter((game) => isAssignedMatchup(game) && !game.isExhibition &&
+    Number.isInteger(game.week)).sort((a, b) => a.week - b.week || Number(a.sgnm) - Number(b.sgnm));
+  const thisWeek = isPreseason ? [] : seasonGames.filter((game) => game.week === week);
+  const completedThisWeek = thisWeek.filter(hasSeasonGameResult);
+  const completedEarlier = isPreseason ? [] : seasonGames.filter((game) => game.week < week && hasSeasonGameResult(game));
+  const teamIds = [...new Set(userTeamIds.map(String))];
+  const teams = teamIds.map((teamId) => {
+    const prior = completedEarlier.filter((game) => includesTeam(game, teamId));
+    const current = thisWeek.filter((game) => includesTeam(game, teamId));
+    const results = [...prior, ...current.filter(hasSeasonGameResult)];
+    let wins = 0, losses = 0, ties = 0;
+    for (const game of results) {
+      const home = String(game.homeTgid) === teamId;
+      const ours = Number(home ? game.homeScore : game.awayScore);
+      const theirs = Number(home ? game.awayScore : game.homeScore);
+      if (ours > theirs) wins++;
+      else if (ours < theirs) losses++;
+      else ties++;
+    }
+    return {
+      teamId, current, last: prior.at(-1) ?? null,
+      next: seasonGames.find((game) => (isPreseason ? game.week >= week : game.week > week) &&
+        includesTeam(game, teamId)) ?? null,
+      record: `${wins}-${losses}${ties ? `-${ties}` : ""}`,
+    };
+  });
+  const previousWeek = completedEarlier.at(-1)?.week;
+  const finals = completedThisWeek.length || isHistorical
+    ? completedThisWeek : completedEarlier.filter((game) => game.week === previousWeek);
+  const leagueFinals = finals.filter((game) => !teamIds.some((id) => includesTeam(game, id))).sort((a, b) => margin(a) - margin(b));
+  const leagueMatchups = thisWeek.filter((game) => !hasSeasonGameResult(game) &&
+    !teamIds.some((id) => includesTeam(game, id)));
+  return {
+    cover: covers?.[week] ?? null, teams, leagueFinals: leagueFinals.slice(0, 4),
+    finalsWeek: completedThisWeek.length || isHistorical ? week : previousWeek,
+    leagueMatchups: leagueMatchups.slice(0, 4),
+  };
+}
