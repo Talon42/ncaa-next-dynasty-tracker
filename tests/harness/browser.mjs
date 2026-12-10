@@ -223,7 +223,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
           const visible = (element) => Boolean(element && getComputedStyle(element).display !== "none");
           const toolbar = document.querySelector(".mobileHeader");
           const toolbarBar = document.querySelector(".mobileHeaderBar");
-          const groups = [...document.querySelectorAll(".mobileTitle, .compactCategoryNav, .compactSearch, .dynastyStatusToolbar, .compactToolbarActions")];
+          const groups = [...document.querySelectorAll(".mobileTitle, .compactCategoryNav, .compactGlobalSearch, .dynastyStatusToolbar, .compactToolbarActions")];
           const statusCard = document.querySelector(".dynastyStatusToolbar");
           const statusCardBox = statusCard?.getBoundingClientRect();
           const grid = document.querySelector(".matchupGrid");
@@ -241,7 +241,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
             }),
             statusCardWidth: statusCardBox ? Math.round(statusCardBox.width) : 0,
             toolbarHasCompactActions: Boolean(toolbar?.querySelector(".compactToolbarActions [aria-label='Manage Dynasties']")),
-            toolbarHasSearch: Boolean(toolbar?.querySelector(".compactIconButton[aria-label='Open global search']")),
+            toolbarHasSearch: Boolean(toolbar?.querySelector(".compactGlobalSearch input[aria-label='Search teams, coaches, or players']")),
             toolbarTitlePresent: Boolean(toolbar?.querySelector(".mobileTitle")),
             gridFits: !gridBox || cards.every((card) => card.left >= gridBox.left - 1 && card.right <= gridBox.right + 1),
             compactColumns: grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : null,
@@ -263,6 +263,17 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         if (viewport.compact) check(`matchup grid columns at ${viewport.width}px`, layout.compactColumns, viewport.columns);
       }
       await page.setViewportSize({ width: 810, height: 720 });
+      check("compact dynasty actions use accessible SVG icon buttons",
+        await page.locator(".compactToolbarActions button").evaluateAll((buttons) => buttons.map((button) => ({
+          label: button.getAttribute("aria-label"),
+          title: button.getAttribute("title"),
+          viewBox: button.querySelector("svg")?.getAttribute("viewBox"),
+          iconWidth: getComputedStyle(button.querySelector("svg")).width,
+        }))),
+        [
+          { label: "Refresh Dynasty", title: "Refresh Dynasty", viewBox: "0 0 24 24", iconWidth: "19px" },
+          { label: "Manage Dynasties", title: "Manage Dynasties", viewBox: "0 0 24 24", iconWidth: "19px" },
+        ]);
       await page.goto(base + "postseason");
       await page.getByRole("heading", { name: "Postseason", exact: true }).waitFor();
       const scheduleCategory = button("Schedule");
@@ -285,16 +296,14 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await page.locator("#compact-menu-1").getByRole("menuitem", { name: "Player Stats", exact: true }).click();
       await page.waitForURL("**/player-stats**");
       check("compact navigation closes dropdown after routing", await page.locator(".compactCategoryMenu").count(), 0);
-      await page.getByRole("button", { name: "Open global search", exact: true }).click();
       const compactSearch = page.getByRole("textbox", { name: "Search teams, coaches, or players" });
       await compactSearch.waitFor({ state: "visible" });
       await compactSearch.fill("Air Force");
-      await page.keyboard.press("Escape");
-      check("Escape dismisses global search popover", await page.locator(".compactSearchPopover").count(), 0);
-      await page.getByRole("button", { name: "Open global search", exact: true }).click();
-      await compactSearch.waitFor({ state: "visible" });
-      await page.locator(".main").click({ position: { x: 8, y: 8 }, force: true });
-      check("outside click dismisses global search popover", await page.locator(".compactSearchPopover").count(), 0);
+      const compactSearchResults = page.locator(".compactGlobalSearchResults");
+      const compactSearchResult = compactSearchResults.getByRole("link").first();
+      await compactSearchResult.waitFor({ state: "visible" });
+      check("inline global search returns shared search results", /Air Force/.test(await compactSearchResult.innerText()), true);
+      await compactSearch.fill("");
       const compactManagerTrigger = button("Manage Dynasties");
       await compactManagerTrigger.click();
       await managerDialog.waitFor({ state: "visible" });

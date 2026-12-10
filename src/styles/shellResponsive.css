@@ -12,9 +12,9 @@
   .mobileHeaderBar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     box-sizing: border-box;
-    gap: var(--space-8);
+    gap: 8px;
     min-width: 0;
     width: 100%;
   }
@@ -37,7 +37,7 @@
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    gap: var(--space-4);
+    gap: 20px;
     min-width: 0;
   }
 
@@ -48,7 +48,7 @@
     align-items: center;
     gap: 6px;
     min-height: 36px;
-    padding: 0 7px;
+    padding: 0 10px;
     border: 1px solid transparent;
     border-radius: var(--app-control-radius);
     background: transparent;
@@ -97,15 +97,58 @@
   .compactCategoryMenu.sideNav { gap: 2px; }
   .compactCategoryMenu.sideNav a { min-height: 34px; }
 
-  .compactSearch { position: relative; flex: 0 0 auto; }
+  .compactGlobalSearch {
+    position: relative;
+    display: flex;
+    flex: 1 1 220px;
+    align-items: center;
+    gap: 8px;
+    min-width: 84px;
+    margin: 0;
+  }
+
+  .compactSearchIcon { flex: 0 0 19px; color: var(--text-secondary); }
+
+  .compactGlobalSearchInput {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 34px;
+    padding: 0 8px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+  }
+
+  .compactGlobalSearchInput:focus-visible {
+    outline: 0;
+    border-bottom-color: var(--red);
+  }
+
+  .compactGlobalSearchResults {
+    position: absolute;
+    z-index: 1300;
+    top: calc(100% + 6px);
+    left: 0;
+    width: max(100%, 280px);
+    max-height: min(60vh, 420px);
+    padding: 8px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel-elevated);
+    box-shadow: var(--shadow);
+  }
 
   .compactIconButton {
     display: inline-flex;
-    flex: 0 0 34px;
+    flex: 0 0 38px;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
     padding: 0;
     border: 1px solid transparent;
     border-radius: var(--app-control-radius);
@@ -123,21 +166,6 @@
   .compactIconButton:disabled { cursor: not-allowed; opacity: .5; }
   .compactActionIcon { width: 19px; height: 19px; }
 
-  .compactSearchPopover {
-    position: absolute;
-    z-index: 1300;
-    top: calc(100% + 6px);
-    right: 0;
-    width: min(340px, calc(100vw - 24px));
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--panel-elevated);
-    box-shadow: var(--shadow);
-  }
-
-  .compactSearchPopover .sideSection { margin: 0; }
-
   .compactToolbarDivider {
     flex: 0 0 1px;
     width: 1px;
@@ -147,11 +175,11 @@
   }
 
   .dynastyStatusCard.dynastyStatusToolbar {
-    display: grid;
-    flex: 0 1 330px;
-    grid-template-columns: 38px minmax(0, 1fr) auto;
-    gap: var(--space-8);
-    width: auto;
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 18px;
+    width: max-content;
     max-width: 360px;
     min-width: 0;
     margin: 0;
@@ -164,9 +192,9 @@
   }
 
   .dynastyStatusCard.dynastyStatusToolbar::after { display: none; }
-  .dynastyStatusToolbar .dynastyStatusLogo { width: 38px; height: 38px; }
-  .dynastyStatusToolbar .dynastyStatusIdentity { gap: 2px; }
-  .dynastyStatusToolbar .dynastyStatusIdentity > strong { font-size: 15px; font-weight: 650; }
+  .dynastyStatusToolbar .dynastyStatusLogo { flex: 0 0 38px; width: 38px; height: 38px; }
+  .dynastyStatusToolbar .dynastyStatusIdentity { flex: 0 1 auto; gap: 2px; }
+  .dynastyStatusToolbar .dynastyStatusIdentity > strong { max-width: 190px; font-size: 15px; font-weight: 650; }
   .dynastyStatusToolbar .dynastyStatusToolbarDetails {
     display: block;
     overflow: hidden;
@@ -175,7 +203,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .dynastyStatusToolbar .dynastyStatusRecord { font-size: 19px; }
+  .dynastyStatusToolbar .dynastyStatusRecord { flex: 0 0 auto; font-size: 19px; }
 
   .compactToolbarActions {
     display: flex;

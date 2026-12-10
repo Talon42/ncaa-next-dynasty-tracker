@@ -22,7 +22,6 @@ function DynastyActions({ dynasty }) {
 function CompactToolbar({ dynasty, pathname, navigate, search, backgroundLocation, pageLocation, location }) {
   const [openPanel, setOpenPanel] = useState(null);
   const toolbarRef = useRef(null);
-  const searchButtonRef = useRef(null);
   const { activeDynasty, setShowDynastyManager, source } = dynasty;
   const { activeSource, dynastyRefresh, refreshDynasty } = source;
 
@@ -34,9 +33,8 @@ function CompactToolbar({ dynasty, pathname, navigate, search, backgroundLocatio
     const onKeyDown = (event) => {
       if (event.key === "Escape" && openPanel) {
         event.preventDefault();
-        if (openPanel !== "search") document.querySelector(".compactCategoryButton[aria-expanded='true']")?.focus();
         setOpenPanel(null);
-        if (openPanel === "search") searchButtonRef.current?.focus();
+        if (openPanel) document.querySelector(".compactCategoryButton[aria-expanded='true']")?.focus();
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -52,20 +50,10 @@ function CompactToolbar({ dynasty, pathname, navigate, search, backgroundLocatio
       <div className="container mobileHeaderBar">
         <div className="mobileTitle" aria-label="NCAA Next Dynasty Tracker"><span>NCAA Next</span><span>Dynasty Tracker</span></div>
         <CompactNavigation pathname={pathname} navigate={navigate}
-          openGroup={openPanel === "search" ? null : openPanel}
+          openGroup={openPanel}
           setOpenGroup={(group) => setOpenPanel(group)} />
-        <div className="compactSearch">
-          <button ref={searchButtonRef} className="compactIconButton" type="button" aria-label="Open global search"
-            aria-expanded={openPanel === "search"} title="Search" onClick={() => setOpenPanel(openPanel === "search" ? null : "search")}>
-            <NavIcon name="search" className="compactActionIcon" />
-          </button>
-          {openPanel === "search" && (
-            <div className="compactSearchPopover">
-              <GlobalSearch search={search} navigate={(href, options) => { navigate(href, options); setOpenPanel(null); }}
-                backgroundLocation={backgroundLocation} pageLocation={pageLocation} />
-            </div>
-          )}
-        </div>
+        <GlobalSearch search={search} navigate={(href, options) => { navigate(href, options); setOpenPanel(null); }}
+          backgroundLocation={backgroundLocation} pageLocation={pageLocation} presentation="inline" />
         <div className="compactToolbarDivider" aria-hidden="true" />
         <DynastyStatusCard dynasty={activeDynasty} compact presentation="toolbar" />
         <div className="compactToolbarActions">
