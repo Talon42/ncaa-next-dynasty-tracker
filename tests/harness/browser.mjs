@@ -245,7 +245,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
           viewport.compact ? [true, false] : [false, true]);
         if (viewport.compact) check(`matchup grid columns at ${viewport.width}px`, layout.compactColumns, viewport.columns);
       }
-      await page.setViewportSize({ width: 810, height: 1080 });
+      await page.setViewportSize({ width: 810, height: 720 });
       const compactRefresh = button("Refresh Dynasty");
       await compactRefresh.waitFor({ state: "visible" });
       check("compact refresh action remains enabled with an active source", await compactRefresh.isEnabled(), true);
@@ -342,6 +342,68 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         tableOverflowsLocally: true,
         documentFits: true,
       });
+      const persistentTableScrollbar = page.locator(".tableScrollAssistBar").first();
+      await persistentTableScrollbar.waitFor({ state: "visible" });
+      const persistentScrollbarState = await persistentTableScrollbar.evaluate((bar) => {
+        const wrapper = document.querySelector(".statsTableWrap");
+        const wrapperRect = wrapper.getBoundingClientRect();
+        const barRect = bar.getBoundingClientRect();
+        const visibleWidth = Math.min(innerWidth, wrapperRect.right) - Math.max(0, wrapperRect.left);
+        return {
+          visible: getComputedStyle(bar).display !== "none",
+          widthMatchesVisibleTable: Math.abs(barRect.width - visibleWidth) <= 1,
+          nativeScrollbarBelowViewport: wrapperRect.bottom > innerHeight,
+          canScroll: bar.scrollWidth > bar.clientWidth,
+          rightIndicatorVisible: getComputedStyle(document.querySelector(".tableScrollAssistEdge--right")).display !== "none",
+        };
+      });
+      check("persistent table scrollbar follows its visible table width", persistentScrollbarState, {
+        visible: true,
+        widthMatchesVisibleTable: true,
+        nativeScrollbarBelowViewport: true,
+        canScroll: true,
+        rightIndicatorVisible: true,
+      });
+      await persistentTableScrollbar.evaluate((bar) => { bar.scrollLeft = 80; });
+      await page.waitForFunction(() => document.querySelector(".statsTableWrap")?.scrollLeft > 0);
+      check("persistent scrollbar synchronizes with the native table", await playerStatsTableWrapper.evaluate((wrapper) => wrapper.scrollLeft > 0), true);
+      check("left edge indicator appears after horizontal scrolling",
+        await page.locator(".tableScrollAssistEdge--left").first().evaluate((edge) => getComputedStyle(edge).display !== "none"), true);
+      await playerStatsTableWrapper.evaluate((wrapper) => { wrapper.scrollLeft = wrapper.scrollWidth; });
+      await page.waitForFunction(() => {
+        const wrapper = document.querySelector(".statsTableWrap");
+        const bar = document.querySelector(".tableScrollAssistBar");
+        return wrapper && bar
+          && wrapper.scrollLeft >= wrapper.scrollWidth - wrapper.clientWidth - 1
+          && bar.scrollLeft >= bar.scrollWidth - bar.clientWidth - 1;
+      });
+      const endpointSync = await persistentTableScrollbar.evaluate((bar) => {
+        const wrapper = document.querySelector(".statsTableWrap");
+        return {
+          barAtEnd: bar.scrollLeft >= bar.scrollWidth - bar.clientWidth - 1,
+          tableAtEnd: wrapper.scrollLeft >= wrapper.scrollWidth - wrapper.clientWidth - 1,
+          barProgress: Math.round((bar.scrollLeft / (bar.scrollWidth - bar.clientWidth)) * 100),
+          tableProgress: Math.round((wrapper.scrollLeft / (wrapper.scrollWidth - wrapper.clientWidth)) * 100),
+        };
+      });
+      check("native and persistent scrollbars reach the same horizontal boundary", endpointSync, {
+        barAtEnd: true, tableAtEnd: true, barProgress: 100, tableProgress: 100,
+      });
+      await page.waitForFunction(() => getComputedStyle(document.querySelector(".tableScrollAssistEdge--right")).display === "none");
+      check("right edge indicator hides at the horizontal scroll boundary",
+        await page.locator(".tableScrollAssistEdge--right").first().evaluate((edge) => getComputedStyle(edge).display === "none"), true);
+      await playerStatsTableWrapper.evaluate((wrapper) => { wrapper.scrollLeft = 0; });
+      await page.waitForFunction(() => getComputedStyle(document.querySelector(".tableScrollAssistEdge--left")).display === "none");
+      check("left edge indicator hides at the starting boundary",
+        await page.locator(".tableScrollAssistEdge--left").first().evaluate((edge) => getComputedStyle(edge).display === "none"), true);
+      await page.evaluate(() => {
+        const wrapper = document.querySelector(".statsTableWrap");
+        window.scrollTo(0, window.scrollY + wrapper.getBoundingClientRect().bottom - innerHeight + 4);
+      });
+      await page.waitForFunction(() => document.querySelector(".statsTableWrap").getBoundingClientRect().bottom <= innerHeight);
+      await page.waitForFunction(() => getComputedStyle(document.querySelector(".tableScrollAssistBar")).display === "none");
+      check("mirrored bar hides while the native scrollbar is visible",
+        await persistentTableScrollbar.evaluate((bar) => getComputedStyle(bar).display === "none"), true);
       await playerStatsTableWrapper.focus();
       await page.keyboard.press("ArrowRight");
       check("player stats table wrapper responds to keyboard scrolling",

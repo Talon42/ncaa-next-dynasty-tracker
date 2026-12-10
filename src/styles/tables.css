@@ -21,6 +21,61 @@
   outline-offset: -2px;
 }
 
+.tableScrollAssistLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tableScrollAssistBar {
+  position: absolute;
+  height: 18px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.34);
+  pointer-events: auto;
+  scrollbar-width: auto;
+  scrollbar-color: var(--panel-elevated) var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+
+.tableScrollAssistBar:focus-visible {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: 1px;
+}
+
+.tableScrollAssistTrack {
+  height: 1px;
+}
+
+.tableScrollAssistEdges {
+  position: absolute;
+  pointer-events: none;
+}
+
+.tableScrollAssistEdge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+}
+
+.tableScrollAssistEdge--left {
+  left: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--text) 22%, transparent), transparent);
+}
+
+.tableScrollAssistEdge--right {
+  right: 0;
+  background: linear-gradient(270deg, color-mix(in srgb, var(--text) 22%, transparent), transparent);
+}
+
 
 .table {
   width: 100%;

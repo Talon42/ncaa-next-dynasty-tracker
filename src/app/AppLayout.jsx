@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import GlobalSearch from "./GlobalSearch";
 import NavigationLinks from "./NavigationLinks";
 import DynastyStatusCard from "./DynastyStatusCard";
+import TableScrollEnhancer from "../components/tables/TableScrollEnhancer";
 
 function DynastyActions({ dynasty, onClose = () => {} }) {
   const { activeDynasty, setShowDynastyManager, source } = dynasty;
@@ -86,6 +87,7 @@ export default function AppLayout({ location, pageLocation, backgroundLocation, 
 
   return (
     <div className="shell">
+      <TableScrollEnhancer />
       <MobileHeader dynasty={dynasty} pathname={pageLocation.pathname} navigate={navigateFromMenu} search={search}
         backgroundLocation={backgroundLocation} pageLocation={pageLocation} drawerOpen={mobileDrawerOpen} setDrawerOpen={setMobileDrawerOpen} />
       {!dynasty.clearingStorage && <div className="container"><div className="shellGrid">
