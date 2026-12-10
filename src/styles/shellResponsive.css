@@ -36,21 +36,19 @@
   }
 
   .mobileHeaderBar {
-    display: grid;
-    grid-template-columns: minmax(145px, 0.9fr) minmax(210px, 1.5fr) auto;
+    display: flex;
     align-items: center;
-    justify-content: initial;
+    justify-content: space-between;
     gap: 12px;
     min-width: 0;
   }
 
   .mobileBrandGroup {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
     gap: 10px;
     min-width: 0;
-    padding-right: 12px;
-    border-right: 1px solid var(--border);
   }
 
   .mobileTitle {
@@ -60,23 +58,26 @@
     overflow-wrap: anywhere;
   }
 
-  .mobileStatusWrap { min-width: 0; }
-  .mobileStatusWrap .dynastyStatusCard { margin: 0; }
-  .mobileDynastyActions {
+  .mobileStatusWrap {
     display: flex;
-    align-items: center;
+    flex: 0 1 auto;
     justify-content: flex-end;
-    gap: 8px;
+    width: max-content;
+    max-width: 360px;
     min-width: 0;
+    margin-left: auto;
   }
-  .mobileDynastyActions > button {
-    flex: 0 0 auto;
-    width: auto;
+
+  .mobileStatusWrap .dynastyStatusCard.compact {
+    width: max-content;
+    max-width: 100%;
     min-width: 0;
-    justify-content: center;
-    white-space: nowrap;
+    margin: 0;
   }
-  .mobileActionShort { display: none; }
+
+  .mobileStatusWrap .dynastyStatusCard {
+    flex: 0 1 auto;
+  }
 
   .headerTrigger,
   .headerNavBtn {
@@ -123,27 +124,6 @@
     padding: 8px 0;
   }
 
-  .mobileHeaderBar {
-    grid-template-columns: minmax(132px, 0.8fr) minmax(190px, 1.4fr) auto;
-    gap: 8px;
-  }
-
-  .mobileBrandGroup {
-    gap: 7px;
-    padding-right: 8px;
-  }
-
-  .mobileTitle { font-size: 12px; }
-  .mobileStatusWrap .dynastyStatusCard.compact { gap: 6px; padding-inline: 6px; }
-  .mobileStatusWrap .dynastyStatusLogo { width: 32px; height: 32px; }
-  .mobileStatusWrap .dynastyStatusIdentity > strong { font-size: 13px; }
-  .mobileStatusWrap .dynastyStatusIdentity > span:last-child { font-size: 11px; }
-  .mobileStatusWrap .dynastyStatusRecord { font-size: 15px; }
-  .mobileDynastyActions { gap: 6px; }
-  .mobileDynastyActions > button { padding-inline: 8px; font-size: 12px; }
-  .mobileActionLong { display: none; }
-  .mobileActionShort { display: inline; }
-
   .headerMenus { gap: 6px; }
   .headerNavButtons { gap: 4px; flex-wrap: wrap; }
   .headerTrigger { padding: 0 8px; }
@@ -159,18 +139,6 @@
   .shellGrid {
     max-width: 100%;
   }
-}
-
-@media (max-width: 900px) {
-  .mobileHeaderBar {
-    grid-template-columns: minmax(112px, 0.7fr) minmax(180px, 1.3fr) auto;
-    gap: 6px;
-  }
-
-  .mobileBrandGroup { gap: 6px; padding-right: 6px; }
-  .mobileTitle { font-size: 11px; }
-  .mobileDynastyActions { gap: 4px; }
-  .mobileDynastyActions > button { padding-inline: 6px; }
 }
 
 /* Shared surfaces used by the frame and routed pages. */

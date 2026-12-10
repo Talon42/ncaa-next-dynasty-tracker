@@ -101,7 +101,15 @@ export async function testBrowser(report, fixtures, scenario = "full") {
     const button = (name) => page.getByRole("button", { name, exact: true }).filter({ visible: true });
     const dialog = (heading) => page.locator(".modalCard").filter({ has: page.getByRole("heading", { name: heading, exact: true }) });
     const refresh = async () => {
-      await button("Refresh Dynasty").first().click();
+      const refreshButton = button("Refresh Dynasty").first();
+      if (await refreshButton.count()) {
+        await refreshButton.click();
+      } else {
+        await button("Open navigation").click();
+        const drawer = page.locator(".mobileDrawer");
+        await drawer.waitFor({ state: "visible" });
+        await drawer.getByRole("button", { name: "Refresh Dynasty", exact: true }).click();
+      }
       await dialog("Refresh Dynasty").waitFor({ state: "visible" });
     };
     const waitForRefreshClose = async () => {
@@ -222,7 +230,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
           const visible = (element) => Boolean(element && getComputedStyle(element).display !== "none");
           const toolbar = document.querySelector(".mobileHeader");
           const toolbarBar = document.querySelector(".mobileHeaderBar");
-          const groups = [...document.querySelectorAll(".mobileBrandGroup, .mobileStatusWrap, .mobileDynastyActions")];
+          const groups = [...document.querySelectorAll(".mobileBrandGroup, .mobileStatusWrap")];
+          const brand = document.querySelector(".mobileBrandGroup");
+          const statusCard = document.querySelector(".mobileStatusWrap .dynastyStatusCard");
+          const statusCardBox = statusCard?.getBoundingClientRect();
           const grid = document.querySelector(".matchupGrid");
           const gridBox = grid?.getBoundingClientRect();
           const cards = [...(grid?.querySelectorAll(".matchupCard") || [])].map((card) => card.getBoundingClientRect());
@@ -230,11 +241,18 @@ export async function testBrowser(report, fixtures, scenario = "full") {
             documentFits: document.documentElement.scrollWidth <= innerWidth,
             toolbarVisible: visible(toolbar),
             sidebarVisible: visible(document.querySelector(".sidebar")),
+            toolbarGroups: groups.length,
             groupsFit: !toolbarBar || groups.every((group) => {
               const box = group.getBoundingClientRect();
               const bar = toolbarBar.getBoundingClientRect();
               return box.left >= bar.left - 1 && box.right <= bar.right + 1;
             }),
+            toolbarActionsAbsent: !toolbar?.querySelector(".mobileDynastyActions"),
+            titleSeparatorAbsent: !brand || getComputedStyle(brand).borderRightWidth === "0px",
+            statusCardWidth: statusCardBox ? Math.round(statusCardBox.width) : 0,
+            statusCardRightAligned: !statusCardBox || Math.abs(
+              statusCardBox.right - (toolbarBar.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(toolbarBar).paddingRight)),
+            ) <= 1,
             gridFits: !gridBox || cards.every((card) => card.left >= gridBox.left - 1 && card.right <= gridBox.right + 1),
             compactColumns: grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : null,
           };
@@ -243,16 +261,26 @@ export async function testBrowser(report, fixtures, scenario = "full") {
           true);
         check(`shell mode at ${viewport.width}px`, [layout.toolbarVisible, layout.sidebarVisible],
           viewport.compact ? [true, false] : [false, true]);
+        if (viewport.compact) {
+          check(`compact toolbar groups at ${viewport.width}px`, layout.toolbarGroups, 2);
+          check(`compact toolbar actions and status alignment at ${viewport.width}px`, [
+            layout.toolbarActionsAbsent,
+            layout.titleSeparatorAbsent,
+            layout.statusCardWidth <= 360,
+            layout.statusCardRightAligned,
+          ], [true, true, true, true]);
+        }
         if (viewport.compact) check(`matchup grid columns at ${viewport.width}px`, layout.compactColumns, viewport.columns);
       }
       await page.setViewportSize({ width: 810, height: 720 });
-      const compactRefresh = button("Refresh Dynasty");
-      await compactRefresh.waitFor({ state: "visible" });
-      check("compact refresh action remains enabled with an active source", await compactRefresh.isEnabled(), true);
       await page.getByRole("button", { name: "Open navigation" }).click();
       const compactDrawer = page.locator(".mobileDrawer");
       await compactDrawer.waitFor({ state: "visible" });
       await compactDrawer.getByRole("textbox", { name: "Search teams, coaches, or players" }).waitFor({ state: "visible" });
+      const drawerRefresh = compactDrawer.getByRole("button", { name: "Refresh Dynasty", exact: true });
+      await drawerRefresh.waitFor({ state: "visible" });
+      check("compact drawer retains enabled Refresh Dynasty action", await drawerRefresh.isEnabled(), true);
+      await compactDrawer.getByRole("button", { name: "Manage Dynasties", exact: true }).waitFor({ state: "visible" });
       await compactDrawer.getByRole("link", { name: "Postseason", exact: true }).click();
       await page.getByRole("heading", { name: "Postseason", exact: true }).waitFor();
       check("compact navigation closes the drawer after routing", await page.locator(".mobileDrawer").count(), 0);
@@ -260,7 +288,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await bowlResultsTab.waitFor({ state: "visible" });
       await bowlResultsTab.click();
       check("Postseason Bowl Results control activates", /\bactive\b/.test(await bowlResultsTab.getAttribute("class")), true);
-      await page.getByRole("button", { name: "Manage Dynasties", exact: true }).click();
+      await page.getByRole("button", { name: "Open navigation" }).click();
+      const dynastyDrawer = page.locator(".mobileDrawer");
+      await dynastyDrawer.waitFor({ state: "visible" });
+      await dynastyDrawer.getByRole("button", { name: "Manage Dynasties", exact: true }).click();
       await managerDialog.waitFor({ state: "visible" });
       await page.keyboard.press("Escape");
       await managerDialog.waitFor({ state: "hidden" });

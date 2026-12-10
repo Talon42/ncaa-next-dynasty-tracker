@@ -48,7 +48,7 @@ The application keeps three layout modes:
 
 At exactly 1440px, compact shell rules apply. Desktop drawer positioning begins above 1440px so the two shell modes do not overlap at the boundary.
 
-From 810px through 1440px, the compact shell uses one horizontal toolbar for navigation, application identity, active dynasty status, and dynasty actions. The toolbar reuses `DynastyStatusCard` in its compact variant and preserves the navigation drawer and search. Content-sized actions retain their full accessible labels when the visible labels shorten at tablet widths. The desktop sidebar and its status card remain unchanged above 1440px.
+From 810px through 1440px, the compact shell uses one horizontal toolbar with two groups: the navigation button and application title on the left, and the active `DynastyStatusCard` on the right. The status card is right-aligned, capped near 360 px, and allowed to shrink while retaining its existing logo, typography, record, phase, gradient, and accent stripe. Dynasty refresh and management actions remain in the navigation drawer with their existing behavior and disabled states. The toolbar uses a shared flex layout without a title separator or additional width-specific grid rules. The desktop sidebar and its status card remain unchanged above 1440px.
 
 ## Shared table overflow
 

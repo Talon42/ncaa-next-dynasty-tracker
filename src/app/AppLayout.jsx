@@ -31,13 +31,6 @@ function MobileHeader({ dynasty, pathname, navigate, search, backgroundLocation,
           <div className="mobileTitle">NCAA Next Dynasty Tracker</div>
         </div>
         <div className="mobileStatusWrap"><DynastyStatusCard dynasty={dynasty.activeDynasty} compact /></div>
-        <div className="mobileDynastyActions" aria-label="Dynasty actions">
-          {dynasty.activeDynasty && <button className="primary" onClick={dynasty.source.refreshDynasty}
-            aria-label="Refresh Dynasty" title="Refresh Dynasty"
-            disabled={!dynasty.source.activeSource || Boolean(dynasty.source.dynastyRefresh)}><span className="mobileActionLong">Refresh Dynasty</span><span className="mobileActionShort">Refresh</span></button>}
-          <button className="sidebarBtn" onClick={() => dynasty.setShowDynastyManager(true)}
-            aria-label="Manage Dynasties" title="Manage Dynasties"><span className="mobileActionLong">Manage Dynasties</span><span className="mobileActionShort">Manage</span></button>
-        </div>
       </div>
       {drawerOpen ? (
         <div className="mobileDrawerOverlay" onClick={() => setDrawerOpen(false)} role="presentation">

@@ -68,12 +68,6 @@
   text-align: right;
 }
 
-.mobileHeaderActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .headerUploadBtn {
   background: var(--red);
   border: 1px solid rgba(211, 0, 0, 0.9);
