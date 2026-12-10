@@ -42,19 +42,21 @@ test("Bowl becomes the default once available, and AP remains selectable", () =>
   assert.equal(activePollForEdition([], "bowl"), "ap");
 });
 
-test("matchup players use decoded ratings and show one relevant positive season stat", () => {
+test("matchup players use decoded ratings and pick the best of each unit with a relevant stat", () => {
   const result = topRatedMatchupPlayers([
     { tgid: 51, playerUid: "receiver", povr: 92, overall: 104, position: 3, recvYds: 390 },
+    { tgid: 51, playerUid: "depth-defender", povr: 90, position: 13, defTkl: 20 },
     { tgid: 51, playerUid: "defender", povr: 91, position: 12, defTkl: 0, defSack: 4 },
+    { tgid: 51, playerUid: "kicker", povr: 99, position: 19, fgm: 8 },
     { tgid: 51, playerUid: "raw-only", povr: null, overall: 99, position: 0 },
-    { tgid: 51, playerUid: "middle", povr: 89, position: 3, recvYds: 500 },
+    { tgid: 51, playerUid: "reserve-receiver", povr: 92, position: 3, recvYds: 500 },
     { tgid: 76, playerUid: "lineman", povr: 93, position: 5, olPancakes: 0 },
     { tgid: 12, playerUid: "unrelated", povr: 99, position: 0, passYds: 900 },
   ], new Set(["51", "76"]));
   assert.deepEqual(result.get("51"), [
-    { playerUid: "receiver", overall: 92, position: 3, stat: { stat: "recvYds", label: "Rec yds", value: 390 } },
-    { playerUid: "defender", overall: 91, position: 12, stat: { stat: "defSack", label: "Sacks", value: 4 } },
+    { playerUid: "receiver", overall: 92, position: 3, unit: "offense", stat: { stat: "recvYds", label: "Rec yds", value: 390 } },
+    { playerUid: "defender", overall: 91, position: 12, unit: "defense", stat: { stat: "defSack", label: "Sacks", value: 4 } },
   ]);
-  assert.equal(result.get("76")[0].stat, undefined);
+  assert.deepEqual(result.get("76"), [{ playerUid: "lineman", overall: 93, position: 5, unit: "offense", stat: undefined }]);
   assert.equal(result.has("12"), false);
 });

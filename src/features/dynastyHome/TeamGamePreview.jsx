@@ -52,10 +52,10 @@ function PlayersToWatch({ data, teamId, opponent, year }) {
           const players = stats?.matchupPlayers.get(id) ?? [];
           return <div key={id}>
             <h5><TeamLogo data={data} id={id} />{nameOf(data, id)}</h5>
-            {players.length ? <ul>{players.map(({ playerUid, position, overall, stat }) =>
+            {players.length ? <ul>{players.map(({ playerUid, position, overall, stat, unit }) =>
               <li key={playerUid}>
                 <div><Link to={`/player/${playerUid}?season=${year}`}>{stats.names.get(playerUid) || "Unnamed player"}</Link>
-                  <small>{[positionLabel(position), stat && `${number(stat.value)} ${stat.label.toLowerCase()}`].filter(Boolean).join(" · ")}</small>
+                  <small>{[unit === "offense" ? "Offense" : "Defense", positionLabel(position), stat && `${number(stat.value)} ${stat.label.toLowerCase()}`].filter(Boolean).join(" · ")}</small>
                 </div>
                 <strong aria-label={`${overall} overall`}>{overall}</strong>
               </li>

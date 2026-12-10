@@ -233,14 +233,16 @@ function LeagueUpdates({ games, matchups, data, finalsWeek, week, year, isPresea
 }
 
 function NotableInjuries({ snapshot, logos }) {
-  return <section className="dynastyHomeInjuries" aria-labelledby="dynasty-home-injuries">
+  return <section className="dynastyHomeDigest dynastyHomeInjuries" aria-labelledby="dynasty-home-injuries">
     <h2 id="dynasty-home-injuries">Notable injuries <span>85+ OVR</span></h2>
     {snapshot ? <>
-      <p className="kicker">Current injury report · {snapshot.seasonYear} · {weekLabel(snapshot.week)} · Estimated time remaining</p>
+      <p className="kicker">{snapshot.seasonYear} · {weekLabel(snapshot.week)} · Estimated time remaining</p>
       {snapshot.players.length ? <ExpandableRows items={snapshot.players} label="players" render={(player) =>
         <li key={player.sourcePlayerId ?? `${player.teamId}:${player.name}:${player.position}`}>
           <TeamMark teamId={player.teamId} logos={logos} />
-          <strong>{player.name}</strong><span>{[positionLabel(player.position), player.teamName].filter(Boolean).join(" · ")}</span>
+          <div className="dynastyHomeInjuryPlayer"><strong>{player.name}</strong>
+            <small>{[positionLabel(player.position), player.teamName].filter(Boolean).join(" · ")}</small>
+          </div>
           <strong aria-label={`${player.overall} overall`}>{player.overall}</strong>
           <span className="dynastyHomeInjuryDuration">{Number.isInteger(player.weeksRemaining)
             ? `${player.weeksRemaining} ${player.weeksRemaining === 1 ? "wk" : "wks"}` : "No return date"}</span>
@@ -252,7 +254,7 @@ function NotableInjuries({ snapshot, logos }) {
 
 function SeasonLeaders({ data, year }) {
   const categories = data.stats?.leaders.filter(({ players }) => players.length) ?? [];
-  return <section className="dynastyHomeDigest" aria-labelledby="dynasty-home-leaders">
+  return <section className="dynastyHomeDigest dynastyHomeLeaders" aria-labelledby="dynasty-home-leaders">
     <h2 id="dynasty-home-leaders">Season leaders</h2>
     <p className="kicker">{year} season totals</p>
     {categories.length ? <div className="dynastyHomeLeaderGrid">
@@ -356,8 +358,8 @@ export default function DynastyHome({ dynasty }) {
         <div className="dynastyHomeDigestGrid">
           <SeasonLeaders data={data} year={year} />
           <PollTile snapshot={dynasty.dynastyPolls?.[year]} week={week} year={year} data={data} />
+          <NotableInjuries snapshot={dynasty.injurySnapshot} logos={data.logos} />
         </div>
-        <NotableInjuries snapshot={dynasty.injurySnapshot} logos={data.logos} />
       </>}
   </div>;
 }

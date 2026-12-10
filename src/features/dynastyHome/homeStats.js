@@ -74,18 +74,26 @@ export function featuredSeasonStats(cover, player) {
 
 // Use the decoded rating (povr), not the raw PLAY lookup level (overall).
 export function topRatedMatchupPlayers(rows, matchupTeams) {
-  const byTeam = new Map([...matchupTeams].map((id) => [id, []]));
+  const byTeam = new Map([...matchupTeams].map((id) => [id, {}]));
   for (const row of rows) {
-    const list = byTeam.get(String(row.tgid));
-    if (!list || !row.playerUid || !Number.isInteger(row.povr) || row.povr < 1 || row.povr > 99) continue;
-    list.push(row);
+    const best = byTeam.get(String(row.tgid));
+    if (!best || !row.playerUid || !Number.isInteger(row.povr) || row.povr < 1 || row.povr > 99 ||
+        !Number.isInteger(row.position) || row.position < 0 || row.position > 18) continue;
+    const unit = row.position < 10 ? "offense" : "defense";
+    const previous = best[unit];
+    if (!previous || row.povr > previous.povr ||
+        (row.povr === previous.povr && String(row.playerUid).localeCompare(String(previous.playerUid)) < 0)) {
+      best[unit] = row;
+    }
   }
-  for (const [id, list] of byTeam) {
-    const players = list.sort((a, b) => b.povr - a.povr || String(a.playerUid).localeCompare(String(b.playerUid))).slice(0, 2);
-    byTeam.set(id, players.map((row) => ({
-      playerUid: row.playerUid, position: row.position, overall: row.povr,
-      stat: featuredSeasonStats(null, row).find(({ value }) => value > 0),
-    })));
+  for (const [id, best] of byTeam) {
+    byTeam.set(id, ["offense", "defense"].flatMap((unit) => {
+      const row = best[unit];
+      return row ? [{
+        playerUid: row.playerUid, position: row.position, overall: row.povr, unit,
+        stat: featuredSeasonStats(null, row).find(({ value }) => value > 0),
+      }] : [];
+    }));
   }
   return byTeam;
 }

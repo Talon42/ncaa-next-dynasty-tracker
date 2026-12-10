@@ -204,19 +204,20 @@
 }
 
 .dynastyHomeCoverBody { display: grid; align-items: center; gap: var(--space-16, 16px); }
-.dynastyHomeCoverStory { position: relative; isolation: isolate; min-width: 0; }
+.dynastyHomeCoverStory { position: relative; isolation: isolate; min-width: 0; overflow: hidden; }
 .dynastyHomeCoverStory h2 { display: flex; align-items: center; gap: 7px; }
 .dynastyHomeCoverStory h3 { margin: 8px 0 0; font: 700 clamp(1.45rem, 3.2cqi, 2.45rem)/1.08 Georgia, serif; overflow-wrap: anywhere; }
 .dynastyHomeCoverStory p { margin: 8px 0 0; max-width: 56ch; }
 .dynastyHomeCoverWatermark {
   position: absolute;
   z-index: -1;
-  width: clamp(105px, 22%, 240px);
-  height: 100%;
-  right: 8px;
-  top: 0;
+  width: min(54%, 350px);
+  height: 175%;
+  right: 0;
+  top: -37.5%;
   object-fit: contain;
-  opacity: .22;
+  object-position: right;
+  opacity: .16;
   pointer-events: none;
 }
 .dynastyHomeCoverFeature { margin-top: 10px; color: var(--muted); font-size: .84rem; }
@@ -224,8 +225,6 @@
 .dynastyHomeCoverGame { padding: 10px 14px; border: 1px solid var(--border); background: var(--panel); }
 @container dynasty-home (width >= 695px) {
   .dynastyHomeCoverBody:has(.dynastyHomeCoverGame) { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
-  .dynastyHomeCoverStory:has(.dynastyHomeCoverWatermark:not([hidden])) { padding-inline-end: 23%; }
-  .dynastyHomeCoverWatermark { opacity: .84; }
 }
 .dynastyHomeCoverTeams { display: grid; gap: 2px; margin: 5px 0; }
 .dynastyHomeCoverTeams > div { display: flex; align-items: center; gap: 10px; min-height: 41px; border-bottom: 1px solid var(--border); }
@@ -243,21 +242,22 @@
   color: var(--muted); font-size: .7rem; font-weight: 600; margin-left: 8px; white-space: nowrap;
 }
 .dynastyHomeRank { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dynastyHomeInjuries { border-top: 1px solid var(--border); padding-top: 16px; }
-.dynastyHomeInjuries h2 { margin: 0; font-size: 1.13rem; }
+.dynastyHomeInjuries { grid-area: injuries; }
 .dynastyHomeInjuries ul { list-style: none; padding: 0; margin: 0; }
 .dynastyHomeInjuries li {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) max-content minmax(7.5ch, auto);
+  grid-template-columns: 22px minmax(0, 1fr) max-content 8ch;
   gap: 8px;
   align-items: center;
   border-bottom: 1px solid var(--border);
-  min-height: 32px;
+  padding: 4px 0;
+  font-size: .82rem;
 }
-.dynastyHomeInjuries li > strong:first-of-type { grid-column: 2; }
+.dynastyHomeInjuryPlayer { grid-column: 2; overflow-wrap: anywhere; }
+.dynastyHomeInjuryPlayer small { display: block; color: var(--muted); }
 .dynastyHomeInjuries li > span { color: var(--muted); }
 .dynastyHomeInjuries li > strong[aria-label] { font-variant-numeric: tabular-nums; text-align: right; }
-
+.dynastyHomeInjuries details { margin-top: 6px; }
 
 .dynastyHomeInjuryDuration { text-align: right; font-size: .8rem; }
 .dynastyHomeCoverStats { margin-top: 10px; }
@@ -267,9 +267,14 @@
 .dynastyHomeCoverStats dd { margin: 0; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dynastyHomeDigestGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-areas: "leaders poll" "injuries poll";
+  grid-template-rows: auto 1fr;
+  align-items: start;
   gap: 12px;
 }
+.dynastyHomeLeaders { grid-area: leaders; }
+.dynastyHomePoll { grid-area: poll; }
 .dynastyHomeDigest { container-type: inline-size; padding: 12px; border: 1px solid var(--border); background: var(--panel); }
 .dynastyHomeDigest h2 { margin: 0; font-size: 1.13rem; }
 .dynastyHomeDigest p { margin: 3px 0 8px; }
@@ -295,7 +300,11 @@
 .dynastyHomePollHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .dynastyHomePollHeader select { font-size: .8rem; }
 @container dynasty-home (width < 850px) {
-  .dynastyHomeDigestGrid { grid-template-columns: 1fr; }
+  .dynastyHomeDigestGrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "leaders" "poll" "injuries";
+    grid-template-rows: auto;
+  }
 }
 @container (width < 474px) {
   .dynastyHomeLeaderGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -202,7 +202,9 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await upcomingGame.getByRole("link", { name: "Week 7", exact: true }).waitFor();
       await playersToWatch.getByRole("link", { name: "John Henry Daley", exact: true }).waitFor();
       await playersToWatch.getByRole("link", { name: "Jeremiah Cooper", exact: true }).waitFor();
-      check("the next matchup shows two rated players per team", await playersToWatch.getByRole("listitem").count(), 4);
+      await playersToWatch.getByRole("link", { name: "Andrew Marsh", exact: true }).waitFor();
+      await playersToWatch.getByRole("link", { name: "Benjamin Brahmer", exact: true }).waitFor();
+      check("each team has one offensive and one defensive player in the preview", await playersToWatch.getByRole("listitem").locator("small").allTextContents().then((lines) => lines.map((line) => line.split(" · ")[0])), ["Offense", "Defense", "Offense", "Defense"]);
       await playersToWatch.getByLabel("93 overall").waitFor();
       const pane = (label) => team.locator(".dynastyHomeTeamPane").filter({ has: page.getByRole("heading", { name: label, exact: true }) });
       const passing = pane("Player leaders").getByRole("listitem").filter({ hasText: "Passing yards" });
@@ -224,6 +226,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const injuries = home.getByRole("region", { name: /Notable injuries/ });
       await injuries.getByText("Jadan Baugh", { exact: true }).waitFor();
       check("injury report shows decoded overall", await injuries.getByLabel("96 overall").count(), 1);
+      const showInjuries = injuries.getByText(/^Show \d+ more players$/);
+      await showInjuries.click();
+      await injuries.locator("details[open] li").first().waitFor();
+      await showInjuries.click();
       await home.getByText("Scoring by quarter", { exact: true }).click();
       const featuredScore = home.getByRole("table", { name: "Featured game scoring by quarter" });
       await featuredScore.getByRole("row", { name: "Washington 3 0 9 0 12" }).waitFor();
