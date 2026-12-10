@@ -1,3 +1,50 @@
+/* Horizontal table scrollbars use consistent, high-contrast colors in every browser. */
+:root {
+  --table-scrollbar-track: #292929;
+  --table-scrollbar-thumb: #777777;
+  --table-scrollbar-thumb-active: #AAAAAA;
+  --table-scrollbar-size: 12px;
+  --table-scrollbar-gap: 4px;
+  --table-scrollbar-bottom-offset: 10px;
+}
+
+.tableWrap,
+.statsTableWrap,
+.tableScrollAssistBar {
+  scrollbar-width: auto;
+  scrollbar-color: var(--table-scrollbar-thumb) var(--table-scrollbar-track);
+}
+
+/* Chromium / Electron horizontal scrollbar */
+.tableWrap::-webkit-scrollbar:horizontal,
+.statsTableWrap::-webkit-scrollbar:horizontal,
+.tableScrollAssistBar::-webkit-scrollbar:horizontal {
+  height: var(--table-scrollbar-size);
+}
+
+.tableWrap::-webkit-scrollbar-track:horizontal,
+.statsTableWrap::-webkit-scrollbar-track:horizontal,
+.tableScrollAssistBar::-webkit-scrollbar-track:horizontal {
+  background: var(--table-scrollbar-track);
+}
+
+.tableWrap::-webkit-scrollbar-thumb:horizontal,
+.statsTableWrap::-webkit-scrollbar-thumb:horizontal,
+.tableScrollAssistBar::-webkit-scrollbar-thumb:horizontal {
+  background: var(--table-scrollbar-thumb);
+  border-radius: 3px;
+}
+
+.tableWrap::-webkit-scrollbar-thumb:horizontal:hover,
+.statsTableWrap::-webkit-scrollbar-thumb:horizontal:hover,
+.tableScrollAssistBar::-webkit-scrollbar-thumb:horizontal:hover,
+.tableWrap::-webkit-scrollbar-thumb:horizontal:active,
+.statsTableWrap::-webkit-scrollbar-thumb:horizontal:active,
+.tableScrollAssistBar::-webkit-scrollbar-thumb:horizontal:active {
+  background: var(--table-scrollbar-thumb-active);
+}
+
+/* Keep shared vertical scrollbar styling unchanged. */
 /* Chromium / Electron */
 ::-webkit-scrollbar {
   width: 8px;

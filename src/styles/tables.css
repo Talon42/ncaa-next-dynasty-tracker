@@ -11,8 +11,6 @@
   border-radius: var(--radius);
   border: 1px solid var(--border);
   overflow-y: hidden;
-  scrollbar-width: auto;
-  scrollbar-color: var(--panel-elevated) transparent;
 }
 
 .tableWrap:focus-visible,
@@ -31,17 +29,13 @@
 
 .tableScrollAssistBar {
   position: absolute;
-  height: 18px;
+  height: var(--table-scrollbar-size);
   box-sizing: border-box;
   overflow-x: auto;
   overflow-y: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.34);
+  border: 0;
+  background: transparent;
   pointer-events: auto;
-  scrollbar-width: auto;
-  scrollbar-color: var(--panel-elevated) var(--panel);
   -webkit-overflow-scrolling: touch;
 }
 
@@ -52,28 +46,6 @@
 
 .tableScrollAssistTrack {
   height: 1px;
-}
-
-.tableScrollAssistEdges {
-  position: absolute;
-  pointer-events: none;
-}
-
-.tableScrollAssistEdge {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 16px;
-}
-
-.tableScrollAssistEdge--left {
-  left: 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--text) 22%, transparent), transparent);
-}
-
-.tableScrollAssistEdge--right {
-  right: 0;
-  background: linear-gradient(270deg, color-mix(in srgb, var(--text) 22%, transparent), transparent);
 }
 
 

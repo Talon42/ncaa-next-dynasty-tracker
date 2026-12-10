@@ -38,18 +38,9 @@ export default function TableScrollEnhancer() {
       track.setAttribute("aria-hidden", "true");
       bar.appendChild(track);
 
-      const edges = document.createElement("div");
-      edges.className = "tableScrollAssistEdges";
-      edges.setAttribute("aria-hidden", "true");
-      const leftEdge = document.createElement("span");
-      leftEdge.className = "tableScrollAssistEdge tableScrollAssistEdge--left";
-      const rightEdge = document.createElement("span");
-      rightEdge.className = "tableScrollAssistEdge tableScrollAssistEdge--right";
-      edges.append(leftEdge, rightEdge);
+      layer.append(bar);
 
-      layer.append(bar, edges);
-
-      const record = { wrapper, bar, track, edges, leftEdge, rightEdge, table: null };
+      const record = { wrapper, bar, track, table: null };
       record.expectedNativeScroll = null;
       record.expectedAssistScroll = null;
       record.onNativeScroll = () => {
@@ -57,7 +48,6 @@ export default function TableScrollEnhancer() {
           const expected = record.expectedNativeScroll;
           record.expectedNativeScroll = null;
           if (Math.abs(wrapper.scrollLeft - expected) <= 1) {
-            updateEdges(record);
             return;
           }
         }
@@ -69,7 +59,6 @@ export default function TableScrollEnhancer() {
           record.expectedAssistScroll = target;
           bar.scrollLeft = target;
         }
-        updateEdges(record);
         scheduleUpdate();
       };
       record.onAssistScroll = () => {
@@ -77,7 +66,6 @@ export default function TableScrollEnhancer() {
           const expected = record.expectedAssistScroll;
           record.expectedAssistScroll = null;
           if (Math.abs(bar.scrollLeft - expected) <= 1) {
-            updateEdges(record);
             return;
           }
         }
@@ -89,7 +77,6 @@ export default function TableScrollEnhancer() {
           record.expectedNativeScroll = target;
           wrapper.scrollLeft = target;
         }
-        updateEdges(record);
         scheduleUpdate();
       };
       wrapper.addEventListener("scroll", record.onNativeScroll, { passive: true });
@@ -97,19 +84,6 @@ export default function TableScrollEnhancer() {
       resizeObserver.observe(wrapper);
       records.set(wrapper, record);
       return record;
-    };
-
-    const updateEdges = (record, rect = record.wrapper.getBoundingClientRect()) => {
-      const { wrapper, edges, leftEdge, rightEdge } = record;
-      const maxScroll = Math.max(0, wrapper.scrollWidth - wrapper.clientWidth);
-      const visible = rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
-      edges.style.display = visible && maxScroll > 1 ? "block" : "none";
-      edges.style.left = `${rect.left}px`;
-      edges.style.top = `${rect.top}px`;
-      edges.style.width = `${rect.width}px`;
-      edges.style.height = `${rect.height}px`;
-      leftEdge.style.display = wrapper.scrollLeft > 1 ? "block" : "none";
-      rightEdge.style.display = wrapper.scrollLeft < maxScroll - 1 ? "block" : "none";
     };
 
     const resizeObserver = new ResizeObserver(scheduleUpdate);
@@ -125,7 +99,6 @@ export default function TableScrollEnhancer() {
         resizeObserver.unobserve(wrapper);
         if (record.table) resizeObserver.unobserve(record.table);
         record.bar.remove();
-        record.edges.remove();
         records.delete(wrapper);
       }
 
@@ -144,7 +117,6 @@ export default function TableScrollEnhancer() {
         const needsAssist = maxScroll > 1 && inViewport && rect.bottom > window.innerHeight;
         const visibleWidth = Math.max(0, Math.min(window.innerWidth, rect.right) - Math.max(0, rect.left));
 
-        record.edges.style.display = "none";
         record.bar.style.display = needsAssist ? "block" : "none";
         if (needsAssist && visibleWidth > 0) {
           record.bar.style.left = `${Math.max(0, rect.left)}px`;
@@ -162,12 +134,15 @@ export default function TableScrollEnhancer() {
           }
           measurable.push({ record, top: rect.top });
         }
-        updateEdges(record, rect);
       }
 
       measurable.sort((a, b) => a.top - b.top);
+      const scrollbarStyles = getComputedStyle(layer);
+      const scrollbarHeight = Number.parseFloat(scrollbarStyles.getPropertyValue("--table-scrollbar-size")) || 12;
+      const scrollbarGap = Number.parseFloat(scrollbarStyles.getPropertyValue("--table-scrollbar-gap")) || 4;
+      const bottomOffset = Number.parseFloat(scrollbarStyles.getPropertyValue("--table-scrollbar-bottom-offset")) || 10;
       measurable.forEach(({ record }, index) => {
-        record.bar.style.bottom = `${10 + index * 20}px`;
+        record.bar.style.bottom = `${bottomOffset + index * (scrollbarHeight + scrollbarGap)}px`;
       });
     };
 
