@@ -8,7 +8,7 @@ The application shell owns the persistent dynasty status card on desktop and mob
 
 - `base.css` owns resets, global element defaults, theme colors, page widths, type scale, and shared design tokens. `pageHeader.css` owns the shared two-level page header used by standard routed pages. Add a token when multiple components share a design decision; keep one-off measurements with their component.
 - `shell.css` owns the base frame, desktop sidebar, header, routed-card variants, and base cards. `shellResponsive.css` is the authoritative owner for the 1440 px and 1024 px shell breakpoints and shared shell surfaces. Routes and route-specific card selection remain in `src/app/`; `navigation.css` owns breadcrumbs.
-- `controls.css` owns shared button, file-button, input, select, and toggle presentation. `tables.css` owns common table and table-wrapper presentation. `statsControls.css` owns the shared statistics sub-tab treatment used by player stats, player profiles, and awards, plus filter primitives and the filter-menu presentation. Recruiting transfer tabs retain their feature button variant. `tableIdentity.css` owns reusable team and player identity treatments; `responsiveTables.css` owns cross-feature statistical-table adaptations.
+- `controls.css` owns shared button, file-button, input, select, and toggle presentation. `tables.css` owns shared intrinsic table sizing, typography, spacing, alignment, and keyboard-accessible local scrolling. `statsControls.css` owns the shared statistics sub-tab treatment used by player stats, player profiles, and awards, plus filter primitives and the filter-menu presentation. Recruiting transfer tabs retain their feature button variant. `tableIdentity.css` owns reusable team and player identity treatments.
 - `gameViews.css` owns schedule, matchup, and postseason presentation. Feature-only team-statistics and conference-card rules live in `features/teams/teams.css`; coach profile and coach table rules live in `features/coaches/coaches.css`; recruiting remains under `features/recruiting/`; award presentation remains under `features/awards/awards.css`.
 - Dialog structure and behavior are split by responsibility: `ModalOverlay` portals native `<dialog>` elements for dynasty dialogs and busy states, providing browser top-layer stacking and focus containment with dismiss rules owned by each caller. `ProfilePageModal` also uses native `<dialog>` while keeping the profile-specific frame and scrolling. `portalModal.css` owns overlay positioning, dynasty dialog framing, and shared close controls; `profileDialog.css` owns the profile dialog frame and scrolling. `modalSurfaces.css` applies the elevated charcoal surface and shared shadow. `profiles.css` owns shared profile presentation. `feedback.css` contains loading feedback only. `scrollbars.css` owns scrollbar presentation.
 
@@ -44,7 +44,7 @@ The application keeps three layout modes:
 
 - **Full desktop: above 1440px.** The persistent sidebar remains visible beside the centered routed content. Existing sidebar dimensions, page maximum widths, typography, table density, and approved profile designs are preserved.
 - **Compact desktop: above 1024px through 1440px.** Navigation and dynasty status move to the stacked mobile-header presentation, while routed content uses the available width subject to its existing page maximum. Compact filter menus replace inline filters at the 1440px transition.
-- **Tablet: 810px through 1024px.** The compact shell remains in use. Existing table column/group adaptations and smaller header controls apply at 1024px and below. The minimum supported width is 810px.
+- **Tablet: 810px through 1024px.** The compact shell remains in use. Smaller header controls apply at 1024px and below. Tables preserve their intrinsic columns, typography, and density; overflowing tables scroll within their wrappers. The minimum supported width is 810px.
 
 At exactly 1440px, compact shell rules apply. Desktop drawer positioning begins above 1440px so the two shell modes do not overlap at the boundary.
 
@@ -52,15 +52,15 @@ From 810px through 1440px, the compact shell uses one horizontal toolbar for nav
 
 ## Shared table overflow
 
-`.tableWrap` and `.statsTableWrap` are bounded by their parent and provide horizontal scrolling locally. This keeps wide columns available without creating document-level horizontal scrolling. Tables retain their existing column content and desktop density. Feature-specific table rules may define intentional column widths, group-row visibility, or compact layouts; shared wrapper overflow does not replace those rules.
+`.tableWrap` and `.statsTableWrap` fill their available parent width, can shrink with their parent, and own horizontal scrolling locally. Their focusable wrappers expose keyboard scrolling and a visible focus indicator. Scrollbars remain available when a table overflows. `.table` fills its parent when its natural content fits and uses intrinsic minimum sizing when it needs more room; cell content and shared horizontal padding preserve readable columns. The table never compresses solely to fit a viewport, and overflow remains inside its wrapper rather than expanding the document. Typography, cell padding, and row density remain consistent across supported viewport widths. No viewport-dependent column hiding, column rearrangement, font reduction, or cell-padding compression is used.
 
 ## Page widths and table layout
 
 Every routed page uses one centered width variant: standard pages use `--page-width-standard` (980 px), and wide pages use `--page-width-wide` (1500 px). Both variants share the same full-available-width container, automatic horizontal margins, zero minimum width, and card padding. Select the variant in `AppRoutes.jsx`; do not add route-specific responsive width rules or new page-width classes.
 
-Shared `.tableWrap` and `.statsTableWrap` wrappers fill their parent, allow shrinking, and own local horizontal scrolling. `.table` fills the wrapper. Statistical tables may retain intrinsic minimum widths where their stat columns require them; that overflow stays inside the wrapper. Table typography, default cell spacing, and common alignment live in `tables.css`, while responsive statistical group headers and compact cell density live in `responsiveTables.css`.
+Shared `.tableWrap` and `.statsTableWrap` wrappers fill their parent, allow shrinking, and own local horizontal scrolling. `.table` fills available width and preserves its intrinsic column sizing. Table typography, cell spacing, common alignment, and overflow behavior live in `tables.css`. Feature styles retain meaningful semantic widths and structures, such as team identity columns, grouped statistical headers, player identity columns, score alignment, and specialized recruiting or postseason tables. Feature rules must not add viewport-specific compression or alternate column arrangements.
 
-Feature-owned exceptions remain narrow: Team Stats owns its fixed team/stat column widths and grouped-header changes in `features/teams/teams.css`; award winner tables retain their minimum width for the winner and metric columns; player season and coach history tables may retain a 1000 px cap inside wider profile sections. These rules preserve the data presentation within their own section and do not alter routed page widths.
+Feature-owned exceptions remain narrow and semantic: Team Stats retains its 280 px identity column and data-driven grouped headers; player statistics retain their identity and games-played column sizing; award winner and metric column widths remain explicit where their content contract requires them; player season and coach history tables may retain a 1000 px cap inside wider profile sections. These rules preserve content meaning and do not change based on viewport width or alter routed page widths.
 
 ## Compact filters
 
@@ -74,12 +74,12 @@ Dialogs retain their approved maximum widths and are bounded by the viewport. Lo
 
 ## Feature-specific exceptions
 
-- Player and team stats use existing compact group-header and column adaptations at 1440px and 1024px as defined in shared table and feature styles.
+- Statistical tables keep their full columns, group headings, typography, and density at every supported viewport; their wrappers provide local horizontal scrolling when needed.
 - Schedule, conference championship, and bowl result matchup grids use shared fluid columns with approximately 320 px minimum cards at compact widths; container width determines whether two or three columns fit. Team labels truncate within their row so scores remain visible. CFP bracket presentation remains feature-owned and unchanged.
 - Compact Schedule / Results cards retain the same horizontal page padding as other routed pages, including Postseason.
-- Team Stats retains its intentional team-column sizing and compact stat column behavior.
+- Team Stats retains its intentional team identity column sizing and grouped-header structure; statistical columns use natural content sizing.
 - Profile typography adaptations below 700px and 420px, and recruit profile adaptation below 480px, are outside the supported minimum-width range; they remain legacy rules and do not define supported tablet behavior.
-- Awards, coaches, and game views retain their localized responsive rules where their feature structure requires them. Shared shell and table policies take precedence for overall layout and overflow.
+- Awards, coaches, and game views retain localized responsive rules for non-table feature structures where needed. Shared table policies govern table sizing and overflow.
 
 ## Research and adopted guidance
 

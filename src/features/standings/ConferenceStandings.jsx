@@ -307,7 +307,7 @@ useEffect(() => {
   const headerLogo = cgid === "All" ? null : confLogoFor(cgid);
 
   const Table = ({ rows, emptyText }) => (
-    <div className="tableWrap">
+    <div className="tableWrap" tabIndex={0}>
       <table className="table">
         <thead>
           <tr>

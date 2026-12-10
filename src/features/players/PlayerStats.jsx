@@ -72,7 +72,6 @@ const SPECIAL_TEAMS_TABS = [
 ];
 const CATEGORY_TABS = ["Offense", "Defense", "Scoring", "Special Teams"];
 
-// P0/P1/P2 stat buckets removed; columns no longer categorized by priority.
 
 function positionCategory(value) {
   const label = positionLabel(value);
@@ -115,10 +114,6 @@ function categoryForTab(tab) {
   return "Offense";
 }
 
-function playerStatPriorityClass(key) {
-  // P0/P1/P2 column states removed — always return empty class.
-  return "";
-}
 
 function defaultTabForCategory(category) {
   if (category === "Defense") return "Defense";

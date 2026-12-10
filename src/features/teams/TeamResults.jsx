@@ -45,7 +45,7 @@ export function TeamSeasonResults({ seasonSections, lastPostseasonWinFor, record
             );
           })()}
 
-          <div className="tableWrap">
+          <div className="tableWrap" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>
@@ -111,7 +111,7 @@ export function TeamSeasonResults({ seasonSections, lastPostseasonWinFor, record
 
 export function TeamResultsTable({ rows }) {
   return (
-    <div className="tableWrap">
+    <div className="tableWrap" tabIndex={0}>
       <table className="table">
         <thead>
           <tr>

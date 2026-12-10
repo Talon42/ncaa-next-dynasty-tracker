@@ -11,7 +11,7 @@ export default function PlayerStatsTable({
 }) {
   return (
     <div>
-      <div className="tableWrap statsTableWrap">
+      <div className="tableWrap statsTableWrap" tabIndex={0}>
         <table
           className={[
             "table",
@@ -43,16 +43,6 @@ export default function PlayerStatsTable({
                   <th colSpan={3}></th>
                   <th colSpan={5} className="tableGroupHeader tableGroupDivider">KICKOFFS</th>
                   <th colSpan={5} className="tableGroupHeader tableGroupDivider">PUNTS</th>
-                </tr>
-                <tr className="returnsGroupRowCompact">
-                  <th colSpan={4}></th>
-                  <th colSpan={3} className="tableGroupHeader tableGroupDivider">KICKOFFS</th>
-                  <th colSpan={3} className="tableGroupHeader tableGroupDivider">PUNTS</th>
-                </tr>
-                <tr className="returnsGroupRowTiny">
-                  <th colSpan={4}></th>
-                  <th colSpan={3} className="tableGroupHeader tableGroupDivider">KICKOFFS</th>
-                  <th colSpan={3} className="tableGroupHeader tableGroupDivider">PUNTS</th>
                 </tr>
                 <tr className="statsGroupRow">
                   <th style={{ whiteSpace: "nowrap" }}>RNK</th>
@@ -117,11 +107,6 @@ export default function PlayerStatsTable({
               <>
                 <tr className="statsGroupRow">
                   <th colSpan={5}></th>
-                  <th colSpan={4} className="tableGroupHeader tableGroupDivider">FIELD GOALS</th>
-                  <th colSpan={3} className="tableGroupHeader tableGroupDivider">EXTRA POINTS</th>
-                </tr>
-                <tr className="kickingGroupRowCompact">
-                  <th colSpan={4}></th>
                   <th colSpan={4} className="tableGroupHeader tableGroupDivider">FIELD GOALS</th>
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">EXTRA POINTS</th>
                 </tr>
@@ -240,7 +225,7 @@ export default function PlayerStatsTable({
                           (isTackleStart && !isDefenseTab)
                             ? "tableGroupDivider "
                             : ""
-                        }${isDefenseTab && isTackleStart ? "noDividerAfterG " : ""}${c.key === "defPDef" || c.key === "defInt" || c.key === "defFF" ? "noDividerBelow1024 " : ""}statCol`}
+                        }${isDefenseTab && isTackleStart ? "noDividerAfterG " : ""}statCol`}
                       >
                         {c.key === "defTkl" ? (
                           <>
@@ -464,11 +449,7 @@ export default function PlayerStatsTable({
                     <td
                       key={c.key}
                       data-label={c.fullLabel || c.label}
-                      className={`${isGroupStart ? "tableGroupDivider " : ""}${
-                        c.key === "defPDef" || c.key === "defInt" || c.key === "defFF"
-                          ? "noDividerBelow1024 "
-                          : ""
-                      }${isDefenseTab && idx === 0 ? "noDividerAfterG " : ""}statCol`}
+                      className={`${isGroupStart ? "tableGroupDivider " : ""}${isDefenseTab && idx === 0 ? "noDividerAfterG " : ""}statCol`}
                     >
                       {displayValue}
                     </td>

@@ -9,20 +9,8 @@
   line-height: var(--app-header-line-height);
 }
 
-.pollRankingsPage .table thead th {
-  padding: 8px 6px;
-}
-
-.pollRankingsPage .table tbody td {
-  padding: 10px 6px;
-}
-
 .pollRankingsPage .table {
   border-radius: var(--radius);
-}
-
-.bowlResultsTable {
-  table-layout: fixed;
 }
 
 
@@ -158,10 +146,6 @@
 .postseasonTable .teamCell {
   min-width: 0;
   max-width: 100%;
-}
-
-.postseasonTable {
-  table-layout: fixed;
 }
 
 .postseasonBowlRow td {
@@ -617,20 +601,4 @@
     flex-wrap: wrap;
   }
 
-  .postseasonBowlCell {
-    white-space: normal;
-  }
-
-  .postseasonTable .postseasonBowlCell,
-  .postseasonTable .postseasonBowlCell a,
-  .postseasonTable .postseasonBowlCell span {
-    font-size: inherit;
-    font-weight: inherit;
-    white-space: nowrap;
-  }
-
-  .postseasonBowlRow td {
-    font-size: inherit;
-    letter-spacing: inherit;
-  }
 }

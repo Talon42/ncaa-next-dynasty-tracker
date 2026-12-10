@@ -253,18 +253,6 @@
   }
 }
 
-.playerStatsTable .returnsGroupRowCompact {
-  display: none;
-}
-
-.playerStatsTable .returnsGroupRowTiny {
-  display: none;
-}
-
-.playerStatsTable .kickingGroupRowCompact {
-  display: none;
-}
-
 .playerStatsControlDivider {
   width: 1px;
   height: 26px;

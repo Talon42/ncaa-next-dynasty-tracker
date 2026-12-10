@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 export default function CoachHistoryTable({ seasonRows }) {
   return (
-    <div className="tableWrap coachHistoryTable">
+    <div className="tableWrap coachHistoryTable" tabIndex={0}>
       <table className="table">
         <thead>
           <tr>

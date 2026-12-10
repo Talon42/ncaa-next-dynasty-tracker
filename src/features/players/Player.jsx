@@ -37,7 +37,6 @@ const PRIDE_STICKER_LOGO = `${import.meta.env.BASE_URL}logos/pride_sticker.png`;
 const ALL_AMERICAN_LOGO =
   "https://github.com/Talon42/ncaa-next-26/blob/main/textures/SLUS-21214/replacements/general/dynasty-mode/d6ce085a9cf265a1-7d77d8b3187e07c4-00005553.png?raw=true";
 const AWARD_LABEL_RE = /\s+(Award|Trophy)\s*$/i;
-// PLAYERSEASON P0/P1 buckets removed; priority classes are no longer used.
 
 const POSITION_CODE_BY_LABEL = new Map(
   POSITION_LABELS.map((label, idx) => [label, idx]).filter(([label]) => label)
@@ -81,7 +80,6 @@ function awardShortLabel(name) {
   return short || trimmed;
 }
 
-// PLAYERSEASON P0/P1 buckets removed — priority class helper deleted.
 
 function defaultTabForPosition(value) {
   const pos = positionLabel(value);

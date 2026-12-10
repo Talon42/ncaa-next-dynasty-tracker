@@ -63,21 +63,14 @@
 }
 
 .teamStatsTable {
-  --teamstats-team-min: 280px;
-  --teamstats-team-max: 280px;
-  --teamstats-team-w: 280px;
-  --teamstats-stat-w: 84px;
-  table-layout: fixed;
+  --teamstats-team-width: 280px;
 }
 
-.teamStatsTable col.teamColWidth { width: var(--teamstats-team-w); }
-.teamStatsTable col.statColWidth { width: auto; }
-.teamStatsTable .teamStatsGroupRowCompact { display: none; }
+.teamStatsTable col.teamColWidth { width: var(--teamstats-team-width); }
 
 .teamStatsTable .teamCol {
-  width: var(--teamstats-team-w);
-  min-width: var(--teamstats-team-min);
-  max-width: var(--teamstats-team-max);
+  min-width: var(--teamstats-team-width);
+  max-width: var(--teamstats-team-width);
   box-sizing: border-box;
   padding: 5px 30px 5px 4px;
 }
@@ -87,85 +80,4 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   display: block;
-}
-
-@media (max-width: 1440px) {
-  .teamStatsTable th,
-  .teamStatsTable td {
-    padding-left: 4px;
-    padding-right: 4px;
-  }
-
-  .teamStatsTable thead th.tableGroupHeader {
-    font-size: 0.7rem;
-    letter-spacing: 0.2px;
-    padding-left: 2px;
-    padding-right: 2px;
-  }
-
-  .teamStatsTable .teamCol {
-    width: var(--teamstats-team-w);
-    min-width: var(--teamstats-team-w);
-    max-width: var(--teamstats-team-w);
-    padding-right: 12px;
-  }
-
-  .teamStatsTable .teamCol .teamCell span {
-    min-width: 0;
-  }
-
-  .teamStatsTable {
-    --teamstats-stat-w: 56px;
-    table-layout: fixed;
-  }
-
-  .teamStatsTable col.statColWidth {
-    width: auto;
-  }
-
-  .teamStatsTable thead th.tableGroupDivider,
-  .teamStatsTable tbody td.tableGroupDivider {
-    border-left: 0 !important;
-  }
-
-  .teamStatsTable thead th.teamDivider,
-  .teamStatsTable tbody td.teamDivider {
-    border-left: 1px solid var(--border) !important;
-  }
-}
-
-@media (max-width: 1024px) {
-  .teamStatsTable .teamStatsGroupRow { display: none; }
-
-  .teamStatsTable .teamCol {
-    white-space: nowrap;
-  }
-
-  .teamStatsTable th,
-  .teamStatsTable td {
-    font-size: 0.9rem;
-  }
-
-  .teamStatsTable td {
-    padding-top: 10px;
-    padding-bottom: 10px;
-  }
-
-  .teamStatsTable .statCol {
-    padding-left: 6px;
-    padding-right: 6px;
-  }
-
-  .teamStatsTable thead th.tableGroupDivider::before,
-  .teamStatsTable tbody td.tableGroupDivider::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    background: var(--border);
-    pointer-events: none;
-    z-index: 4;
-  }
 }

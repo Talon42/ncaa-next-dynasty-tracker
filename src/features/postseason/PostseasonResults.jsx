@@ -218,7 +218,7 @@ export function renderBowlFilteredTable(
   }
 
   return (
-    <div className="tableWrap">
+    <div className="tableWrap" tabIndex={0}>
       <table className="table postseasonTable">
         <colgroup>
           {showSeasonColumn ? <col style={{ width: `${seasonWidth}%` }} /> : null}

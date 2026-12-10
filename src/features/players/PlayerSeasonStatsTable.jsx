@@ -20,12 +20,8 @@ export default function PlayerSeasonStatsTable({
     if (idx === 0 || idx === 4) return " tableGroupDivider";
     return "";
   };
-  function playerSeasonPriorityClass(key) {
-    return "";
-  }
-
   return (
-    <div className="tableWrap statsTableWrap" style={{ width: "100%", maxWidth: embeddedProfile ? "100%" : 1000, marginLeft: "auto", marginRight: "auto" }}>
+    <div className="tableWrap statsTableWrap" tabIndex={0} style={{ width: "100%", maxWidth: embeddedProfile ? "100%" : 1000, marginLeft: "auto", marginRight: "auto" }}>
       <table className="table statsTable playerSeasonTable">
         <thead>
           {isDefenseTab ? (
@@ -55,7 +51,7 @@ export default function PlayerSeasonStatsTable({
                         isTackleStart || isIntStart || isFumbleStart || isScoreStart
                           ? "tableGroupDivider "
                           : ""
-                      }statCol ${playerSeasonPriorityClass(c.key)}`}
+                      }statCol`}
                     >
                       {c.label}
                     </th>
@@ -82,7 +78,7 @@ export default function PlayerSeasonStatsTable({
                     <th
                       key={c.key}
                       title={c.fullLabel}
-                      className={`${isFgStart || isXpStart ? "tableGroupDivider " : ""}statCol ${playerSeasonPriorityClass(c.key)}`}
+                      className={`${isFgStart || isXpStart ? "tableGroupDivider " : ""}statCol`}
                     >
                       {c.label}
                     </th>
@@ -97,7 +93,7 @@ export default function PlayerSeasonStatsTable({
               <th>Class</th>
               <th className="centerCol">G</th>
               {activeDefs.map((c) => (
-                <th key={c.key} title={c.fullLabel} className={`statCol ${playerSeasonPriorityClass(c.key)}`}>
+                <th key={c.key} title={c.fullLabel} className={`statCol`}>
                   {c.label}
                 </th>
               ))}
@@ -182,7 +178,7 @@ export default function PlayerSeasonStatsTable({
                       return (
                         <td
                           key={c.key}
-                          className={`statCol ${playerSeasonPriorityClass(c.key)}${isLeader ? " playerStatLeader" : ""}${defenseDividerClass(idx)}${kickingDividerClass(idx)}`}
+                          className={`statCol${isLeader ? " playerStatLeader" : ""}${defenseDividerClass(idx)}${kickingDividerClass(idx)}`}
                         >
                           {hasStats ? formatStat(value, c.key) : 0}
                         </td>
@@ -239,7 +235,7 @@ export default function PlayerSeasonStatsTable({
                   return (
                     <td
                       key={c.key}
-                      className={`statCol ${playerSeasonPriorityClass(c.key)}${defenseDividerClass(idx)}${kickingDividerClass(idx)}`}
+                      className={`statCol${defenseDividerClass(idx)}${kickingDividerClass(idx)}`}
                     >
                       {formatStat(value, c.key)}
                     </td>
@@ -260,7 +256,7 @@ export default function PlayerSeasonStatsTable({
               return (
                 <td
                   key={c.key}
-                  className={`statCol ${playerSeasonPriorityClass(c.key)}${defenseDividerClass(idx)}${kickingDividerClass(idx)}`}
+                  className={`statCol${defenseDividerClass(idx)}${kickingDividerClass(idx)}`}
                 >
                   {careerAwaitingFirstGame && value == null ? 0 : formatStat(value, c.key)}
                 </td>

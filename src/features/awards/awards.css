@@ -55,14 +55,6 @@
   justify-content: center;
 }
 
-.awardWinnersTable {
-  min-width: 760px;
-}
-
-.awardWinnersTable .awardWinnersStatsCell {
-  min-width: 360px;
-}
-
 .awardWinnersStats {
   display: flex;
   align-items: baseline;

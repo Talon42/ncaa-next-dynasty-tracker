@@ -207,7 +207,7 @@ export default function BowlResults() {
       ) : rows.length === 0 ? (
         <p className="kicker">No games found for this bowl.</p>
       ) : (
-        <div className="tableWrap">
+        <div className="tableWrap" tabIndex={0}>
           <table className="table bowlResultsTable">
             <colgroup>
               <col style={{ width: "25%" }} />

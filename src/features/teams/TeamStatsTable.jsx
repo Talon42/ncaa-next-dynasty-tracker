@@ -39,7 +39,7 @@ export default function TeamStatsTable({
 }) {
   return (
     <div>
-      <div className="tableWrap statsTableWrap">
+      <div className="tableWrap statsTableWrap" tabIndex={0}>
          <table className="table statsTable teamStatsTable">
          <colgroup>
            <col className="teamColWidth" />

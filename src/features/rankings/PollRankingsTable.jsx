@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 export default function PollRankingsTable({ sortedRows }) {
   return (
-    <div className="tableWrap">
+    <div className="tableWrap" tabIndex={0}>
       <table className="table">
         <thead>
           <tr>

@@ -21,7 +21,7 @@ function bowlRecordLabel(wins, losses) {
 
 export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
   return (
-    <div className="tableWrap">
+    <div className="tableWrap" tabIndex={0}>
       <table className="table coachesTable">
         <thead>
           <tr>
@@ -62,7 +62,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
               title="Sort"
               className="statCol"
             >
-              CONF <span className="hideBelow1536">RECORD</span>{sortIndicator("confRecord")}
+              CONF RECORD{sortIndicator("confRecord")}
             </th>
             <th
               onClick={() => clickSort("confWinPct")}
@@ -78,7 +78,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
               title="Sort"
               className="statCol"
             >
-              BOWL <span className="hideBelow1536">RECORD</span>{sortIndicator("bowlRecord")}
+              BOWL RECORD{sortIndicator("bowlRecord")}
             </th>
             <th
               onClick={() => clickSort("bowlWinPct")}
@@ -86,7 +86,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
               title="Sort"
                 className="statCol"
             >
-              <span className="hideBelow1536">BOWL </span>WIN%{sortIndicator("bowlWinPct")}
+              BOWL WIN%{sortIndicator("bowlWinPct")}
             </th>
             <th
               onClick={() => clickSort("prestige")}

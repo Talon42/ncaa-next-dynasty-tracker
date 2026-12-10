@@ -242,7 +242,7 @@ export default function Award() {
         <span>{awardName}</span>
       </h2>
 
-      <div className="tableWrap" style={{ marginTop: 10 }}>
+      <div className="tableWrap" tabIndex={0} style={{ marginTop: 10 }}>
         <table className="table">
           <thead>
             <tr>

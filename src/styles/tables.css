@@ -11,18 +11,26 @@
   border-radius: var(--radius);
   border: 1px solid var(--border);
   overflow-y: hidden;
+  scrollbar-width: auto;
+  scrollbar-color: var(--panel-elevated) transparent;
+}
+
+.tableWrap:focus-visible,
+.statsTableWrap:focus-visible {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: -2px;
 }
 
 
 .table {
   width: 100%;
+  min-width: max-content;
   /* Table internals use separated borders so wrapper controls outer border */
   border-collapse: separate;
   border-spacing: 0;
   border: none;
   outline: none;
   box-shadow: none;
-  min-width: 0;
 }
 
 /* Remove any default/inherited cell borders so wrapper & explicit rules control dividers */
@@ -245,7 +253,6 @@ table tr:first-child th {
 }
 
 .playerStatsTable {
-  table-layout: fixed;
   --ps-name-w: 250px;
   --ps-meta-w: 56px;
   --ps-stat-w: 56px;
@@ -291,12 +298,6 @@ table tr:first-child th {
   vertical-align: middle;
 }
 
-.playerStatsTable th.statCol,
-.playerStatsTable td.statCol {
-  min-width: 0;
-  white-space: nowrap;
-}
-
 .playerStatsTable th.playerStatsGCol,
 .playerStatsTable td.playerStatsGCol {
   text-align: center;
@@ -335,11 +336,6 @@ table tr:first-child th {
   padding: 0;
   height: 2px;
   background: var(--border);
-}
-
-.statsTableWrap .table th,
-.statsTableWrap .table td {
-  white-space: normal;
 }
 
 .statsGroupTitle {

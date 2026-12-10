@@ -29,7 +29,7 @@ export default function TeamRosterTable({
 }) {
   return (
     <div>
-      <div className="tableWrap statsTableWrap">
+      <div className="tableWrap statsTableWrap" tabIndex={0}>
         <table className="table statsTable playerStatsTable teamRostersTable">
           <colgroup>
             <col className="playerStatsRankCol" />

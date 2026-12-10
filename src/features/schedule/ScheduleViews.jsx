@@ -9,7 +9,7 @@ export function ScheduleTable({ groups }) {
   const teamWidth = (100 - resultWidth - recordWidth * 2) / 2;
 
   return (
-    <div className="tableWrap">
+    <div className="tableWrap" tabIndex={0}>
       <table className="table postseasonTable">
         <colgroup>
           <col style={{ width: `${teamWidth}%` }} />

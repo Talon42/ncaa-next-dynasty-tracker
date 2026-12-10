@@ -66,17 +66,7 @@ const STAT_DEFS = [
   { key: "tspy", label: "PEN YDS", fullLabel: "Penalty Yards", group: "Efficiency" },
 ];
 
-const EFFICIENCY_COMPACT_DEFS = [
-  { key: "eff3dPct", label: "3D%", fullLabel: "3rd Down Conversion %", group: "Efficiency" },
-  { key: "eff4dPct", label: "4D%", fullLabel: "4th Down Conversion %", group: "Efficiency" },
-  { key: "eff2pPct", label: "2P%", fullLabel: "2 Point Conversion %", group: "Efficiency" },
-  { key: "rzOffPct", label: "RZ-OFF%", fullLabel: "Red Zone Offense % (TD+FG / ATT)", group: "Efficiency" },
-  { key: "rzDefPct", label: "RZ-DEF%", fullLabel: "Red Zone Defense % (TD+FG / ATT)", group: "Efficiency" },
-  { key: "tspe", label: "PEN", fullLabel: "Penalties", group: "Efficiency" },
-];
-
 const TAB_ORDER = ["Offense", "Defense", "Efficiency"];
-// TEAMSTAT P0/P1 buckets removed; columns are not categorized by priority anymore.
 
 function toComparable(v) {
   if (v === null || v === undefined) return null;
@@ -92,58 +82,6 @@ function toComparable(v) {
 function round1(n) {
   if (!Number.isFinite(n)) return null;
   return Math.round(n * 10) / 10;
-}
-
-// P0/P1/P2 column states removed — priority class helper deleted.
-
-function useMaxWidth(maxWidthPx) {
-  const getMatch = () => {
-    if (typeof window === "undefined" || !window.matchMedia) return false;
-    return window.matchMedia(`(max-width: ${maxWidthPx}px)`).matches;
-  };
-
-  const [matches, setMatches] = useState(getMatch);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mql = window.matchMedia(`(max-width: ${maxWidthPx}px)`);
-    const onChange = () => setMatches(mql.matches);
-
-    if (mql.addEventListener) mql.addEventListener("change", onChange);
-    else mql.addListener(onChange);
-
-    onChange();
-    return () => {
-      if (mql.removeEventListener) mql.removeEventListener("change", onChange);
-      else mql.removeListener(onChange);
-    };
-  }, [maxWidthPx]);
-
-  return matches;
-}
-
-function moveKeyAfter(cols, moveKey, afterKey) {
-  const fromIdx = cols.findIndex((c) => c.key === moveKey);
-  const afterIdx = cols.findIndex((c) => c.key === afterKey);
-  if (fromIdx === -1 || afterIdx === -1) return cols;
-  if (fromIdx === afterIdx + 1) return cols;
-
-  const next = cols.slice();
-  const [moved] = next.splice(fromIdx, 1);
-  const insertAt = next.findIndex((c) => c.key === afterKey) + 1;
-  next.splice(insertAt, 0, moved);
-  return next;
-}
-
-function orderKeysFirst(cols, orderedKeys) {
-  if (!Array.isArray(cols) || !cols.length) return cols;
-  const rank = new Map(orderedKeys.map((k, i) => [k, i]));
-  return cols.slice().sort((a, b) => {
-    const ra = rank.has(a.key) ? rank.get(a.key) : Number.POSITIVE_INFINITY;
-    const rb = rank.has(b.key) ? rank.get(b.key) : Number.POSITIVE_INFINITY;
-    if (ra !== rb) return ra - rb;
-    return cols.indexOf(a) - cols.indexOf(b);
-  });
 }
 
 export default function TeamStats() {
@@ -318,26 +256,7 @@ export default function TeamStats() {
     };
   }, [dynastyId, seasonYear]);
 
-  const isAtOrBelow1024 = useMaxWidth(1440);
-  const isAtOrBelow768 = useMaxWidth(1440);
-  const colsForTab = useMemo(() => {
-    if (tab === "Efficiency" && isAtOrBelow1024) return EFFICIENCY_COMPACT_DEFS;
-
-    const cols = STAT_DEFS.filter((d) => d.group === tab);
-    if (tab !== "Defense") return cols;
-
-    if (isAtOrBelow768) {
-      // At <=768, keep the most important defense stats in a compact scan order.
-      return orderKeysFirst(cols, ["defTotYds", "tsdp", "tsdy", "tssk", "tsdi", "defPtsPerGame"]);
-    }
-
-    if (isAtOrBelow1024) {
-      // At <=1024, place INT next to SACK for easier scanning.
-      return moveKeyAfter(cols, "tsdi", "tssk");
-    }
-
-    return cols;
-  }, [tab, isAtOrBelow1024, isAtOrBelow768]);
+  const colsForTab = useMemo(() => STAT_DEFS.filter((definition) => definition.group === tab), [tab]);
   const isOffenseTab = tab === "Offense";
   const isDefenseTab = tab === "Defense";
   const isEfficiencyTab = tab === "Efficiency";

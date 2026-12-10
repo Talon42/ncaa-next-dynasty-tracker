@@ -325,8 +325,27 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await verifyCompactFilters("team-rosters", /Team Rosters/, "Show filters");
       await verifyCompactFilters("player-awards", "Player Awards", "Filters");
 
+      await page.setViewportSize({ width: 810, height: 1080 });
       await page.goto(base + "player-stats");
       await page.getByRole("heading", { name: /Player .* Stats/ }).first().waitFor();
+      const playerStatsTableWrapper = page.locator(".statsTableWrap").first();
+      await playerStatsTableWrapper.waitFor({ state: "visible" });
+      const tableScrollState = await playerStatsTableWrapper.evaluate((wrapper) => ({
+        focusable: wrapper.tabIndex === 0,
+        overflow: getComputedStyle(wrapper).overflowX,
+        tableOverflowsLocally: wrapper.scrollWidth > wrapper.clientWidth,
+        documentFits: document.documentElement.scrollWidth <= innerWidth,
+      }));
+      check("player stats use local accessible horizontal scrolling at 810px", tableScrollState, {
+        focusable: true,
+        overflow: "auto",
+        tableOverflowsLocally: true,
+        documentFits: true,
+      });
+      await playerStatsTableWrapper.focus();
+      await page.keyboard.press("ArrowRight");
+      check("player stats table wrapper responds to keyboard scrolling",
+        await playerStatsTableWrapper.evaluate((wrapper) => wrapper.scrollLeft > 0), true);
       const firstPlayerProfileLink = page.locator('a[href*="/player/"]').filter({ visible: true }).first();
       await firstPlayerProfileLink.waitFor({ state: "visible" });
       await firstPlayerProfileLink.click();
@@ -363,11 +382,14 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         await page.setViewportSize(viewport);
         for (const pageCase of [
           { path: "standings", variant: "standard", max: 980 },
-          { path: "teams", variant: "wide", max: 1500 },
+          { path: "team-stats", variant: "wide", max: 1500 },
         ]) {
           await page.goto(base + pageCase.path);
           const routedCard = page.locator(".routedCard");
           await routedCard.waitFor({ state: "visible" });
+          if (pageCase.path === "team-stats") {
+            await page.locator(".teamStatsTable").waitFor({ state: "visible" });
+          }
           const bounds = await page.evaluate(() => {
             const card = document.querySelector(".routedCard");
             const main = document.querySelector(".main");
@@ -381,6 +403,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
               documentFits: document.documentElement.scrollWidth <= innerWidth,
               wrapperLocalOverflow: wrappers
                 .every((wrapper) => wrapper.scrollWidth <= wrapper.clientWidth || getComputedStyle(wrapper).overflowX === "auto"),
+              wrappersAreKeyboardScrollable: wrappers.every((wrapper) => wrapper.tabIndex === 0),
             };
           });
           check(`${pageCase.variant} routed layout at ${viewport.width}px`, {
@@ -388,11 +411,13 @@ export async function testBrowser(report, fixtures, scenario = "full") {
             documentFits: bounds.documentFits,
             width: Math.round(bounds.cardWidth),
             wrapperLocalOverflow: bounds.wrapperLocalOverflow,
+            wrappersAreKeyboardScrollable: bounds.wrappersAreKeyboardScrollable,
           }, {
             centered: true,
             documentFits: true,
             width: Math.round(Math.min(bounds.mainWidth, pageCase.max)),
             wrapperLocalOverflow: true,
+            wrappersAreKeyboardScrollable: true,
           });
           check(`${pageCase.variant} page width token at ${viewport.width}px`,
             await routedCard.evaluate((element, variant) => element.classList.contains(`routedCard--${variant}`), pageCase.variant), true);

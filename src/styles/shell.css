@@ -28,7 +28,6 @@
   max-width: 100%;
 }
 
-/* Legacy responsive helper classes for P0/P1/P2 removed */
 
 .shellGrid {
   display: grid;

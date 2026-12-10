@@ -160,17 +160,3 @@
   width: 18px;
   height: 18px;
 }
-
-@media (max-width: 1440px) {
-  .teamLogo {
-    width: calc(20px * 1.1);
-    height: calc(20px * 1.1);
-  }
-}
-
-@media (max-width: 1024px) {
-  .teamLogo {
-    width: calc(20px * 1.2);
-    height: calc(20px * 1.2);
-  }
-}

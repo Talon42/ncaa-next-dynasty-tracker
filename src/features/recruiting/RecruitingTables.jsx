@@ -30,7 +30,7 @@ export function InterestedTeamLogo({ team }) {
 
 export function ClassRankingsTable({ classSortKey, classSortDir, clickClassSort, sortedClassRows, openTeamProspects }) {
   return (
-    <div className="tableWrap statsTableWrap">
+    <div className="tableWrap statsTableWrap" tabIndex={0}>
       <table className="table statsTable playerStatsTable teamRostersTable">
         <colgroup>
           <col className="playerStatsRankCol" />
@@ -82,7 +82,7 @@ export function ClassRankingsTable({ classSortKey, classSortDir, clickClassSort,
 
 export function ProspectsTable({ sortKey, sortDir, clickSort, displayed, openProfile }) {
   return (
-    <div className="tableWrap statsTableWrap">
+    <div className="tableWrap statsTableWrap" tabIndex={0}>
       <table className="table statsTable playerStatsTable teamRostersTable recruitingTable">
         <thead><tr>
           {RECRUIT_SORT_COLUMNS.map(([key, label]) => (

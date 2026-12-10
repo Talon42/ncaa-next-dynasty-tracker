@@ -232,27 +232,29 @@ export default function RecruitProfile({ dynastyId, recruit, positionRatingMeans
         <>
           <h3 className="profileSectionTitle">Interested Teams</h3>
           {recruit.schools.length === 0 ? <p className="muted">No teams listed.</p> : (
-            <table className="table">
-              <thead><tr><th scope="col">Team</th><th scope="col">Interest</th></tr></thead>
-              <tbody>
-                {recruit.schools.map(({ tgid, name, score, logoUrl }, index) => (
-                  <tr key={`${tgid}-${index}`}>
-                    <td>
-                      <div className="recruitInterestTeam">
-                        {logoUrl && <img className="teamLogo recruitInterestLogo" src={logoUrl} alt="" aria-hidden="true"
-                          onError={(event) => { event.currentTarget.style.display = "none"; }} />}
-                        <span>{name}</span>
-                      </div>
-                    </td>
-                    <td className="recruitInterestCell">
-                      <div className="recruitInterestStatus">
-                        <InterestBar score={score} team={name} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="tableWrap" tabIndex={0}>
+              <table className="table">
+                <thead><tr><th scope="col">Team</th><th scope="col">Interest</th></tr></thead>
+                <tbody>
+                  {recruit.schools.map(({ tgid, name, score, logoUrl }, index) => (
+                    <tr key={`${tgid}-${index}`}>
+                      <td>
+                        <div className="recruitInterestTeam">
+                          {logoUrl && <img className="teamLogo recruitInterestLogo" src={logoUrl} alt="" aria-hidden="true"
+                            onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+                          <span>{name}</span>
+                        </div>
+                      </td>
+                      <td className="recruitInterestCell">
+                        <div className="recruitInterestStatus">
+                          <InterestBar score={score} team={name} />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </>
       )}

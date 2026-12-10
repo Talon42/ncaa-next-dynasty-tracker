@@ -8,7 +8,7 @@ export function AwardWinnersTable({
   logoByTgid, seasonYear,
 }) {
   return (
-    <div className="tableWrap awardWinnersTableWrap" style={{ marginTop: 10 }}>
+    <div className="tableWrap awardWinnersTableWrap" tabIndex={0} style={{ marginTop: 10 }}>
       <table className="table awardWinnersTable">
         <thead>
           <tr>
@@ -259,7 +259,7 @@ export function AllAmericanTables({ allAmericanTypeTables, aaScopeFilter, select
                 "rgba(205, 127, 50, 0.38)";
 
           return (
-            <div key={typeLabel} className="tableWrap" style={{ marginTop: 0 }}>
+            <div key={typeLabel} className="tableWrap" tabIndex={0} style={{ marginTop: 0 }}>
               <table className="table">
                 <thead>
                   <tr style={{ background: headerBg }}>
