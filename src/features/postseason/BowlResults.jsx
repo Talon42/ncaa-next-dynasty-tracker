@@ -42,16 +42,6 @@ export default function BowlResults() {
     return params.get("name") || "";
   }, [location.search]);
 
-  const seasonYears = useMemo(
-    () => Array.from(new Set(rows.map((row) => Number(row.seasonYear)).filter(Number.isFinite))),
-    [rows],
-  );
-  const seasonContext = seasonYears.length > 1
-    ? "All Seasons"
-    : seasonYears.length === 1
-      ? `${seasonYears[0]} Season`
-      : undefined;
-
   useEffect(() => {
     (async () => {
       try {
@@ -192,20 +182,21 @@ export default function BowlResults() {
     <div>
       <div className="hrow">
         <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <p className="pageHeaderContext">Schedule{seasonContext ? ` / ${seasonContext}` : ""}</p>
           {logoUrl ? (
             <img
               className={isNatChamp ? "logoGlowGold" : ""}
               src={logoUrl}
-              alt=""
+              alt={title || "Bowl Results"}
+              title={title || "Bowl Results"}
               loading="lazy"
               referrerPolicy="no-referrer"
-              style={{ width: 180, height: 180, objectFit: "contain" }}
+              style={{ width: 220, height: 220, objectFit: "contain" }}
             />
-          ) : null}
-          <h2 style={{ marginTop: 6, marginBottom: 0, textAlign: "center", fontSize: "1.5em" }}>
-            {title || "Bowl Results"}
-          </h2>
+          ) : (
+            <h2 style={{ marginTop: 0, marginBottom: 0, textAlign: "center", fontSize: "1.5em" }}>
+              {title || "Bowl Results"}
+            </h2>
+          )}
         </div>
       </div>
 
