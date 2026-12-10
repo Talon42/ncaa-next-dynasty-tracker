@@ -191,7 +191,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const editionSelect = home.getByRole("combobox", { name: "Edition" });
       await home.getByRole("heading", { name: "Battle for the Big Ten", exact: true }).waitFor();
       check("home defaults to the loaded edition", await editionSelect.inputValue(), "6");
-      check("home identifies the save's user team", await home.getByRole("link", { name: "Michigan", exact: true }).count(), 1);
+      check("home identifies the save's user team",
+        await home.getByRole("region", { name: "Your dynasty team" }).getByRole("link", { name: "Michigan", exact: true }).count(), 1);
       check("home displays the prior Michigan result", await home.getByText("W 28–21 at Minnesota", { exact: true }).count(), 1);
       const injuries = home.getByRole("region", { name: /Notable injuries/ });
       await injuries.getByText("Jadan Baugh", { exact: true }).waitFor();
@@ -202,7 +203,17 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await featuredScore.getByRole("row", { name: "USC 7 14 7 14 42" }).waitFor();
       await home.locator(".dynastyHomeCoverStats").getByText("565", { exact: true }).waitFor();
       await home.locator(".dynastyHomeCoverStats").getByText("2026 season totals", { exact: true }).waitFor();
-      await home.getByRole("region", { name: "AP Top 25" }).getByRole("link", { name: "Ohio State", exact: true }).waitFor();
+      const apPoll = home.getByRole("region", { name: "AP Top 25" });
+      await apPoll.getByRole("link", { name: "Ohio State", exact: true }).waitFor();
+      check("all AP ranks are visible without expanding the poll",
+        await apPoll.getByRole("listitem").count(), 25);
+      await apPoll.getByText("#25", { exact: true }).waitFor();
+      const pollColumns = () => apPoll.getByRole("listitem").evaluateAll((rows) =>
+        new Set(rows.map((row) => Math.round(row.getBoundingClientRect().left))).size);
+      check("wide layout fits the AP rankings in two columns", await pollColumns(), 2);
+      check("AP ranks are still in numerical reading order",
+        await apPoll.getByRole("listitem").locator("strong").allTextContents(),
+        Array.from({ length: 25 }, (_, index) => `#${index + 1}`));
       await home.getByRole("region", { name: "Season leaders" }).getByRole("heading", { name: "Passing yards" }).waitFor();
       check("ranked team-season leader list is capped at three", await home.locator(".dynastyHomeLeaderGrid ol").first().locator("li").count(), 3);
       check("before Week 11 the AP tile does not offer an unreleased bowl poll",
@@ -210,6 +221,22 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const injuryRow = injuries.locator("li").filter({ hasText: "Jadan Baugh" });
       await injuryRow.getByText(/wks?|No return date/).waitFor();
       const league = home.getByRole("region", { name: /Around the league/ });
+      const finals = league.getByRole("region", { name: /Final scores/ });
+      const schedule = league.getByRole("region", { name: /Upcoming games/ });
+      const preview = (group) => group.locator("ul").first().locator("li");
+      check("wide layout previews six finals", await preview(finals).count(), 6);
+      check("wide layout previews six upcoming games", await preview(schedule).count(), 6);
+      await page.setViewportSize({ width: 810, height: 1080 });
+      await preview(finals).nth(5).waitFor({ state: "detached" });
+      check("tablet layout previews four finals", await preview(finals).count(), 4);
+      check("tablet layout previews four upcoming games", await preview(schedule).count(), 4);
+      check("tablet layout keeps all AP rankings in two columns", await pollColumns(), 2);
+      const showMore = finals.getByText(/^Show \d+ more finals$/);
+      await showMore.click();
+      await finals.locator("details[open] li").first().waitFor();
+      await showMore.click();
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await preview(finals).nth(5).waitFor();
       const scores = await league.locator('.dynastyHomeScoreCard[data-final="true"]').all();
       check("league has ranked finals", scores.length > 0, true);
       check("every league final has at least one Top 25 team",

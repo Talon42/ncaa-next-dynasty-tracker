@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import MatchupCard from "../../components/football/MatchupCard";
 import PageHeader from "../../components/PageHeader";
@@ -220,24 +220,38 @@ function ExpandableRows({ items, label, render, visibleCount = 5, listClass }) {
   </>;
 }
 
+function LeagueMatchupGroup({ games, data, year, title, label, children }) {
+  const pane = useRef(null);
+  const [columns, setColumns] = useState(1);
+  useLayoutEffect(() => {
+    const element = pane.current;
+    // Fit two complete preview rows; allow 170px per compact card and a 6px gutter.
+    const update = (width) => setColumns(Math.min(3, Math.max(1, Math.floor((width + 6) / 176))));
+    update(element.clientWidth);
+    const observer = new ResizeObserver(([entry]) => update(entry.contentRect.width));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return <section className="dynastyHomeMatchupGroup" ref={pane} aria-label={title}
+    style={{ "--dynasty-home-score-columns": columns }}>
+    <h3 className="dynastyHomeKicker">{title}</h3>
+    <ExpandableRows items={games} label={label} visibleCount={columns * 2} listClass="dynastyHomeMatchups" render={(game) =>
+      <li key={`${game.week}:${game.homeTgid}:${game.awayTgid}`}><LeagueMatchup game={game} data={data} year={year} /></li>} />
+    {children}
+  </section>;
+}
+
 function LeagueUpdates({ games, matchups, data, finalsWeek, week, year, isPreseason }) {
   const scheduleUrl = (gameWeek) => `/schedule?season=${year}&week=${gameWeek}`;
-  const gameKey = (game) => `${game.week}:${game.homeTgid}:${game.awayTgid}`;
   return <section className="dynastyHomeLeague" aria-labelledby="dynasty-home-league">
     <h2 id="dynasty-home-league">Around the league <span>Top 25</span></h2>
-    <p className="dynastyHomeLeagueNote kicker">Rankings use the latest imported Coaches Poll for this season.</p>
-    {games.length > 0 && <div>
-      <h3 className="dynastyHomeKicker">Final scores · Week {finalsWeek}</h3>
-      <ExpandableRows items={games} label="finals" visibleCount={4} listClass="dynastyHomeMatchups" render={(game) =>
-        <li key={gameKey(game)}><LeagueMatchup game={game} data={data} year={year} /></li>} />
+    <p className="dynastyHomeLeagueNote kicker">Based on the latest Coaches Poll for this season.</p>
+    {!!games.length && <LeagueMatchupGroup games={games} data={data} year={year} title={`Final scores · Week ${finalsWeek}`} label="finals">
       {finalsWeek !== week && <Link to={scheduleUrl(finalsWeek)}>See Week {finalsWeek} results</Link>}
-    </div>}
-    {matchups.length > 0 && <div>
-      <h3 className="dynastyHomeKicker">On the schedule · Week {week}</h3>
-      <ExpandableRows items={matchups} label="matchups" visibleCount={4} listClass="dynastyHomeMatchups" render={(game) =>
-        <li key={gameKey(game)}><LeagueMatchup game={game} data={data} year={year} /></li>} />
-    </div>}
-    {!games.length && !matchups.length && <p className="kicker">{isPreseason ? "Regular-season play has not started in this edition." :
+    </LeagueMatchupGroup>}
+    {!!matchups.length && <LeagueMatchupGroup games={matchups} data={data} year={year} title={`Upcoming games · Week ${week}`} label="matchups" />}
+    {!games.length && !matchups.length && <p className="dynastyHomeLeagueNote kicker">{isPreseason ? "Regular-season play has not started in this edition." :
       (data.pollRanks.size ? "No Top 25 matchups are available for this week." : "No Coaches Poll is available for this season.")}</p>}
     <Link className="dynastyHomeSchedule" to={isPreseason ? `/schedule?season=${year}` : scheduleUrl(week)}>View full Schedule / Results <span aria-hidden="true">↗</span></Link>
   </section>;
@@ -247,7 +261,7 @@ function NotableInjuries({ snapshot, logos }) {
   return <section className="dynastyHomeInjuries" aria-labelledby="dynasty-home-injuries">
     <h2 id="dynasty-home-injuries">Notable injuries <span>85+ OVR</span></h2>
     {snapshot ? <>
-      <p className="kicker">Latest refresh · {snapshot.seasonYear} · {weekLabel(snapshot.week)} · Estimated time remaining</p>
+      <p className="kicker">Current injury report · {snapshot.seasonYear} · {weekLabel(snapshot.week)} · Estimated time remaining</p>
       {snapshot.players.length ? <ExpandableRows items={snapshot.players} label="players" render={(player) =>
         <li key={player.sourcePlayerId ?? `${player.teamId}:${player.name}:${player.position}`}>
           <TeamMark teamId={player.teamId} logos={logos} />
@@ -265,7 +279,7 @@ function SeasonLeaders({ data, year }) {
   const categories = data.stats?.leaders.filter(({ players }) => players.length) ?? [];
   return <section className="dynastyHomeDigest" aria-labelledby="dynasty-home-leaders">
     <h2 id="dynasty-home-leaders">Season leaders</h2>
-    <p className="kicker">{year} totals from the latest season import</p>
+    <p className="kicker">{year} season totals</p>
     {categories.length ? <div className="dynastyHomeLeaderGrid">
       {categories.map(({ key, title, players }) => <div key={key}>
         <h3 className="dynastyHomeKicker">{title}</h3>
@@ -295,12 +309,14 @@ function PollTile({ snapshot, week, year, data }) {
       </select>}
     </div>
     {rankings.length ? <>
-      <p className="kicker">Latest saved poll · {year} · {weekLabel(snapshot.week)}</p>
-      <ExpandableRows items={rankings} label="teams" render={({ teamId, rank }) =>
-        <li key={teamId}><strong>#{rank}</strong><TeamMark teamId={teamId} logos={data.logos} />
-          <Link to={`/team/${teamId}?season=${year}`}>{displayName(data.names, teamId)}</Link></li>
-      } />
-    </> : <p className="kicker">No AP poll snapshot on file. Refresh with a save from this season.</p>}
+      <p className="kicker">Latest poll · {year} · {weekLabel(snapshot.week)}</p>
+      <ol className="dynastyHomePollList" role="list">
+        {rankings.map(({ teamId, rank }) =>
+          <li key={teamId}><strong>#{rank}</strong><TeamMark teamId={teamId} logos={data.logos} />
+            <Link to={`/team/${teamId}?season=${year}`}>{displayName(data.names, teamId)}</Link></li>
+        )}
+      </ol>
+    </> : <p className="kicker">No AP rankings available for this season.</p>}
     {!bowl.length && <p className="kicker">{week < BOWL_POLL_FIRST_WEEK ?
       `Bowl rankings appear starting Week ${BOWL_POLL_FIRST_WEEK} in current NEXT builds.` :
       "No bowl rankings on file for this edition."}</p>}
@@ -356,7 +372,7 @@ export default function DynastyHome({ dynasty }) {
     {seasons?.error || data?.error ? <p role="alert">Could not load the weekly edition. Try opening Dynasty Home again.</p> :
       !dynasty || (seasons && year == null) ? <p className="kicker">Connect a dynasty save and choose Refresh Dynasty to get your first weekly edition.</p> :
       !data ? <p className="kicker" role="status">Loading dynasty…</p> :
-      !edition ? <p className="kicker">There is no weekly history for this imported season yet.</p> :
+      !edition ? <p className="kicker">There is no weekly history for this season yet.</p> :
       <>
         <div className="dynastyHomeLead">
           <TeamOverview teams={edition.teams} data={data} year={year} isPreseason={week === 0} week={week} />

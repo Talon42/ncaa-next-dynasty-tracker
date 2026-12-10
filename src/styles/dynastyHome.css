@@ -1,4 +1,5 @@
 .dynastyHome {
+  container: dynasty-home / inline-size;
   display: grid;
   gap: var(--space-16, 16px);
 }
@@ -77,10 +78,13 @@
 
 .dynastyHomeLeague {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-12, 12px) var(--space-24, 24px);
   border-top: 1px solid var(--border);
   padding-top: var(--space-16, 16px);
+}
+.dynastyHomeLeague:has(.dynastyHomeMatchupGroup + .dynastyHomeMatchupGroup) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .dynastyHomeLeague h2,
 .dynastyHomeSchedule { grid-column: 1 / -1; }
@@ -90,7 +94,7 @@
 .dynastyHomeLeague a { max-width: 100%; }
 .dynastyHomeLeague .dynastyHomeMatchups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  grid-template-columns: repeat(var(--dynasty-home-score-columns, 1), minmax(0, 1fr));
   gap: 6px;
   margin: 6px 0;
 }
@@ -112,8 +116,9 @@
 }
 .compactDynastyHome[aria-current="page"] { color: var(--text); box-shadow: inset 0 -2px var(--red); }
 
-@media (max-width: 850px) {
-  .dynastyHomeLead { grid-template-columns: 1fr; }
+@container dynasty-home (width < 695px) {
+  .dynastyHomeLead,
+  .dynastyHomeLeague:has(.dynastyHomeMatchupGroup + .dynastyHomeMatchupGroup) { grid-template-columns: minmax(0, 1fr); }
 }
 
 .dynastyHomeCover { position: relative; isolation: isolate; overflow: hidden; }
@@ -170,15 +175,16 @@
 .dynastyHomeCoverStats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dynastyHomeDigestGrid {
   display: grid;
-  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 12px;
 }
-.dynastyHomeDigest { padding: 12px; border: 1px solid var(--border); background: var(--panel); }
+.dynastyHomeDigest { container-type: inline-size; padding: 12px; border: 1px solid var(--border); background: var(--panel); }
 .dynastyHomeDigest h2 { margin: 0; font-size: 1.13rem; }
 .dynastyHomeDigest p { margin: 3px 0 8px; }
 .dynastyHomeLeaderGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .dynastyHomeLeaderGrid > div { border-top: 1px solid var(--border); padding-top: 6px; min-width: 0; }
-.dynastyHomeLeaderGrid ol, .dynastyHomePoll ul { list-style: none; margin: 0; padding: 0; }
+.dynastyHomeLeaderGrid ol, .dynastyHomePollList { list-style: none; margin: 0; padding: 0; }
+.dynastyHomePollList { columns: 150px 2; column-gap: var(--space-16, 16px); }
 .dynastyHomeLeaderGrid li, .dynastyHomePoll li {
   display: grid;
   align-items: center;
@@ -192,13 +198,16 @@
 .dynastyHomeLeaderGrid li small { display: block; color: var(--muted); }
 .dynastyHomeLeaderGrid li strong, .dynastyHomePoll li strong { font-variant-numeric: tabular-nums; }
 .dynastyHomeLeaderGrid img, .dynastyHomePoll img { width: 15px; height: 15px; object-fit: contain; }
-.dynastyHomePoll li { grid-template-columns: 3.8ch 15px minmax(0, 1fr); }
-.dynastyHomePoll li a { grid-column: 3; }
+.dynastyHomePoll li { grid-template-columns: 3.5ch 15px minmax(0, 1fr); break-inside: avoid; }
+.dynastyHomePoll li a { grid-column: 3; overflow-wrap: anywhere; }
 .dynastyHomePollHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .dynastyHomePollHeader select { font-size: .8rem; }
-@media (max-width: 1100px) {
+@container dynasty-home (width < 850px) {
+  .dynastyHomeDigestGrid { grid-template-columns: 1fr; }
+}
+@container (width < 474px) {
   .dynastyHomeLeaderGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 850px) {
-  .dynastyHomeDigestGrid { grid-template-columns: 1fr; }
+@container (width < 312px) {
+  .dynastyHomeLeaderGrid { grid-template-columns: minmax(0, 1fr); }
 }
