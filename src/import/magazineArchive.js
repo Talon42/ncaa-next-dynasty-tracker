@@ -38,7 +38,8 @@ export function nextInjurySnapshot(previous, year, progress) {
   if (!Array.isArray(progress?.notableInjuries)) return previous;
   if (previous && (previous.seasonYear > year ||
       (previous.seasonYear === year && previous.week > progress.week))) return previous;
-  return { seasonYear: year, week: progress.week, players: progress.notableInjuries };
+  return { seasonYear: year, week: progress.week, players: progress.notableInjuries,
+    ...(Array.isArray(progress.additionalInjuries) && { additionalPlayers: progress.additionalInjuries }) };
 }
 
 export function mergePollSnapshot(archive, year, progress) {

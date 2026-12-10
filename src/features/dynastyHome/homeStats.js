@@ -6,7 +6,7 @@ export const LEADER_CATEGORIES = [
   { key: "defSack", title: "Sacks" }, { key: "defInt", title: "Interceptions" },
 ];
 
-export function topSeasonPlayers(rows, allowedTeams) {
+export function topSeasonPlayers(rows, allowedTeams, limit = 3) {
   const leaders = LEADER_CATEGORIES.map(({ key, title }) => ({ key, title, players: [] }));
   for (const row of rows) {
     if (!row.playerUid || !allowedTeams.has(String(row.tgid))) continue;
@@ -15,10 +15,10 @@ export function topSeasonPlayers(rows, allowedTeams) {
       if (!Number.isFinite(value) || value <= 0) continue;
       const index = players.findIndex(({ value: preceding, pgid }) =>
         value > preceding || (value === preceding && Number(row.pgid) < Number(pgid)));
-      if (index < 0 && players.length >= 3) continue;
+      if (index < 0 && players.length >= limit) continue;
       players.splice(index < 0 ? players.length : index, 0,
         { playerUid: row.playerUid, teamId: String(row.tgid), pgid: row.pgid, value });
-      if (players.length > 3) players.pop();
+      if (players.length > limit) players.pop();
     }
   }
   return leaders;

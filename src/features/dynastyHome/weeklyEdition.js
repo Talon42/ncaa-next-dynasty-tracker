@@ -23,6 +23,9 @@ export function buildWeeklyEdition({ games, week, covers, userTeamIds, isHistori
     const prior = completedEarlier.filter((game) => includesTeam(game, teamId));
     const current = thisWeek.filter((game) => includesTeam(game, teamId));
     const results = [...prior, ...current.filter(hasSeasonGameResult)];
+    const later = seasonGames.filter((game) => (isPreseason ? game.week >= week : game.week > week) &&
+      includesTeam(game, teamId));
+    const upcoming = [...current.filter((game) => !hasSeasonGameResult(game)), ...later];
     let wins = 0, losses = 0, ties = 0;
     for (const game of results) {
       const home = String(game.homeTgid) === teamId;
@@ -34,8 +37,7 @@ export function buildWeeklyEdition({ games, week, covers, userTeamIds, isHistori
     }
     return {
       teamId, current, last: prior.at(-1) ?? null,
-      next: seasonGames.find((game) => (isPreseason ? game.week >= week : game.week > week) &&
-        includesTeam(game, teamId)) ?? null,
+      next: later[0] ?? null, upcoming,
       record: `${wins}-${losses}${ties ? `-${ties}` : ""}`,
     };
   });

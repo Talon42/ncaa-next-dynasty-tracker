@@ -68,9 +68,16 @@ test("Week 6 INJY joins current roster players and applies decoded 85+ OVR", () 
   assert.deepEqual(current.notableInjuries.slice(0, 2).map(({ name, overall }) => [name, overall]),
     [["Jadan Baugh", 96], ["Trinidad Chambliss", 95]]);
   assert.ok(current.notableInjuries.some(({ overall }) => overall === 85));
+  assert.deepEqual(current.additionalInjuries.find(({ name }) => name === "Guerby Lambert"),
+    { sourcePlayerId: 5820, name: "Guerby Lambert", teamId: "68", teamName: "Notre Dame", position: 5, overall: 84, weeksRemaining: 3 });
+  assert.ok(current.additionalInjuries.every(({ overall }) => overall == null || overall < 85));
   const snapshot = nextInjurySnapshot(undefined, 2026, current);
+  assert.equal(snapshot.additionalPlayers.length, current.additionalInjuries.length);
   assert.equal(nextInjurySnapshot(snapshot, 2026, { week: 5, notableInjuries: [] }), snapshot);
-  assert.deepEqual(nextInjurySnapshot(snapshot, 2026, decodeProgress("05_seasoncomplete")).players, []);
+  const end = nextInjurySnapshot(snapshot, 2026, decodeProgress("05_seasoncomplete"));
+  assert.deepEqual(end.players, []);
+  assert.deepEqual(end.additionalPlayers, []);
+  assert.equal(nextInjurySnapshot(undefined, 2026, { week: 6, notableInjuries: [] }).additionalPlayers, undefined);
   assert.equal(decode("01_preseason")[0].game, undefined);
 });
 

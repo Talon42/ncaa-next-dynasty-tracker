@@ -29,6 +29,7 @@ test("past edition does not substitute a cover or leak later results into the te
   assert.equal(result.teams[0].record, "1-0");
   assert.equal(result.finalsWeek, 5);
   assert.deepEqual(result.teams[0].current, [games[1]]);
+  assert.deepEqual(result.teams[0].upcoming, [games[0]]);
   assert.deepEqual(getEditionWeeks({ games, covers, throughWeek: 6 }), [6, 5, 0]);
 });
 
@@ -51,4 +52,11 @@ test("Top 25 includes either ranked side, excludes unranked games and unavailabl
   const ranked = edition({ ...options, pollRanks: new Map([["99", 26], ["24", 23], ["4", 25], ["2", 14]]) });
   assert.deepEqual(ranked.leagueFinals, [games[1], extra[1], games[2]]);
   assert.deepEqual(edition({ ...options, pollRanks: new Map() }).leagueFinals, []);
+});
+
+test("team schedule includes an unfinished game in the selected week, then follows calendar order", () => {
+  const today = game(6, "2", "1", null, null);
+  const later = game(8, "1", "3", null, null);
+  const result = edition({ games: [...games, later, today] });
+  assert.deepEqual(result.teams[0].upcoming, [today, games[0], later]);
 });

@@ -22,12 +22,6 @@
   font-size: .75rem;
 }
 
-.dynastyHomeLead {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: var(--space-16, 16px);
-}
-
 .dynastyHomeTeam,
 .dynastyHomeCover {
   padding: var(--space-16, 16px);
@@ -66,15 +60,67 @@
 .dynastyHomeCover p { margin: var(--space-8, 8px) 0 0; }
 .dynastyHomeTeamRow + .dynastyHomeTeamRow { margin-top: var(--space-16, 16px); }
 
+.dynastyHomeTeamIntro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
 .dynastyHomeTeamFacts {
-  margin: var(--space-12, 12px) 0 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: var(--space-12, 12px);
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
 }
 .dynastyHomeTeamFacts dt { color: var(--muted); font-size: .75rem; }
 .dynastyHomeTeamFacts dd { margin: 4px 0 0; font-weight: 600; }
 .dynastyHomeTeamFacts dd > span:not(.kicker) { display: block; }
+
+.dynastyHomeTeamPanels {
+  margin-top: var(--space-16, 16px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-12, 12px);
+}
+
+.dynastyHomeTeamPane {
+  min-width: 0;
+  padding: var(--space-12, 12px);
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.dynastyHomeTeamPane h4 { margin: 0; font-size: .93rem; }
+.dynastyHomeTeamMeta { margin: 3px 0 6px; color: var(--muted); font-size: .75rem; }
+.dynastyHomeTeamPane ul { list-style: none; padding: 0; margin: 0; }
+.dynastyHomeTeamPane li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: .83rem;
+}
+.dynastyHomeTeamPane li > div, .dynastyHomeTeamPane li a { overflow-wrap: anywhere; }
+.dynastyHomeTeamPane li small { display: block; color: var(--muted); }
+.dynastyHomeTeamPane li strong { font-variant-numeric: tabular-nums; }
+.dynastyHomeTeamStatValue { display: flex; gap: 6px; align-items: center; }
+.dynastyHomeTeamStatValue span { min-width: 4ch; text-align: right; color: var(--muted); font-size: .75rem; }
+.dynastyHomeTeamOpponent { display: flex; align-items: center; gap: 5px; }
+.dynastyHomeTeamOpponent img { flex: 0 0 auto; width: 17px; height: 17px; object-fit: contain; }
+.dynastyHomeTeamScheduleWeek { color: var(--muted); font-size: .75rem; white-space: nowrap; }
+.dynastyHomeTeamMore { margin-top: 6px; }
+
+@container dynasty-home (width < 960px) {
+  .dynastyHomeTeamPanels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container dynasty-home (width < 520px) {
+  .dynastyHomeTeamPanels { grid-template-columns: minmax(0, 1fr); }
+}
 
 .dynastyHomeLeague {
   display: grid;
@@ -117,7 +163,6 @@
 .compactDynastyHome[aria-current="page"] { color: var(--text); box-shadow: inset 0 -2px var(--red); }
 
 @container dynasty-home (width < 695px) {
-  .dynastyHomeLead,
   .dynastyHomeLeague:has(.dynastyHomeMatchupGroup + .dynastyHomeMatchupGroup) { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -136,7 +181,12 @@
 .dynastyHomeCover > .dynastyHomeKicker { display: flex; align-items: center; gap: 7px; }
 .dynastyHomeCoverFeature { margin-top: 10px; color: var(--muted); font-size: .83rem; }
 .dynastyHomeCoverFeature strong { color: var(--text); margin-left: 6px; }
-.dynastyHomeCoverGame { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.dynastyHomeCoverBody { display: grid; gap: var(--space-16, 16px); }
+.dynastyHomeCoverGame { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+@container dynasty-home (width >= 695px) {
+  .dynastyHomeCoverBody:has(.dynastyHomeCoverGame) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; }
+  .dynastyHomeCoverGame { padding: 0 0 0 var(--space-16, 16px); border-top: 0; border-left: 1px solid var(--border); }
+}
 .dynastyHomeCoverTeams { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0; }
 .dynastyHomeCoverTeams > div { display: flex; align-items: center; gap: 8px; }
 .dynastyHomeCoverTeams img, .dynastyHomeInjuries img { width: 22px; height: 22px; object-fit: contain; }

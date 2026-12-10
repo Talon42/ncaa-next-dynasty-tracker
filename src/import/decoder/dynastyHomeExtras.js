@@ -16,16 +16,17 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, t
   for (const { PGID, INJL } of injuries ?? []) {
     if (INJL > 0) injuryLengths.set(PGID, Math.max(injuryLengths.get(PGID) ?? 0, INJL));
   }
-  const notableInjuries = injuries && [...injuryLengths].flatMap(([id, length]) => {
+  const injuryReport = injuries && [...injuryLengths].flatMap(([id, length]) => {
     const player = playerById.get(id);
     if (!player) return [];
-    const overall = prluLurtFromLuvl(player.POVR, ratingsLookup);
+    const rating = prluLurtFromLuvl(player.POVR, ratingsLookup);
+    const overall = rating >= 0 && rating <= 99 && rating != null ? rating : null;
     const name = nameOf(player);
     const teamId = teamIdOf(player);
     const team = teamById.get(teamId);
-    if (!team || !name || overall == null || overall < 85 || overall > 99) return [];
+    if (!team || !name) return [];
     return [{ sourcePlayerId: id, name, teamId, teamName: team.TDNA || team.TMNA, position: player.PPOS, overall, weeksRemaining: length < 254 ? Math.ceil(length / 20) : null }];
-  }).sort((a, b) => b.overall - a.overall || a.name.localeCompare(b.name));
+  }).sort((a, b) => (b.overall ?? -1) - (a.overall ?? -1) || a.name.localeCompare(b.name));
 
   const periodsByGame = new Map();
   for (const row of quarters ?? []) {
@@ -70,7 +71,11 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, t
     return Number.isInteger(rank) && rank >= 1 && rank <= 25 ? [{ teamId: String(team.TGID), rank }] : [];
   }).sort((a, b) => a.rank - b.rank);
   const dynastyPolls = teams.some((team) => team.TMRK != null) ? { ap: poll("TMRK"), bowl: poll("TBRK") } : undefined;
-  return { notableInjuries, magazineCovers, dynastyPolls };
+  return {
+    notableInjuries: injuryReport?.filter(({ overall }) => overall >= 85),
+    additionalInjuries: injuryReport?.filter(({ overall }) => overall == null || overall < 85),
+    magazineCovers, dynastyPolls,
+  };
 }
 
 function validatedPeriods(rows, final) {

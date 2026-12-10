@@ -194,6 +194,24 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("home identifies the save's user team",
         await home.getByRole("region", { name: "Your dynasty team" }).getByRole("link", { name: "Michigan", exact: true }).count(), 1);
       check("home displays the prior Michigan result", await home.getByText("W 28–21 at Minnesota", { exact: true }).count(), 1);
+      const team = home.getByRole("region", { name: "Your dynasty team" });
+      const pane = (label) => team.locator(".dynastyHomeTeamPane").filter({ has: page.getByRole("heading", { name: label, exact: true }) });
+      const passing = pane("Player leaders").getByRole("listitem").filter({ hasText: "Passing yards" });
+      await passing.getByRole("link", { name: "Bryce Underwood" }).waitFor();
+      await passing.getByText("1,403", { exact: true }).waitFor();
+      const totalYards = pane("Team stats").getByRole("listitem").filter({ hasText: "Total yards" });
+      await totalYards.getByText("414.6", { exact: true }).waitFor();
+      await totalYards.getByLabel("FBS rank 53").waitFor();
+      await pane("Team stats").getByText("28.6", { exact: true }).waitFor();
+      const injured = pane("Injuries").getByRole("listitem").filter({ hasText: "JJ Buchanan" });
+      await injured.getByText("1 wk", { exact: true }).waitFor();
+      const nextOpponents = pane("Upcoming schedule").locator("ul").first().getByRole("listitem");
+      check("the next four Michigan opponents begin after the Week 6 bye",
+        await nextOpponents.getByRole("link").allTextContents(),
+        ["Penn State", "Week 7", "Indiana", "Week 8", "Rutgers", "Week 9", "Michigan State", "Week 10"]);
+      const coverRegion = home.getByRole("region", { name: /Weekly magazine/ });
+      check("team dashboard precedes the magazine in the reading order",
+        await coverRegion.evaluate((cover) => cover.previousElementSibling?.classList.contains("dynastyHomeTeam")), true);
       const injuries = home.getByRole("region", { name: /Notable injuries/ });
       await injuries.getByText("Jadan Baugh", { exact: true }).waitFor();
       check("injury report shows decoded overall", await injuries.getByLabel("96 overall").count(), 1);
