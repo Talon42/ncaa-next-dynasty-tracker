@@ -36,6 +36,7 @@ export default function ModalScrollArea({ children, className, active = true, re
   return (
     <div className="modalScrollRegion" ref={region} hidden={!active}>
       <div className={`modalScrollViewport ${className}`} ref={viewport} hidden={!active}
+        data-overflow={scrollable || undefined}
         tabIndex={scrollable ? 0 : -1} role={scrollable ? "region" : undefined}
         aria-label={scrollable ? "Scrollable popup content" : undefined}
         onScroll={(event) => {
@@ -46,7 +47,7 @@ export default function ModalScrollArea({ children, className, active = true, re
         onFocusCapture={restoreScroll ? (event) => {
           if (event.target !== event.currentTarget) lastFocus.current = event.target;
         } : undefined}>
-        <div ref={body}>{children}</div>
+        <div className="modalScrollBody" ref={body}>{children}</div>
       </div>
       {overflow && <div className="modalScrollHint" aria-hidden="true">
         <span style={{ visibility: moreBelow ? "visible" : "hidden" }}>↓ Scroll for more</span>

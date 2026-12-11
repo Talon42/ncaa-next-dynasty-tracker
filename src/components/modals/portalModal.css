@@ -140,6 +140,10 @@
   scrollbar-color: var(--table-scrollbar-thumb, #777) var(--table-scrollbar-track, #292929);
 }
 
+.modalScrollViewport[data-overflow] > .modalScrollBody {
+  padding-inline-end: var(--space-8);
+}
+
 .modalScrollHint {
   flex: 0 0 auto;
   padding-block-start: 5px;
