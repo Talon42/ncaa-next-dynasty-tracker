@@ -495,10 +495,10 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--panel);
-  padding: 10px 12px;
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 @media (min-width: 1440px) {
@@ -507,8 +507,8 @@
   }
 
   .matchupCard {
-    padding: 12px 14px;
-    gap: 8px;
+    padding: 13px 15px;
+    gap: 9px;
   }
 
   .matchupMeta {
@@ -548,6 +548,12 @@
   width: 18px;
   height: 18px;
   object-fit: contain;
+}
+
+.matchupCard .matchupLogo {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
 }
 
 .matchupTeamName {

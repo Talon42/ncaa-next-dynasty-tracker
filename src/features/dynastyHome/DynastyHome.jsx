@@ -252,9 +252,9 @@ function ExpandableRows({ items, label, render, visibleCount = 5 }) {
   </>;
 }
 
-function LeagueMatchupGroup({ games, data, year, title, week }) {
+function LeagueMatchupGroup({ games, data, year, title, week, showHeading = true }) {
   return <section className="dynastyHomeMatchupGroup" aria-label={title} aria-description={weekLabel(week)}>
-    <h3 className="dynastyHomeKicker">{title}</h3>
+    {showHeading && <h3 className="dynastyHomeKicker">{title}</h3>}
     <ul className="dynastyHomeMatchups">{games.map((game) =>
       <li key={`${game.week}:${game.homeTgid}:${game.awayTgid}`}><LeagueMatchup game={game} data={data} year={year} /></li>
     )}</ul>
@@ -300,7 +300,7 @@ function LeagueUpdates({ games, matchups, data, finalsWeek, week, year, isPresea
     </div>
     <div className="dynastyHomeLeagueGroups" id="dynasty-home-league-games" ref={groups}
       style={{ "--dynasty-home-score-columns": columns }}>
-      {hasFinals && <LeagueMatchupGroup games={visible(games)} data={data} year={year} title="Final scores" week={finalsWeek} />}
+      {hasFinals && <LeagueMatchupGroup games={visible(games)} data={data} year={year} title="Final scores" week={finalsWeek} showHeading={false} />}
       {hasUpcoming && <LeagueMatchupGroup games={visible(matchups)} data={data} year={year} title="Upcoming games" week={week} />}
       {!hasFinals && !hasUpcoming && <p className="dynastyHomeLeagueNote kicker">{isPreseason ? "Regular-season play has not started in this edition." :
         (data.pollRanks.size ? "No Top 25 matchups are available for this week." : "No Coaches Poll is available for this season.")}</p>}

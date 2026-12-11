@@ -179,6 +179,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await page.setViewportSize({ width: 1600, height: 1000 });
       const firstRefresh = await archived();
       check("first refresh", [firstRefresh.currentYear, firstRefresh.week, firstRefresh.games], [2026, 6, 897]);
+      await page.locator(".sidebar .dynastyStatusCard").getByText("Week 6", { exact: true }).waitFor();
       check("loaded-save status is persisted and visible", await page.evaluate((status) => ({
         seasonYear: status?.seasonYear,
         phase: status?.label,
@@ -207,11 +208,14 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const lastGame = team.getByRole("region", { name: "Last game" });
       const upcomingGame = team.getByRole("region", { name: "Next game preview" });
       const playersToWatch = upcomingGame.getByRole("region", { name: "Players to watch" });
-      check("Michigan's last game shows its final score", await lastGame.getByRole("listitem").allTextContents(), ["Michigan28", "Minnesota21"]);
+      check("Michigan's last game shows its final score",
+        await lastGame.getByRole("listitem").evaluateAll((rows) => rows.map((row) => [
+          row.querySelector(".matchupTeamName").textContent, row.querySelector("strong").textContent,
+        ])), [["Michigan", "28"], ["Minnesota", "21"]]);
       await lastGame.getByText("Win", { exact: true }).waitFor();
       check("last game uses the saved kickoff clock",
         await lastGame.locator('time[datetime="15:30"]').innerText(), "3:30 PM");
-      await lastGame.getByLabel("Broadcast not listed").waitFor();
+      check("last game omits unavailable broadcast coverage", await lastGame.getByLabel("Broadcast not listed").count(), 0);
       check("only the winning score gets the chevron",
         await lastGame.locator(".winnerCaret").evaluateAll((carets) => carets.map((caret) => caret.parentElement.textContent.trim())), ["28"]);
       await upcomingGame.getByRole("link", { name: "Penn State", exact: true }).waitFor();
@@ -221,7 +225,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("a routine matchup has no event caption",
         await upcomingGame.locator(".dynastyHomeGameEvent").count(), 0);
       await upcomingGame.locator('time[datetime="15:30"]').waitFor();
-      await upcomingGame.getByLabel("Broadcast not listed").waitFor();
+      check("next game omits unavailable broadcast coverage", await upcomingGame.getByLabel("Broadcast not listed").count(), 0);
       await playersToWatch.getByRole("link", { name: "John Henry Daley", exact: true }).waitFor();
       await playersToWatch.getByRole("link", { name: "Jeremiah Cooper", exact: true }).waitFor();
       await playersToWatch.getByRole("link", { name: "Andrew Marsh", exact: true }).waitFor();
@@ -275,9 +279,12 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const featuredScore = home.getByRole("table", { name: "Featured game box score" });
       await coverRegion.locator('time[datetime="21:00"]').waitFor();
       await coverRegion.getByText("Kickoff · 9:00 PM", { exact: true }).waitFor();
-      await coverRegion.getByLabel("Broadcast not listed").waitFor();
-      await featuredScore.getByRole("row", { name: "Washington (4-1) 3 0 9 0 12" }).waitFor();
-      await featuredScore.getByRole("row", { name: "USC (6-0) 7 14 7 14 42" }).waitFor();
+      check("featured box score omits broadcast coverage", await coverRegion.getByLabel("Broadcast not listed").count(), 0);
+      for (const [name, overall, points] of [["Washington", "4-1", "3,0,9,0,12"], ["USC", "6-0", "7,14,7,14,42"]]) {
+        const row = featuredScore.getByRole("row").filter({ has: page.getByText(name, { exact: true }) });
+        check(name + " records its quarter and final scores", (await row.getByRole("cell").allTextContents()).join(","), points);
+        check(name + " records its postgame record", (await row.getByTitle("Record after this game").innerText()).startsWith(`(${overall}, `), true);
+      }
       check("only the winning final score gets a chevron in a magazine box score",
         await featuredScore.locator(".winnerCaret").evaluateAll((carets) => carets.map((item) => item.parentElement.textContent.trim())),
         ["42"]);
@@ -304,6 +311,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const league = home.getByRole("region", { name: "Top 25 around the league", exact: true });
       check("the league title has no visible subtitle", await league.getByText("Based on the latest Coaches Poll for this season.").count(), 0);
       const finals = league.getByRole("region", { name: /Final scores/ });
+      check("the final-scores group has no visible heading", await finals.getByRole("heading").count(), 0);
       const schedule = league.getByRole("region", { name: /Upcoming games/ });
       const preview = (group) => group.locator("ul").first().locator("li");
       check("wide layout previews six finals", await preview(finals).count(), 6);
@@ -314,7 +322,9 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("upcoming cards do not show a postgame record",
         await schedule.getByTitle("Record after this game").count(), 0);
       check("wide layout previews six upcoming games", await preview(schedule).count(), 6);
-      check("upcoming ranked games display coverage availability", await schedule.getByLabel("Broadcast not listed").count(), 6);
+      check("both score grids start at the same height",
+        Math.abs((await preview(finals).first().boundingBox()).y - (await preview(schedule).first().boundingBox()).y) <= 1, true);
+      check("upcoming ranked games omit broadcast coverage", await schedule.getByLabel("Broadcast not listed").count(), 0);
       await schedule.locator("time").first().waitFor();
       const firstMarks = finals.locator(".dynastyHomeScoreCard").first().locator(".dynastyHomeScoreMark");
       check("both teams keep a reserved logo slot", await firstMarks.count(), 2);
