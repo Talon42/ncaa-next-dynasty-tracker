@@ -13,6 +13,20 @@ export function getEditionWeeks({ games, covers, throughWeek }) {
   ])].filter((week) => Number.isInteger(week) && week >= 0 && week <= throughWeek).sort((a, b) => b - a);
 }
 
+export function selectHomeEdition(weeks, archivedRecruiting, currentRecruitingWeek, requested) {
+  const recruitingWeeks = [...new Set([
+    ...Object.keys(archivedRecruiting?.commitmentWeeks ?? {}).map(Number),
+    currentRecruitingWeek,
+  ].filter((week) => Number.isInteger(week) && week > 0))].sort((a, b) => b - a);
+  const requestedRecruiting = /^recruiting-(\d+)$/.exec(requested ?? "");
+  const selectedRecruiting = Number(requestedRecruiting?.[1]);
+  const selectedGame = requested != null && weeks.includes(Number(requested)) ? Number(requested) : null;
+  const recruitingWeek = recruitingWeeks.includes(selectedRecruiting) ? selectedRecruiting :
+    selectedGame == null && recruitingWeeks.includes(currentRecruitingWeek) ? currentRecruitingWeek : null;
+  const week = selectedGame ?? weeks[0];
+  return { week, recruitingWeek, recruitingWeeks, value: recruitingWeek == null ? String(week) : `recruiting-${recruitingWeek}` };
+}
+
 export function buildWeeklyEdition({ games, week, covers, userTeamIds, isHistorical, isPreseason, pollRanks }) {
   const seasonGames = games.filter((game) => isAssignedMatchup(game) && !game.isExhibition &&
     Number.isInteger(game.week)).sort((a, b) => a.week - b.week || Number(a.sgnm) - Number(b.sgnm));

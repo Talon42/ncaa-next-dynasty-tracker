@@ -13,7 +13,8 @@ function rankCommitments(recruits, resolveTeam, offseason = false) {
     const teamId = resolveTeam(row);
     return teamId == null ? [] : [{
       prid: row.prid, name: row.name, position: row.position, athlete: !!row.athlete,
-      overallRating: row.overallRating, nationalRank: row.nationalRank, teamId,
+      overallRating: row.overallRating, stars: row.stars, nationalRank: row.nationalRank, teamId,
+      hometownId: row.hometownId, stateId: row.stateId,
     }];
   });
 }

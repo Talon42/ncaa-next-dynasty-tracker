@@ -449,16 +449,21 @@
 .dynastyHomeRecruitCommitments ol { list-style: none; margin: 6px 0 0; padding: 0; }
 .dynastyHomeRecruitCommitments li {
   display: grid;
-  grid-template-columns: 4.3ch minmax(0, 1fr) 5ch 6.5ch minmax(0, 8ch);
+  grid-template-columns: minmax(0, 1fr) 7ch 6.5ch minmax(0, 8ch);
   align-items: center;
   gap: 6px;
-  min-height: 32px;
+  min-height: 44px;
   border-bottom: 1px solid var(--border);
   font-size: var(--app-table-cell-font-size);
 }
-.dynastyHomeRecruitCommitments li strong, .dynastyHomeRecruitCommitments li .dynastyHomeRank { font-variant-numeric: tabular-nums; }
+.dynastyHomeRecruitCommitments li strong { font-variant-numeric: tabular-nums; }
 .dynastyHomeRecruitCommitments li strong { font-size: .83rem; white-space: nowrap; }
 .dynastyHomeRecruitCommitments li a { min-width: 0; }
 .dynastyHomeRecruitCommitments li .teamCell { min-width: 0; gap: 5px; font-size: .8rem; }
 .dynastyHomeRecruitCommitments li .teamLogo { width: 18px; height: 18px; flex: 0 0 auto; }
 .dynastyHomeRecruitCommitments li .teamCell > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+
+.dynastyHomeRecruitCommitments .starGlyphs { font-size: .75rem; }
+.dynastyHomeRecruitCommitments .playerIdentityText { min-width: 0; }
+.dynastyHomeRecruitCommitments .playerIdentityText small { white-space: normal; }

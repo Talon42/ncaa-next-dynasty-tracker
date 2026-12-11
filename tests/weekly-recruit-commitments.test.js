@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { selectHomeEdition } from "../src/features/dynastyHome/weeklyEdition.js";
 import { extractDb08ChunksFromDynastySave } from "../src/import/decoder/extractDynastyDb.js";
 import { parseDb08TableDirectory, sliceDb08TableBytes } from "../src/import/decoder/db08.js";
 import { decodeTableWithLayout } from "../src/import/decoder/decodeWithLayout.js";
@@ -20,7 +21,7 @@ test("in-season commitments require consecutive saves and survive reloads and sk
   saved = JSON.parse(JSON.stringify(saved));
   saved = archiveInSeasonCommitments(saved, progress(6), board([1, 3]), schools);
   assert.deepEqual(saved.weeks[6], [{
-    prid: 3, name: "Test 3", overallRating: 77, position: 0, athlete: false, nationalRank: 3, teamId: "7",
+    prid: 3, name: "Test 3", overallRating: 77, position: 0, athlete: false, stars: 4, nationalRank: 3, teamId: "7", hometownId: 1, stateId: 5,
   }]);
   saved = archiveInSeasonCommitments(saved, progress(6), board([1, 2, 3]), schools);
   assert.deepEqual(saved.weeks[6].map((r) => r.nationalRank), [2, 3]);
@@ -91,4 +92,22 @@ test("real mid-recruiting save yields exact cohorts and PRLU ratings", () => {
       assert.ok(!index || row.nationalRank > list[index - 1].nationalRank);
     }
   }
+});
+
+
+test("the main edition picker distinguishes a recruiting week from the same-numbered game week", () => {
+  const weeks = [24, 6, 2, 1, 0];
+  const archived = { commitmentWeeks: { 1: [], 2: [] } };
+  assert.deepEqual(selectHomeEdition(weeks, archived, 3, null), {
+    week: 24, recruitingWeek: 3, recruitingWeeks: [3, 2, 1], value: "recruiting-3",
+  });
+  assert.deepEqual(selectHomeEdition(weeks, archived, 3, "recruiting-2"), {
+    week: 24, recruitingWeek: 2, recruitingWeeks: [3, 2, 1], value: "recruiting-2",
+  });
+  assert.deepEqual(selectHomeEdition(weeks, archived, 3, "2"), {
+    week: 2, recruitingWeek: null, recruitingWeeks: [3, 2, 1], value: "2",
+  });
+  assert.deepEqual(selectHomeEdition(weeks, archived, null, "recruiting-1"), {
+    week: 24, recruitingWeek: 1, recruitingWeeks: [2, 1], value: "recruiting-1",
+  });
 });

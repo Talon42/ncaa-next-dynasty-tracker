@@ -17,11 +17,12 @@ import { loadDynastyGames } from "../../services/dynastyGames";
 import { loadTeamLogos } from "../../services/logoService";
 import TeamOverview from "./TeamOverview";
 import RecruitCommitments from "./RecruitCommitments";
+import { loadHometownLookup } from "../../services/hometownService";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
 import { teamDashboardStats } from "./teamDashboardStats";
 import { activePollForEdition, featuredSeasonStats, pollForEdition, rankedTeamLeaders, topRatedMatchupPlayers, topSeasonPlayers } from "./homeStats";
 import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
-import { buildWeeklyEdition, getEditionWeeks } from "./weeklyEdition";
+import { buildWeeklyEdition, getEditionWeeks, selectHomeEdition } from "./weeklyEdition";
 
 const weekLabel = (week) => week === 0 ? "Preseason" : `Week ${week}`;
 
@@ -72,7 +73,7 @@ function useEditionData(dynastyId, year, revision, currentTeamIds) {
     let active = true;
     const scope = { dynastyId, seasonYear: year };
     async function load() {
-      const [games, teams, coaches, logos, rawTeamStats, awards, abbreviations] = await Promise.all([
+      const [games, teams, coaches, logos, rawTeamStats, awards, abbreviations, hometowns] = await Promise.all([
         loadDynastyGames(dynastyId, year),
         db.teamSeasons.where(scope).toArray(),
         db.coaches.where(scope).toArray(),
@@ -80,12 +81,13 @@ function useEditionData(dynastyId, year, revision, currentTeamIds) {
         db.teamStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
         db.playerAwards.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray().catch(() => []),
         loadTeamAbbreviationIndex().catch(() => null),
+        loadHometownLookup().catch(() => null),
       ]);
       const controlled = coaches.filter((coach) => coach.isUser).map((coach) => coach.tgid);
       const teamIds = new Set((controlled.length ? controlled : currentTeamIds ?? []).map(String));
       const stats = await loadHomeStats(dynastyId, year, teams, teamIds, games).catch(() => null);
       const teamMetrics = teamDashboardStats({ teams, stats: rawTeamStats, games, teamIds });
-      if (active) setResult({ dynastyId, year, games, teams, stats, teamMetrics, rawTeamStats,
+      if (active) setResult({ dynastyId, year, games, teams, stats, teamMetrics, rawTeamStats, hometowns,
         teamAliases: buildMagazineTeamAliases(teams), awardNames: magazineAwardNames(awards),
         names: new Map(teams.map((team) => [String(team.tgid), team.tdna || team.tmna])),
         abbreviations: new Map(teams.map((team) => [String(team.tgid),
@@ -398,13 +400,16 @@ export default function DynastyHome({ dynasty }) {
     ...(data?.games ?? []).filter(hasSeasonGameResult).map((game) => game.week),
   );
   const weeks = getEditionWeeks({ games: data?.games ?? [], covers, throughWeek });
-  const requestedWeek = params.has("editionWeek") ? Number(params.get("editionWeek")) : null;
-  const week = weeks.includes(requestedWeek) ? requestedWeek : weeks[0];
+  const recruiting = dynasty?.offseasonRecruiting?.[year];
+  const currentRecruitingWeek = isLoadedYear ? loaded?.recruitingWeek : null;
+  const { week, recruitingWeek, recruitingWeeks, value: editionValue } =
+    selectHomeEdition(weeks, recruiting, currentRecruitingWeek, params.get("editionWeek"));
   const snapshot = dynasty?.injuryEditions?.[year]?.[week] ??
     (dynasty?.injurySnapshot?.seasonYear === year && dynasty?.injurySnapshot?.week === week ? dynasty.injurySnapshot : null);
-  const recruitOffseason = week === weeks[0] ? dynasty?.offseasonRecruiting?.[year] : null;
-  const isCurrent = isLoadedYear && currentYear === year && week === loaded?.week;
-  const title = isCurrent && loaded?.label ? loaded.label : (week == null ? "Dynasty Home" : weekLabel(week));
+  const isCurrent = isLoadedYear && currentYear === year &&
+    (recruitingWeek == null ? !currentRecruitingWeek && week === loaded?.week : recruitingWeek === currentRecruitingWeek);
+  const title = recruitingWeek != null ? `Recruiting · Week ${recruitingWeek}` :
+    isCurrent && loaded?.label ? loaded.label : week == null ? "Dynasty Home" : weekLabel(week);
   const edition = data?.games && week != null ? buildWeeklyEdition({
     games: data.games, covers, week, userTeamIds: data.userTeamIds, pollRanks: data.pollRanks, isHistorical: !isCurrent, isPreseason: week === 0,
   }) : null;
@@ -423,9 +428,12 @@ export default function DynastyHome({ dynasty }) {
         {years.length > 1 && <label>Season<select value={year} onChange={selectSeason}>
           {[...years].sort((a, b) => b - a).map((item) => <option key={item} value={item}>{item}</option>)}
         </select></label>}
-        <label>Edition<select value={week} onChange={selectWeek}>
+        <label>Edition<select value={editionValue} onChange={selectWeek}>
+          {recruitingWeeks.map((item) => <option key={`recruiting-${item}`} value={`recruiting-${item}`}>
+            Recruiting Week {item}{item === currentRecruitingWeek ? " (current)" : ""}
+          </option>)}
           {weeks.map((item) => <option key={item} value={item}>
-            {isLoadedYear && item === loaded?.week ? `${loaded.label || weekLabel(item)} (current)` : weekLabel(item)}
+            {isLoadedYear && !currentRecruitingWeek && item === loaded?.week ? `${loaded.label || weekLabel(item)} (current)` : weekLabel(item)}
           </option>)}
         </select></label>
       </div>}
@@ -443,8 +451,8 @@ export default function DynastyHome({ dynasty }) {
           <SeasonLeaders data={data} year={year} />
           <PollTile snapshot={dynasty.dynastyPolls?.[year]} week={week} year={year} data={data} />
           <NotableInjuries snapshot={snapshot} logos={data.logos} />
-          <RecruitCommitments key={`${year}:${week}:${recruitOffseason?.week ?? ""}`} data={data} year={year}
-            rows={dynasty.inSeasonRecruitCommitments?.[year]?.weeks?.[week]} offseason={recruitOffseason} />
+          <RecruitCommitments data={data} year={year} recruitingWeek={recruitingWeek} rows={recruitingWeek == null
+            ? dynasty.inSeasonRecruitCommitments?.[year]?.weeks?.[week] : recruiting?.commitmentWeeks?.[recruitingWeek]} />
         </div>
       </>}
   </div>;
