@@ -5,6 +5,8 @@ import PageHeader from "../../components/PageHeader";
 import { db, getImportedSeasonYears } from "../../database/db";
 import { CLASS_LABELS, POSITION_LABELS, positionLabel } from "../../domain/players/playerStatsUtils";
 import { hasSeasonGameResult, isAssignedMatchup } from "../../domain/games/gameResults";
+import { formatKickoffTime } from "../../domain/games/kickoffTime";
+import { buildMagazineTeamAliases, getMagazineContext, magazineAwardNames } from "./magazineContext";
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { loadTeamLogos } from "../../services/logoService";
 import TeamOverview from "./TeamOverview";
@@ -63,18 +65,20 @@ function useEditionData(dynastyId, year, revision, currentTeamIds) {
     let active = true;
     const scope = { dynastyId, seasonYear: year };
     async function load() {
-      const [games, teams, coaches, logos, rawTeamStats] = await Promise.all([
+      const [games, teams, coaches, logos, rawTeamStats, awards] = await Promise.all([
         loadDynastyGames(dynastyId, year),
         db.teamSeasons.where(scope).toArray(),
         db.coaches.where(scope).toArray(),
         loadTeamLogos(dynastyId).catch(() => []),
         db.teamStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
+        db.playerAwards.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray().catch(() => []),
       ]);
       const controlled = coaches.filter((coach) => coach.isUser).map((coach) => coach.tgid);
       const teamIds = new Set((controlled.length ? controlled : currentTeamIds ?? []).map(String));
       const stats = await loadHomeStats(dynastyId, year, teams, teamIds, games).catch(() => null);
       const teamMetrics = teamDashboardStats({ teams, stats: rawTeamStats, games, teamIds });
       if (active) setResult({ dynastyId, year, games, stats, teamMetrics,
+        teamAliases: buildMagazineTeamAliases(teams), awardNames: magazineAwardNames(awards),
         names: new Map(teams.map((team) => [String(team.tgid), team.tdna || team.tmna])),
         pollRanks: new Map(teams.flatMap((team) => {
           const rank = Number(team.tcrk);
@@ -133,7 +137,8 @@ function MagazineCover({ cover, data, year }) {
     CLASS_LABELS[featured.classYear],
   ].filter(Boolean).join(" · ") : "";
   const team = cover && names.get(cover.teamId);
-  const game = cover?.game;
+  const { game, award, record } = getMagazineContext(cover, data);
+  const kickoff = game && formatKickoffTime(game.kickoffMinutes);
   const sides = game ? [
     { id: game.awayTeamId, side: "away", final: game.awayScore },
     { id: game.homeTeamId, side: "home", final: game.homeScore },
@@ -150,6 +155,9 @@ function MagazineCover({ cover, data, year }) {
             <span>Featured player</span><strong>{cover.featuredPlayer}</strong>
             {playerDetails && <span className="dynastyHomeCoverPlayerDetails">{playerDetails}</span>}
           </div>}
+          {award && <div className="dynastyHomeCoverFeature">
+            <span>Award spotlight</span><Link to={`/award/${encodeURIComponent(award)}`}>{award}</Link>
+          </div>}
           {!!playerStats.length && <div className="dynastyHomeCoverStats">
             <div className="dynastyHomeKicker">{year} season totals</div>
             <dl>{playerStats.map(({ stat, label, value }) =>
@@ -159,10 +167,13 @@ function MagazineCover({ cover, data, year }) {
         </> : <p className="kicker">No magazine cover was saved for this week.</p>}
       </div>
       {game && <div className="dynastyHomeCoverGame">
-        <div className="dynastyHomeKicker">Featured game · Week {game.week} · Final</div>
+        <div className="dynastyHomeKicker">{game.label || "Featured game"} · Week {game.week} · {game.final ? "Final" : "Preview"}</div>
         <div className="dynastyHomeCoverTeams">{sides.map(({ id, final }) =>
-          <div key={id}><TeamMark teamId={id} logos={logos} /><span>{displayName(names, id)}</span><strong>{final}</strong></div>
+          <div key={id}><TeamMark teamId={id} logos={logos} /><span>{displayName(names, id)}</span>
+            {game.final ? <strong>{final}</strong> : <span className="dynastyHomeCoverSide">{id === game.awayTeamId ? "Away" : "Home"}</span>}
+          </div>
         )}</div>
+        {!game.final && kickoff && <time className="dynastyHomeCoverKickoff" dateTime={kickoff.dateTime}>Kickoff · {kickoff.label}</time>}
         {!!game.periods?.length && <details className="dynastyHomeDetails">
           <summary>Scoring by quarter</summary>
           <div className="dynastyHomeBoxScroll"><table aria-label="Featured game scoring by quarter">
@@ -176,6 +187,13 @@ function MagazineCover({ cover, data, year }) {
             )}</tbody>
           </table></div>
         </details>}
+      </div>}
+      {!game && record && team && <div className="dynastyHomeCoverGame dynastyHomeCoverTeamContext">
+        <div className="dynastyHomeKicker">Team snapshot</div>
+        <div className="dynastyHomeCoverTeams"><div>
+          <TeamMark teamId={cover.teamId} logos={logos} /><span>{team}</span><strong>{record}</strong>
+        </div></div>
+        <span className="kicker">Record through Week {cover.week}</span>
       </div>}
     </div>
   </section>;

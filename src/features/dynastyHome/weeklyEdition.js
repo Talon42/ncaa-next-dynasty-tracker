@@ -3,6 +3,19 @@ import { hasSeasonGameResult, isAssignedMatchup } from "../../domain/games/gameR
 const includesTeam = (game, teamId) => String(game.homeTgid) === teamId || String(game.awayTgid) === teamId;
 const margin = (game) => Math.abs(Number(game.homeScore) - Number(game.awayScore));
 
+export function formatTeamRecord(results, teamId) {
+  let wins = 0, losses = 0, ties = 0;
+  for (const game of results) {
+    const home = String(game.homeTgid) === teamId;
+    const ours = Number(home ? game.homeScore : game.awayScore);
+    const theirs = Number(home ? game.awayScore : game.homeScore);
+    if (ours > theirs) wins++;
+    else if (ours < theirs) losses++;
+    else ties++;
+  }
+  return `${wins}-${losses}${ties ? `-${ties}` : ""}`;
+}
+
 export function getEditionWeeks({ games, covers, throughWeek }) {
   if (!Number.isInteger(throughWeek)) return [];
   return [...new Set([
@@ -26,18 +39,9 @@ export function buildWeeklyEdition({ games, week, covers, userTeamIds, isHistori
     const later = seasonGames.filter((game) => (isPreseason ? game.week >= week : game.week > week) &&
       includesTeam(game, teamId));
     const upcoming = [...current.filter((game) => !hasSeasonGameResult(game)), ...later];
-    let wins = 0, losses = 0, ties = 0;
-    for (const game of results) {
-      const home = String(game.homeTgid) === teamId;
-      const ours = Number(home ? game.homeScore : game.awayScore);
-      const theirs = Number(home ? game.awayScore : game.homeScore);
-      if (ours > theirs) wins++;
-      else if (ours < theirs) losses++;
-      else ties++;
-    }
     return {
       teamId, current, last: results.at(-1) ?? null, upcoming,
-      record: `${wins}-${losses}${ties ? `-${ties}` : ""}`,
+      record: formatTeamRecord(results, teamId),
     };
   });
   const previousWeek = completedEarlier.at(-1)?.week;

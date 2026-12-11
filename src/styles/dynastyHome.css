@@ -305,6 +305,9 @@
 .dynastyHomeCoverTeams { display: grid; gap: 2px; margin: 5px 0; }
 .dynastyHomeCoverTeams > div { display: flex; align-items: center; gap: 10px; min-height: 41px; border-bottom: 1px solid var(--border); }
 .dynastyHomeCoverTeams span { overflow-wrap: anywhere; }
+.dynastyHomeCoverSide { margin-inline-start: auto; color: var(--muted); font-size: .76rem; }
+.dynastyHomeCoverKickoff { color: var(--muted); font-size: .82rem; }
+.dynastyHomeCoverTeamContext .dynastyHomeCoverTeams > div:last-child { border-bottom: 0; }
 .dynastyHomeCoverTeams img { width: 35px; height: 35px; object-fit: contain; flex: 0 0 auto; }
 .dynastyHomeCoverTeams strong { margin-inline-start: auto; font-size: 1.45rem; font-variant-numeric: tabular-nums; }
 .dynastyHomeInjuries img { width: 22px; height: 22px; object-fit: contain; }

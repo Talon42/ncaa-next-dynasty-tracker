@@ -300,6 +300,12 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("collapsing restores the tablet preview count", await preview(finals).count() + await preview(schedule).count(), 8);
       await page.setViewportSize({ width: 1600, height: 1000 });
       await preview(finals).nth(5).waitFor();
+      await editionSelect.selectOption("2");
+      const opener = home.getByRole("region", { name: "Athalon Sports · Louisville" });
+      await opener.getByRole("heading", { name: "Big First Win" }).waitFor();
+      await opener.getByText("Featured game · Week 1 · Final", { exact: true }).waitFor();
+      await opener.getByText("Ole Miss", { exact: true }).waitFor();
+      await opener.getByText("39", { exact: true }).waitFor();
       await editionSelect.selectOption("4");
       await upcomingGame.getByRole("link", { name: "Minnesota" }).waitFor();
       check("a future completed game stays score-free in a past edition",
