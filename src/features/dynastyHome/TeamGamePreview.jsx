@@ -4,7 +4,7 @@ import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
 import GameTiming from "../../components/football/GameTiming";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
 import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
-import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
+import { gameFinalRecords, gamePreviewRecords } from "../../domain/games/gameFinalRecords";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
 
 const nameOf = (data, id) => data.names.get(id) || `Team ${id}`;
@@ -23,9 +23,10 @@ function GameHeader({ title, game, names }) {
   </div>;
 }
 
-function GameMatchup({ game, teamId, data, year, final = false, showWeek = false }) {
+function GameMatchup({ game, teamId, data, year, editionWeek, final = false, showWeek = false }) {
   if (!game) return <p className="kicker">{final ? "No completed game yet." : "No upcoming matchup on the schedule."}</p>;
-  const records = final ? gameFinalRecords(game, data.games, data.conferences) : {};
+  const records = final ? gameFinalRecords(game, data.games, data.conferences) :
+    gamePreviewRecords(game, data.games, data.conferences, editionWeek);
   const sides = [["away", String(game.awayTgid)], ["home", String(game.homeTgid)]];
   const winner = Number(game.awayScore) > Number(game.homeScore) ? "away" :
     Number(game.homeScore) > Number(game.awayScore) ? "home" : null;
@@ -35,8 +36,8 @@ function GameMatchup({ game, teamId, data, year, final = false, showWeek = false
         <li key={id} data-user-team={id === teamId}>
           <MatchupTeamLink tgid={id} name={nameOf(data, id)} seasonYear={year} className="dynastyHomeGameTeam">
             <TeamLogo data={data} id={id} />
-            {final ? <DynastyScoreIdentity name={nameOf(data, id)} rank={data.pollRanks.get(id)} record={records[id]} />
-              : <span className="playerIdentityPrimary" title={nameOf(data, id)}>{nameOf(data, id)}</span>}
+            <DynastyScoreIdentity name={nameOf(data, id)} rank={data.pollRanks.get(id)} record={records[id]}
+              recordTitle={final ? undefined : "Record entering this matchup in the selected edition"} />
           </MatchupTeamLink>
           {final ? <strong className="dynastyHomeTeamFinalScore">{game[`${side}Score`]}
             {winner === side && <span className="winnerCaret" aria-hidden="true" />}
@@ -77,7 +78,7 @@ function PlayersToWatch({ data, teamId, opponent, year }) {
   </section>;
 }
 
-export default function TeamGamePreview({ last, next, teamId, data, year, compact = false, showNextWeek = false }) {
+export default function TeamGamePreview({ last, next, teamId, data, year, editionWeek, compact = false, showNextWeek = false }) {
   const opponent = next ? String(String(next.homeTgid) === teamId ? next.awayTgid : next.homeTgid) : null;
   return <div className="dynastyHomeGamePreview">
     <section className="dynastyHomeGameTile" aria-label="Last game">
@@ -89,7 +90,7 @@ export default function TeamGamePreview({ last, next, teamId, data, year, compac
     <section className="dynastyHomeGameTile" aria-label="Next game preview">
       <GameHeader title="Next game preview" game={next} names={data.names} />
       <div className={next && !compact ? "dynastyHomeNextBody" : undefined}>
-        <GameMatchup game={next} teamId={teamId} data={data} year={year} showWeek={showNextWeek} />
+        <GameMatchup game={next} teamId={teamId} data={data} year={year} editionWeek={editionWeek} showWeek={showNextWeek} />
         {next && !compact && <PlayersToWatch data={data} teamId={teamId} opponent={opponent} year={year} />}
       </div>
     </section>

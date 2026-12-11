@@ -452,7 +452,7 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
       !data ? <p className="kicker" role="status">Loading dynasty…</p> :
       !edition ? <p className="kicker">There is no weekly history for this season yet.</p> :
       <>
-        <TeamOverview teams={edition.teams} data={data} year={year} isPreseason={week === 0} snapshot={snapshot}
+        <TeamOverview teams={edition.teams} data={data} year={year} editionWeek={week} isPreseason={week === 0} snapshot={snapshot}
           compact={!schoolOnly} mySchoolHref={`/my-school?editionSeason=${year}&editionWeek=${editionValue}`} />
         {!schoolOnly && <>
           <MagazineCover cover={edition.cover} data={data} year={year} pollSnapshot={dynasty.dynastyPolls?.[year]} />

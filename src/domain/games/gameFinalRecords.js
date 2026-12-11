@@ -27,8 +27,20 @@ export function gameFinalRecords(game, games, conferences) {
   const throughFinal = games.filter((row) => hasSeasonGameResult(row) &&
     (row.week < final.week || (row.week === final.week &&
       (row === final || (Number.isInteger(final.sgnm) && Number.isInteger(row.sgnm) && row.sgnm < final.sgnm)))));
-  return Object.fromEntries([away, home].map((id) => {
-    const outcomes = throughFinal.filter((row) => includesTeam(row, id));
+  return matchupRecords([away, home], throughFinal, conferences);
+}
+
+export function gamePreviewRecords(game, games, conferences, editionWeek) {
+  // A bye can point the preview at a later week. Don't borrow results from
+  // games that hadn't happened yet in the selected edition.
+  const priorResults = games.filter((row) => row.week < game.week && row.week <= editionWeek &&
+    hasSeasonGameResult(row));
+  return matchupRecords([String(game.awayTgid), String(game.homeTgid)], priorResults, conferences);
+}
+
+function matchupRecords(teams, results, conferences) {
+  return Object.fromEntries(teams.map((id) => {
+    const outcomes = results.filter((row) => includesTeam(row, id));
     const overall = formatTeamRecord(outcomes, id);
     const conferenceId = conferences?.get(id);
     const conference = CONFERENCES_BY_CGID[conferenceId];

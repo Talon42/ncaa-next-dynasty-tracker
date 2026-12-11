@@ -95,7 +95,7 @@ function TeamInjuries({ snapshot: current, teamId }) {
   </div>;
 }
 
-export default function TeamOverview({ teams, data, year, isPreseason, snapshot, compact = false, mySchoolHref }) {
+export default function TeamOverview({ teams, data, year, editionWeek, isPreseason, snapshot, compact = false, mySchoolHref }) {
   const teamName = teams.length === 1 ? data.names.get(teams[0].teamId) : null;
   const [theme, setTheme] = useState(null);
   useEffect(() => {
@@ -128,7 +128,7 @@ export default function TeamOverview({ teams, data, year, isPreseason, snapshot,
         {!compact && <SchoolSummary team={data.teams.find((team) => String(team.tgid) === teamId)}
           coach={data.controlledCoaches.get(teamId)} />}
         <TeamGamePreview last={last} next={upcoming[0]} teamId={teamId} data={data} year={year} compact={compact}
-          showNextWeek={!current.length} />
+          editionWeek={editionWeek} showNextWeek={!current.length} />
         {!compact && <div className="dynastyHomeTeamPanels">
           <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} year={year} />
           <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />

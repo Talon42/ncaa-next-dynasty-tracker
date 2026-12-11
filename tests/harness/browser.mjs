@@ -218,9 +218,12 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("last game omits unavailable broadcast coverage", await lastGame.getByLabel("Broadcast not listed").count(), 0);
       check("only the winning score gets the chevron",
         await lastGame.locator(".winnerCaret").evaluateAll((carets) => carets.map((caret) => caret.parentElement.textContent.trim())), ["28"]);
-      await upcomingGame.getByRole("link", { name: "Penn State", exact: true }).waitFor();
+      await upcomingGame.getByRole("link", { name: /Penn State/ }).waitFor();
       await team.getByText("No game this week", { exact: true }).waitFor();
       await upcomingGame.getByText("Week 7 ·", { exact: true }).waitFor();
+      await upcomingGame.getByRole("link", { name: /Michigan/ }).getByText("(4-1, 2-0 Big Ten)", { exact: true }).waitFor();
+      await upcomingGame.getByRole("link", { name: /Michigan/ }).getByText("15", { exact: true }).waitFor();
+      check("next game shows pregame records for both teams", await upcomingGame.locator(".dynastyHomeScoreIdentity .playerIdentitySecondary").count(), 2);
       await lastGame.getByText("Battle for the Little Brown Jug", { exact: true }).waitFor();
       check("game cards omit generic week and final captions",
         await team.getByText(/^Week \d+$|^Final$/).count(), 0);

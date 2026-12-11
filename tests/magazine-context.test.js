@@ -5,7 +5,7 @@ import Papa from "papaparse";
 import { identifyBowlGames } from "../src/domain/games/gameResults.js";
 import { dynastySaveBytesToCsvFiles } from "../src/import/decoder/dynastySaveToCsvFiles.js";
 import { buildMagazineTeamAliases } from "../src/domain/games/magazineMatchups.js";
-import { gameFinalRecords } from "../src/domain/games/gameFinalRecords.js";
+import { gameFinalRecords, gamePreviewRecords } from "../src/domain/games/gameFinalRecords.js";
 import { getMagazineContext, magazineAwardNames, magazineGameRecords } from "../src/features/dynastyHome/magazineContext.js";
 import { magazineTeamSnapshot } from "../src/features/dynastyHome/magazineTeamSnapshot.js";
 
@@ -172,4 +172,22 @@ test("postgame conference records include the game but not later games or postse
   assert.deepEqual(gameFinalRecords(early, games, conf), { "1": "1-1, 1-0 American", "2": "0-1, 0-1 American" });
   assert.deepEqual(gameFinalRecords(postseason, games, conf), { "1": "1-3, 1-0 American", "2": "1-1, 0-1 American" });
   assert.deepEqual(gameFinalRecords(independent, games, conf), { "1": "1-2, 1-0 American", "4": "1-0" });
+});
+
+
+test("pregame records respect both the edition week and the matchup week", () => {
+  const conf = new Map([["1", "3"], ["2", "3"], ["3", "3"], ["4", "11"]]);
+  const game = (week, awayTgid, homeTgid, awayScore, homeScore) => ({ week, awayTgid, homeTgid, awayScore, homeScore });
+  const matchup = game(8, "1", "2", 24, 10);
+  const games = [
+    game(5, "1", "4", 20, 10),
+    game(6, "2", "3", 20, 10),
+    game(7, "2", "3", 10, 20),
+    matchup,
+    game(9, "1", "4", 10, 20),
+    { ...game(5, "2", "4", 10, 20), isExhibition: true },
+  ];
+  assert.deepEqual(gamePreviewRecords(matchup, games, conf, 6), { "1": "1-0, 0-0 American", "2": "1-0, 1-0 American" });
+  assert.deepEqual(gamePreviewRecords(matchup, games, conf, 8), { "1": "1-0, 0-0 American", "2": "1-1, 1-1 American" });
+  assert.deepEqual(gamePreviewRecords(matchup, games, conf, 0), { "1": "0-0, 0-0 American", "2": "0-0, 0-0 American" });
 });
