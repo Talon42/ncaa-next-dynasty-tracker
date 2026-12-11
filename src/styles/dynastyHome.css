@@ -208,7 +208,6 @@
 }
 .dynastyHomeMoreGames { cursor: pointer; }
 .dynastyHomeSchedule, .dynastyHomeMoreGames:hover, .dynastyHomeSchedule:hover { background: var(--panel-elevated); }
-.dynastyHomeSchedule:hover { text-decoration: underline; }
 .dynastyHomeLeagueGroups {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -333,7 +332,7 @@
 .dynastyHomeInjuries ul { list-style: none; padding: 0; margin: 0; }
 .dynastyHomeInjuries li {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) max-content 8ch;
+  grid-template-columns: 22px minmax(0, 1fr) max-content 13ch;
   gap: 8px;
   align-items: center;
   border-bottom: 1px solid var(--border);
@@ -346,7 +345,7 @@
 .dynastyHomeInjuries li > strong[aria-label] { font-variant-numeric: tabular-nums; text-align: right; }
 .dynastyHomeInjuries details { margin-top: 6px; }
 
-.dynastyHomeInjuryDuration { text-align: right; font-size: .8rem; }
+.dynastyHomeInjuryDuration { text-align: right; font-size: .8rem; white-space: nowrap; }
 .dynastyHomeCoverStats { margin-top: 10px; }
 .dynastyHomeCoverStats dl { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 5px 0 0; }
 .dynastyHomeCoverStats dl > div { display: flex; align-items: baseline; gap: 5px; }

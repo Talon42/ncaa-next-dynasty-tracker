@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import MatchupCard from "../../components/football/MatchupCard";
 import PageHeader from "../../components/PageHeader";
 import { db, getImportedSeasonYears } from "../../database/db";
+import { injuryDurationLabel } from "../../domain/players/injuryDuration";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
 import { countCompletedGamesByTeam, hasSeasonGameResult, isAssignedMatchup } from "../../domain/games/gameResults";
 import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
@@ -300,8 +301,7 @@ function NotableInjuries({ snapshot, logos }) {
             <small>{[...playerRosterLine(player), player.teamName].filter(Boolean).join(" · ")}</small>
           </div>
           <strong aria-label={`${player.overall} overall`}>{player.overall}</strong>
-          <span className="dynastyHomeInjuryDuration">{Number.isInteger(player.weeksRemaining)
-            ? `${player.weeksRemaining} ${player.weeksRemaining === 1 ? "wk" : "wks"}` : "No return date"}</span>
+          <span className="dynastyHomeInjuryDuration">{injuryDurationLabel(player)}</span>
         </li>
       } /> : <p className="kicker">No notable injuries on the report.</p>}
     </> : <p className="kicker">No injury report was saved for this edition.</p>}

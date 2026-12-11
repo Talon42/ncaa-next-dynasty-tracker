@@ -156,10 +156,6 @@
   text-decoration: none;
 }
 
-.awardShowcasePlayer a:hover {
-  text-decoration: underline;
-}
-
 .awardShowcaseTeamRow {
   display: flex;
   align-items: center;

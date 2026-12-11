@@ -192,7 +192,18 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await home.getByRole("heading", { name: "Battle for the Big Ten", exact: true }).waitFor();
       check("home defaults to the loaded edition", await editionSelect.inputValue(), "6");
       const team = home.getByRole("region", { name: "Your dynasty team" });
-      await team.getByRole("heading", { name: "Michigan", exact: true }).getByRole("link").waitFor();
+      const teamHomeLink = team.getByRole("heading", { name: "Michigan", exact: true }).getByRole("link");
+      await teamHomeLink.waitFor();
+      const linkStyle = (locator) => locator.evaluate((link) => {
+        const css = getComputedStyle(link);
+        return { color: css.color, decoration: css.textDecorationLine, outlineWidth: css.outlineWidth };
+      });
+      const teamLinkDefault = await linkStyle(teamHomeLink);
+      await teamHomeLink.hover();
+      const teamLinkHover = await linkStyle(teamHomeLink);
+      check("home links are underline-free and use a distinct hover color",
+        [teamLinkDefault.decoration, teamLinkHover.decoration, teamLinkDefault.color !== teamLinkHover.color],
+        ["none", "none", true]);
       const lastGame = team.getByRole("region", { name: "Last game" });
       const upcomingGame = team.getByRole("region", { name: "Next game preview" });
       const playersToWatch = upcomingGame.getByRole("region", { name: "Players to watch" });
@@ -258,6 +269,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const showInjuries = injuries.getByText(/^Show \d+ more players$/);
       await showInjuries.click();
       await injuries.locator("details[open] li").first().waitFor();
+      await injuries.getByRole("listitem").filter({ hasText: "Ethan O'Connor" })
+        .getByText("Out for Season", { exact: true }).waitFor();
       await showInjuries.click();
       await home.getByText("Scoring by quarter", { exact: true }).click();
       const featuredScore = home.getByRole("table", { name: "Featured game scoring by quarter" });
@@ -282,7 +295,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("before Week 11 the AP tile does not offer an unreleased bowl poll",
         await home.getByRole("combobox", { name: "Ranking poll" }).count(), 0);
       const injuryRow = injuries.locator("li").filter({ hasText: "Jadan Baugh" });
-      await injuryRow.getByText(/wks?|No return date/).waitFor();
+      await injuryRow.getByText("1 wk", { exact: true }).waitFor();
       const league = home.getByRole("region", { name: "Top 25 around the league", exact: true });
       check("the league title has no visible subtitle", await league.getByText("Based on the latest Coaches Poll for this season.").count(), 0);
       const finals = league.getByRole("region", { name: /Final scores/ });
@@ -520,6 +533,15 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await page.goto(base + "team-stats?season=2026");
       const teamStatTable = page.locator(".teamStatsTable");
       await teamStatTable.getByRole("columnheader", { name: "RNK", exact: true }).waitFor();
+      const tableTeamLink = teamStatTable.locator("tbody a").first();
+      const tableLinkDefault = await linkStyle(tableTeamLink);
+      await tableTeamLink.hover();
+      const tableLinkHover = await linkStyle(tableTeamLink);
+      check("table links share the home hover color without an underline",
+        [tableLinkDefault.decoration, tableLinkHover.decoration, tableLinkHover.color], ["none", "none", teamLinkHover.color]);
+      await page.keyboard.press("Tab");
+      await tableTeamLink.focus();
+      check("table links keep a keyboard focus outline", parseFloat((await linkStyle(tableTeamLink)).outlineWidth) > 0, true);
       const passingTdColumn = teamStatTable.getByTitle("Passing TD", { exact: true });
       await passingTdColumn.click();
       await page.waitForURL(/sort=tspt.*dir=desc/);

@@ -1,3 +1,4 @@
+import { decodeInjuryDuration } from "../../domain/players/injuryDuration.js";
 import { findMagazineChampionshipFinal } from "../../domain/games/magazineChampionship.js";
 import { isNationalChampionshipBowl } from "../../domain/games/postseasonMeta.js";
 import { calcTeamIdFromPgid } from "../../domain/players/playerRosterIds.js";
@@ -12,8 +13,6 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, b
   const teamById = new Map(teams.map((team) => [String(team.TGID), team]));
   const teamIdOf = (player) => String(player.TGID || calcTeamIdFromPgid(player.PGID));
   const ratingsLookup = injuries?.length ? buildPrluLurtByLuvl(ratings) : null;
-  // Across preseason → Week 1 and Week 1 → Week 6, ordinary durations
-  // count down by 20 per advance. 254+ is a special value, not a week count.
   const injuryLengths = new Map();
   for (const { PGID, INJL } of injuries ?? []) {
     if (INJL > 0) injuryLengths.set(PGID, Math.max(injuryLengths.get(PGID) ?? 0, INJL));
@@ -27,7 +26,7 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, b
     const teamId = teamIdOf(player);
     const team = teamById.get(teamId);
     if (!team || !name) return [];
-    return [{ sourcePlayerId: id, name, teamId, teamName: team.TDNA || team.TMNA, position: player.PPOS, jersey: player.PJEN, classYear: player.PYER, overall, weeksRemaining: length < 254 ? Math.ceil(length / 20) : null }];
+    return [{ sourcePlayerId: id, name, teamId, teamName: team.TDNA || team.TMNA, position: player.PPOS, jersey: player.PJEN, classYear: player.PYER, overall, ...decodeInjuryDuration(length) }];
   }).sort((a, b) => (b.overall ?? -1) - (a.overall ?? -1) || a.name.localeCompare(b.name));
 
   const periodsByGame = new Map();

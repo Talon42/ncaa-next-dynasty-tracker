@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import GameTiming from "../../components/football/GameTiming";
 import TeamGamePreview from "./TeamGamePreview";
 import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
+import { injuryDurationLabel } from "../../domain/players/injuryDuration";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
 import { pickTeamPrimaryColor } from "../../services/teamColorService";
 
@@ -73,8 +74,7 @@ function TeamInjuries({ snapshot: current, teamId }) {
   const render = (player) => <li key={player.sourcePlayerId ?? player.name}>
     <div><span>{player.name}</span><small>{[...playerRosterLine(player),
       player.overall != null && `${player.overall} OVR`].filter(Boolean).join(" · ")}</small></div>
-    <span className="dynastyHomeInjuryDuration">{Number.isInteger(player.weeksRemaining)
-      ? `${player.weeksRemaining} ${player.weeksRemaining === 1 ? "wk" : "wks"}` : "No return date"}</span>
+    <span className="dynastyHomeInjuryDuration">{injuryDurationLabel(player)}</span>
   </li>;
   return <div className="dynastyHomeTeamPane">
     <h4>Injuries</h4>
