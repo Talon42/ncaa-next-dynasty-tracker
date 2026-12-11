@@ -1,4 +1,5 @@
 import ModalOverlay from "../components/modals/ModalOverlay";
+import ModalScrollArea from "../components/modals/ModalScrollArea";
 
 export default function DynastyModal({ title, children, maxWidth = 560, onClose, canClose = true }) {
   const titleId = `dynasty-dialog-${title.replace(/\W+/g, "-").toLowerCase()}`;
@@ -21,7 +22,7 @@ export default function DynastyModal({ title, children, maxWidth = 560, onClose,
             <button type="button" className="modalIconClose dynastyModalClose" onClick={onClose} aria-label="Close modal" />
           ) : null}
         </header>
-        <div className="dynastyModalContent">{children}</div>
+        <ModalScrollArea className="dynastyModalContent">{children}</ModalScrollArea>
       </section>
     </ModalOverlay>
   );

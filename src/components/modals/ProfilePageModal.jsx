@@ -1,55 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import BackButton from "../BackButton";
 import CardActionLink from "../CardActionLink";
+import ModalScrollArea from "./ModalScrollArea";
 
-function ModalLayer({ active, nested, indicateScroll, children }) {
-  const region = useRef(null);
-  const body = useRef(null);
-  const [overflow, setOverflow] = useState(false);
-  const [moreBelow, setMoreBelow] = useState(false);
-  const ref = useRef(null);
-  const scroll = useRef([0, 0]);
-  const lastFocus = useRef(null);
-  useLayoutEffect(() => {
-    if (!active) return;
-    const content = ref.current;
-    content.scrollTo(...scroll.current);
-    if (lastFocus.current?.isConnected) lastFocus.current.focus({ preventScroll: true });
-    else if (nested) content.closest("dialog")?.querySelector(".profilePageModalBack")?.focus({ preventScroll: true });
-  }, [active, nested]);
-
-  function updateScrollHint() {
-    const viewport = ref.current;
-    const hasOverflow = viewport.scrollHeight > region.current.clientHeight + 1;
-    setOverflow(hasOverflow);
-    setMoreBelow(hasOverflow && viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight > 2);
-  }
-
-  useLayoutEffect(() => {
-    if (!active || !indicateScroll) return;
-    const observer = new ResizeObserver(updateScrollHint);
-    for (const element of [region.current, ref.current, body.current]) observer.observe(element);
-    return () => observer.disconnect();
-  }, [active, indicateScroll]);
-
-  const content = <div className="profilePageModalContent" ref={ref} hidden={!active} tabIndex={active && overflow ? 0 : -1}
-    aria-label={active && overflow ? "Scrollable profile details" : undefined}
-    onScroll={(event) => {
-      if (!active) return;
-      scroll.current = [event.currentTarget.scrollLeft, event.currentTarget.scrollTop];
-      if (indicateScroll) updateScrollHint();
-    }} onFocusCapture={(event) => {
-      if (event.target !== event.currentTarget) lastFocus.current = event.target;
-    }}>{indicateScroll ? <div ref={body}>{children}</div> : children}</div>;
-
-  if (!indicateScroll) return content;
-  return <div className="profilePageModalScrollRegion" ref={region} hidden={!active}>
-    {content}
-    {overflow && <div className="profilePageModalScrollHint" aria-hidden="true">
-      <span style={{ visibility: moreBelow ? "visible" : "hidden" }}>↓ Scroll for more</span>
-    </div>}
-  </div>;
+function focusProfileBack(content) {
+  content.closest("dialog")?.querySelector(".profilePageModalBack")?.focus({ preventScroll: true });
 }
 
 export default function ProfilePageModal({ children, title, size = "expanded", closeLabel = "Close profile", onClose, onBack, backTitle, layers, pageAction }) {
@@ -90,9 +46,10 @@ export default function ProfilePageModal({ children, title, size = "expanded", c
         {onBack && <BackButton className="profilePageModalBack" title={backTitle} onClick={onBack} />}
         <CardActionLink to={pageAction.to} replace>{pageAction.label}</CardActionLink>
       </div> : onBack && <BackButton className="profilePageModalBack" title={backTitle} onClick={onBack} />}
-      {layers ? layers.map(({ key, content, indicateScroll }, index) => (
-        <ModalLayer key={key} active={index === layers.length - 1} nested={layers.length > 1} indicateScroll={indicateScroll}>{content}</ModalLayer>
-      )) : <div className="profilePageModalContent">{children}</div>}
+      {layers ? layers.map(({ key, content }, index) => (
+        <ModalScrollArea key={key} className="profilePageModalContent" active={index === layers.length - 1}
+          restoreScroll focusFallback={layers.length > 1 ? focusProfileBack : undefined}>{content}</ModalScrollArea>
+      )) : <ModalScrollArea className="profilePageModalContent">{children}</ModalScrollArea>}
     </dialog>
   );
 }

@@ -133,7 +133,6 @@ export default function AppRoutes({
             onBack={previous ? backToDetail : undefined} backTitle={backTitle ? `Back to ${backTitle.toLowerCase()}` : undefined}
             layers={[...trail, { ...location, key: location.state?.detailFrameKey || location.key }].map((frame) => ({
               key: frame.key,
-              indicateScroll: matchRoutes(detailRoutes, frame)?.[0]?.route.View === Coach,
               content: <Routes location={frame}>{renderDetails(activeId, true, currentSeasonYear)}</Routes>,
             }))} />
         )}

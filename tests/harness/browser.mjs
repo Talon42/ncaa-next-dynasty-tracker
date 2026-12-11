@@ -899,6 +899,16 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       );
       await closeButton.waitFor({ state: "visible" });
       check("profile uses the shared modal close toolbar", await closeButton.count(), 1);
+      const originalProfileViewport = page.viewportSize();
+      await page.setViewportSize({ width: 1080, height: 580 });
+      const playerScrollHint = playerProfileDialog.getByText("Scroll for more");
+      await playerScrollHint.waitFor({ state: "visible" });
+      await playerProfileDialog.getByRole("region", { name: "Scrollable popup content" }).focus();
+      await page.keyboard.press("End");
+      await playerScrollHint.waitFor({ state: "hidden" });
+      await page.keyboard.press("Home");
+      await playerScrollHint.waitFor({ state: "visible" });
+      await page.setViewportSize(originalProfileViewport);
       await closeButton.click();
       await playerProfileDialog.waitFor({ state: "hidden" });
 
