@@ -59,7 +59,7 @@
 .schoolPhaseHeading h4 { margin: 0; font-size: .95rem; }
 .schoolPhaseFacts { margin-top: 4px; color: var(--text-secondary); font-size: .8rem; }
 .schoolPhaseFacts strong { color: var(--text); }
-.schoolRecruitingDetails { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.schoolRecruitingDetails { margin-top: 10px; }
 .schoolRecruitingDetails h4 { margin-bottom: 5px; }
 .schoolRecruitingDetails small { display: block; margin-top: 3px; color: var(--text-secondary); }
 .schoolPostseasonFocus .dynastyHomeGamePreviewSingle { grid-template-columns: minmax(0, 1fr); }
@@ -70,7 +70,6 @@
   .schoolPhaseTeamPanels:not(:has(.dynastyHomeTeamSchedule)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @container dynasty-home (width < 520px) {
-  .schoolRecruitingDetails { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* My School only: the shared Dynasty Home strip stays compact. */
@@ -218,3 +217,24 @@
 .schoolScheduleOpponent .playerIdentityPrimary { display: inline; }
 .schoolSpotlightFocus .dynastyHomeTeamFinalScore { padding-inline-end: .42em; }
 .schoolSpotlightFocus .dynastyHomeTeamFinalScore .winnerCaret { border-width: .24em .28em .24em 0; }
+
+.schoolCommitments .schoolPhaseHeading { margin-block-end: 6px; }
+.schoolCommitments li { padding-block: 7px; }
+.schoolCommitments .playerIdentityText { gap: 3px; }
+.schoolCommitments button.playerIdentityPrimary {
+  align-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+.schoolCommitments button.playerIdentityPrimary:is(:hover, :focus-visible) {
+  color: var(--link-hover);
+  transform: none;
+}
+.schoolCommitments button.playerIdentityPrimary:focus-visible {
+  outline: 2px solid var(--link-hover);
+  outline-offset: 2px;
+}
+.schoolCommitmentRating { display: grid; justify-items: end; gap: 2px; }
+.schoolCommitmentRating strong span { font-size: .68rem; color: var(--text-secondary); }

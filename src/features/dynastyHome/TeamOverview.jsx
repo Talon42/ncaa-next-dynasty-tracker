@@ -4,6 +4,8 @@ import ProfileLink from "../../components/football/ProfileLink";
 import DashboardPlayerLink from "./DashboardPlayerLink";
 import TeamGamePreview from "./TeamGamePreview";
 import SchoolSchedule from "./SchoolSchedule";
+import SchoolCommitments, { useSchoolCommitments } from "./SchoolCommitments";
+import { schoolCommitmentSource } from "./schoolCommitments";
 import SchoolSpotlight from "./SchoolSpotlight";
 import SchoolRecruitingFocus, { useSchoolRecruiting } from "./SchoolRecruitingFocus";
 import { schoolDashboardPhase, schoolPostseasonGames, schoolScheduleGames } from "./schoolDashboardPhase";
@@ -92,11 +94,14 @@ function TeamInjuries({ snapshot: current, teamId, year, injuryProfiles }) {
 }
 
 export default function TeamOverview({ teams, data, year, editionWeek, isPreseason, snapshot, injuryProfiles, compact = false, mySchoolHref,
-  savePhase, saveLabel, recruitingWeek, recruitingArchive, currentRecruitingWeek }) {
+  savePhase, saveLabel, recruitingWeek, recruitingArchive, currentRecruitingWeek, isCurrent, inSeasonCommitmentArchive }) {
   const phase = schoolDashboardPhase({ savePhase, saveLabel, recruitingWeek, week: editionWeek, games: data.games });
   const recruitingFocus = phase === "recruiting" || phase === "offseason";
   const recruiting = useSchoolRecruiting(data.dynastyId, year, recruitingFocus,
-    phase === "offseason" || (recruitingWeek === currentRecruitingWeek && Number(recruitingArchive?.week) === recruitingWeek));
+    phase === "offseason" || (recruitingWeek === currentRecruitingWeek && Number(recruitingArchive?.week) === recruitingWeek), compact);
+  const commitmentSource = compact ? null : schoolCommitmentSource({ recruitingWeek, isCurrent,
+    savePhase, offseason: recruitingArchive });
+  const commitmentBoard = useSchoolCommitments(data, year, commitmentSource, recruitingArchive);
   const teamName = teams.length === 1 ? data.names.get(teams[0].teamId) : null;
   const [theme, setTheme] = useState(null);
   useEffect(() => {
@@ -135,6 +140,10 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
         showNextWeek={showNextWeek} {...props} />;
       const recruitingPanel = recruitingFocus && <SchoolRecruitingFocus teamId={teamId} year={year} week={recruitingWeek}
         archive={recruitingArchive} data={data} recruiting={recruiting} compact={compact} />;
+      const commitments = !compact && <SchoolCommitments key={`${year}:${editionWeek}:${recruitingWeek ?? ""}`}
+        board={commitmentBoard} source={commitmentSource} year={year} teamId={teamId} data={data}
+        weeks={recruitingWeek == null ? inSeasonCommitmentArchive?.weeks : recruitingArchive?.commitmentWeeks}
+        through={recruitingWeek == null ? editionWeek : recruitingWeek - 1} />;
       const postseasonPanel = (preview) => <section className="schoolPostseasonFocus" aria-label="Postseason path">
         <div className="schoolPhaseHeading">
           <h4>Postseason path</h4>
@@ -175,6 +184,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
                 <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
               </div>
               <div className="schoolCardStack">
+                {recruitingFocus && commitments}
                 {recruitingFocus ? recruitingPanel : upcomingMatchup && gamePreview(null, upcomingMatchup, {
                   showEmpty: false, nextLabel: "Next game preview",
                 })}
@@ -183,6 +193,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
                   <div className="schoolCardStack">
                     <ImpactPlayers players={data.stats?.impactPlayers.get(teamId)} names={data.stats?.names} year={year} />
                     <TeamInjuries snapshot={snapshot} teamId={teamId} year={year} injuryProfiles={injuryProfiles} />
+                    {!recruitingFocus && commitments}
                   </div>
                 </div>
               </div>

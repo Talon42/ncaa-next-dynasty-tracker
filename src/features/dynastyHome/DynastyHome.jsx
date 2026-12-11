@@ -90,7 +90,7 @@ function useEditionData(dynastyId, year, revision, currentTeamIds, schoolOnly) {
         db.teamStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
         schoolOnly ? [] : db.playerAwards.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray().catch(() => []),
         schoolOnly ? null : loadTeamAbbreviationIndex().catch(() => null),
-        schoolOnly ? null : loadHometownLookup().catch(() => null),
+        loadHometownLookup().catch(() => null),
       ]);
       const controlled = coaches.filter((coach) => coach.isUser).map((coach) => coach.tgid);
       const teamIds = new Set((controlled.length ? controlled : currentTeamIds ?? []).map(String));
@@ -507,6 +507,7 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
         <TeamOverview teams={edition.teams} data={data} year={year} editionWeek={week} isPreseason={week === 0} snapshot={snapshot} injuryProfiles={injuryProfiles}
           savePhase={isCurrent ? dynasty?.dynastyPhase?.name : null} recruitingWeek={recruitingWeek}
           recruitingArchive={recruiting} currentRecruitingWeek={currentRecruitingWeek} saveLabel={isCurrent ? loaded?.label : null}
+          isCurrent={isCurrent} inSeasonCommitmentArchive={dynasty.inSeasonRecruitCommitments?.[year]}
           compact={!schoolOnly} mySchoolHref={`/my-school?editionSeason=${year}&editionWeek=${editionValue}`} />
         {!schoolOnly && <>
           <MagazineCover cover={edition.cover} data={data} year={year} pollSnapshot={dynasty.dynastyPolls?.[year]} />
