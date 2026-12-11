@@ -3,7 +3,7 @@ import DynastyScoreIdentity from "../../components/football/DynastyScoreIdentity
 import GameTiming from "../../components/football/GameTiming";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
 import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
-import { gameFinalRecords } from "./weeklyEdition";
+import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
 
 const nameOf = (data, id) => data.names.get(id) || `Team ${id}`;

@@ -34,19 +34,16 @@ export default function MatchupCard({ matchup, compact = false, seasonYear }) {
               {compact ? <CompactMatchupMark name={r[side + "Name"]} src={r[side + "Logo"]} /> :
                 r[side + "Logo"] && <img className="matchupLogo" src={r[side + "Logo"]} alt="" loading="lazy" referrerPolicy="no-referrer" />}
               {compact && !final && r[side + "Rank"] && <small className="dynastyHomeRank">#{r[side + "Rank"]} </small>}
-              {compact && final ? <DynastyScoreIdentity name={r[side + "Name"]} rank={r[side + "Rank"]} record={r[side + "Record"]} />
-                : <span className={compact ? "matchupTeamName playerIdentityPrimary" : "matchupTeamName"} title={compact ? r[side + "Name"] : undefined}>
-                  {!compact && r[side + "Rank"] && <small className="dynastyHomeRank">#{r[side + "Rank"]} </small>}{r[side + "Name"]}
-                </span>}
+              {!compact || final
+                ? <DynastyScoreIdentity name={r[side + "Name"]} rank={r[side + "Rank"]} record={r[side + "Record"]}
+                  recordTitle={!compact && !r.postgame ? "Record through this week" : undefined} />
+                : <span className="matchupTeamName playerIdentityPrimary" title={r[side + "Name"]}>{r[side + "Name"]}</span>}
             </MatchupTeamLink>
             <span className="matchupScore">
               {r[side + "Score"]}
               {r.winner === side && <span className="winnerCaret" aria-hidden="true" />}
             </span>
           </div>
-          {!compact && !r.isExhibition && (
-            <div className="matchupMeta">({r[side + "Record"]}, {r[side + "ConfRecord"]} {r[side + "ConfName"]})</div>
-          )}
         </Fragment>
       ))}
       {compact && <GameTiming kickoffMinutes={r.kickoffMinutes} />}

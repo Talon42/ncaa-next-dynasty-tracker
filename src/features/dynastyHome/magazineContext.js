@@ -1,7 +1,7 @@
 import { declaresNationalChampion } from "../../domain/games/magazineChampionship.js";
 import { hasSeasonGameResult } from "../../domain/games/gameResults.js";
 import { containsMagazineLabel, findMagazineMatchup, magazineTeamGames, normalizeMagazineText } from "../../domain/games/magazineMatchups.js";
-import { formatTeamRecord, gameFinalRecords } from "./weeklyEdition.js";
+import { formatTeamRecord, gameFinalRecords } from "../../domain/games/gameFinalRecords.js";
 
 export function magazineAwardNames(rows) {
   return [...new Set(["Heisman Memorial Trophy", ...rows.map(({ awardName }) => awardName).filter(Boolean)])];

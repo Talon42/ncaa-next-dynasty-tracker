@@ -4,10 +4,11 @@ import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
 import { loadTeamLogos } from "../../services/logoService";
-import { getConferenceName } from "../../domain/games/conferences";
+import { CONFERENCES_BY_CGID, getConferenceName } from "../../domain/games/conferences";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../../utils/seasonFilter";
 import { buildRunningRecords, formatRecord } from "../../domain/games/runningRecords";
-import { isScheduledMatchup, isSeniorBowlTeam } from "../../domain/games/gameResults";
+import { hasSeasonGameResult, isScheduledMatchup, isSeniorBowlTeam } from "../../domain/games/gameResults";
+import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { readCachedViewPreference, readViewFromSearch, readViewPreference, writeViewPreference } from "../../utils/viewPreference";
 import { ScheduleCards, ScheduleTable } from "./ScheduleViews";
@@ -202,6 +203,10 @@ export default function Home() {
 
       const nameByTgid = new Map(teamSeasonRows.map((t) => [t.tgid, `${t.tdna} ${t.tmna}`.trim()]));
       const confByTgid = new Map(teamSeasonRows.map((t) => [String(t.tgid), String(t.cgid ?? "")]));
+      const rankByTgid = new Map(teamSeasonRows.flatMap((team) => {
+        const rank = Number(team.tcrk);
+        return rank >= 1 && rank <= 25 ? [[String(team.tgid), rank]] : [];
+      }));
       const conferenceIds = teamSeasonRows
         .filter((t) => !isSeniorBowlTeam(t.tgid))
         .map((t) => String(t.cgid ?? ""))
@@ -244,8 +249,6 @@ export default function Home() {
           const awayId = String(g.awayTgid);
           const homeConfId = confByTgid.get(homeId);
           const awayConfId = confByTgid.get(awayId);
-          const homeConfName = getConferenceName(homeConfId);
-          const awayConfName = getConferenceName(awayConfId);
           const homeRec = running.getRecordAtWeek(homeId, g.week) || { w: 0, l: 0, t: 0, cw: 0, cl: 0, ct: 0 };
           const awayRec = running.getRecordAtWeek(awayId, g.week) || { w: 0, l: 0, t: 0, cw: 0, cl: 0, ct: 0 };
           const homeRecordText = formatRecord(homeRec);
@@ -272,6 +275,16 @@ export default function Home() {
           const rightLogo = leftIsHome ? logoFor(g.awayTgid) : logoFor(g.homeTgid);
           const leftScore = leftIsHome ? (hasScore ? g.homeScore : "-") : (hasScore ? g.awayScore : "-");
           const rightScore = leftIsHome ? (hasScore ? g.awayScore : "-") : (hasScore ? g.homeScore : "-");
+          const postgame = hasSeasonGameResult(g);
+          const records = postgame ? gameFinalRecords(g, gamesRaw, confByTgid) : {};
+          const cardRecord = (id, overall, confId, rec) => {
+            if (g.isExhibition) return null;
+            if (postgame) return records[id];
+            const conference = CONFERENCES_BY_CGID[confId];
+            return conference && conference !== "Independent"
+              ? `${overall}, ${formatRecord({ w: rec.cw, l: rec.cl, t: rec.ct })} ${conference}`
+              : overall;
+          };
           const leftRecord = leftIsHome ? homeRecordText : awayRecordText;
           const rightRecord = leftIsHome ? awayRecordText : homeRecordText;
           return {
@@ -289,12 +302,11 @@ export default function Home() {
             homeScore: hasScore ? g.homeScore : "-",
             awayScore: hasScore ? g.awayScore : "-",
             winner,
-            homeRecord: homeRecordText,
-            awayRecord: awayRecordText,
-            homeConfRecord: formatRecord({ w: homeRec.cw, l: homeRec.cl, t: homeRec.ct }),
-            awayConfRecord: formatRecord({ w: awayRec.cw, l: awayRec.cl, t: awayRec.ct }),
-            homeConfName,
-            awayConfName,
+            homeRank: !g.isExhibition ? rankByTgid.get(homeId) : undefined,
+            awayRank: !g.isExhibition ? rankByTgid.get(awayId) : undefined,
+            homeRecord: cardRecord(homeId, homeRecordText, homeConfId, homeRec),
+            awayRecord: cardRecord(awayId, awayRecordText, awayConfId, awayRec),
+            postgame,
             leftTgid,
             rightTgid,
             leftName,

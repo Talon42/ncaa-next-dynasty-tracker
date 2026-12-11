@@ -18,7 +18,8 @@ import { loadTeamLogos } from "../../services/logoService";
 import TeamOverview from "./TeamOverview";
 import { teamDashboardStats } from "./teamDashboardStats";
 import { activePollForEdition, featuredSeasonStats, pollForEdition, rankedTeamLeaders, topRatedMatchupPlayers, topSeasonPlayers } from "./homeStats";
-import { buildWeeklyEdition, gameFinalRecords, getEditionWeeks } from "./weeklyEdition";
+import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
+import { buildWeeklyEdition, getEditionWeeks } from "./weeklyEdition";
 
 const weekLabel = (week) => week === 0 ? "Preseason" : `Week ${week}`;
 

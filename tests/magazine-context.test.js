@@ -5,7 +5,7 @@ import Papa from "papaparse";
 import { identifyBowlGames } from "../src/domain/games/gameResults.js";
 import { dynastySaveBytesToCsvFiles } from "../src/import/decoder/dynastySaveToCsvFiles.js";
 import { buildMagazineTeamAliases } from "../src/domain/games/magazineMatchups.js";
-import { gameFinalRecords } from "../src/features/dynastyHome/weeklyEdition.js";
+import { gameFinalRecords } from "../src/domain/games/gameFinalRecords.js";
 import { getMagazineContext, magazineAwardNames, magazineGameRecords } from "../src/features/dynastyHome/magazineContext.js";
 import { magazineTeamSnapshot } from "../src/features/dynastyHome/magazineTeamSnapshot.js";
 
