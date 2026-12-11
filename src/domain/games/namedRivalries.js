@@ -95,7 +95,6 @@ const pairings = [
   ["Richmond", "William and Mary", "South's Oldest Rivalry"],
   ["SMU", "TCU", "Battle for the Iron Skillet"],
   ["Sam Houston St", "Stephen F. Austin", "Battle of Piney Woods"],
-  ["Southern Miss", "Tulane", "#N/A"],
   ["Syracuse", "West Virginia", "Battle for the Schwartzwalder Trophy"],
   ["Texas", "Texas A&M", "Lone Star Showdown"],
   ["UCLA", "USC", "Battle for the Victory Bell"],

@@ -11,6 +11,8 @@ test("named rivalry lookup uses school names, works both directions and doesn't 
   assert.equal(getSpecialGameLabel({ homeTgid: "6", awayTgid: "4" }, names), null);
   assert.equal(getSpecialGameLabel({ homeTgid: "7", awayTgid: "4" }, names), null);
   assert.equal(getSpecialGameLabel({ homeTgid: "7", awayTgid: "999" }, names), null);
+  const unnamed = new Map([["1", "Southern Miss"], ["2", "Tulane"]]);
+  assert.equal(getSpecialGameLabel({ homeTgid: "1", awayTgid: "2" }, unnamed), null);
 });
 
 test("a saved special-game name takes precedence over the rivalry lookup", () => {

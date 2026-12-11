@@ -91,7 +91,8 @@ function GameBoxScore({ selection, dynastyId, onClose }) {
   const game = archived ? { ...card, ...archived } : card;
   const away = String(game.awayTgid);
   const home = String(game.homeTgid);
-  const teams = new Map((details?.teams ?? []).map((team) => [String(team.tgid), team.tdna || team.tmna]));
+  const schoolNames = new Map((details?.teams ?? []).map((team) => [String(team.tgid), team.tdna || team.tmna]));
+  const teams = new Map(schoolNames);
   teams.set(away, card.awayName || teams.get(away) || `Team ${away}`);
   teams.set(home, card.homeName || teams.get(home) || `Team ${home}`);
   const logos = new Map((details?.logos ?? []).map(({ tgid, url }) => [String(tgid), url]));
@@ -100,20 +101,21 @@ function GameBoxScore({ selection, dynastyId, onClose }) {
   const conferences = new Map((details?.teams ?? []).map((team) => [String(team.tgid), String(team.cgid ?? "")]));
   const records = details ? gameFinalRecords(game, details.games, conferences) : {};
   const standouts = game.boxScore?.standouts ?? [];
-  const event = getSpecialGameLabel(game, teams) || card.eventLabel || card.bowlName;
+  const event = getSpecialGameLabel(game, schoolNames) || card.eventLabel || getSpecialGameLabel(game, teams);
   return <ProfilePageModal title="Game box score" size="box-score" closeLabel="Close box score" onClose={onClose}>
     <div className="gameBoxScore">
-      <p className="kicker">{event ? `${year} · ${event}` : `${year} · Week ${game.week}`}</p>
+      <p className="kicker">{year} · Week {game.week}</p>
       <h2>{teams.get(away)} at {teams.get(home)}</h2>
       <LineScore game={game} teams={teams} records={records} logos={logos} />
-      {game.kickoffMinutes != null && <GameTiming kickoffMinutes={game.kickoffMinutes} showKickoffLabel />}
+      {(event || game.kickoffMinutes != null) && <GameTiming kickoffMinutes={game.kickoffMinutes} eventLabel={event} showKickoffLabel />}
       {!details && <p className="kicker" role="status">Loading archived game details…</p>}
       {!!standouts.length && <section aria-label="Player standouts" className="gameBoxScoreStandouts">
         <h3>Player standouts</h3>
         <div className="gameBoxScoreStandoutGrid">{[away, home].map((id) => {
           const lines = standouts.filter((line) => line.teamId === id);
           return lines.length ? <div key={id}>
-            <h4>{teams.get(id)}</h4>
+            <h4>{logos.get(id) && <img className="teamLogo" src={logos.get(id)} alt="" loading="lazy" referrerPolicy="no-referrer"
+              onError={(event) => { event.currentTarget.hidden = true; }} />}{teams.get(id)}</h4>
             <ul>{lines.map((line) => <li key={`${line.sourcePlayerId}:${line.kind}`} className="playerIdentityText">
               <strong className="playerIdentityPrimary">{line.name}</strong>
               <small className="playerIdentitySecondary">{detailText(line)}</small>

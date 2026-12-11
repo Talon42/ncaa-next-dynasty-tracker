@@ -114,6 +114,7 @@
   font-size: .72rem;
   color: var(--muted);
 }
+.dynastyHomeGameTiming:has(.gameTimingEvent) { display: block; overflow-wrap: anywhere; }
 .dynastyHomeGameTiming time { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dynastyHomeScoreCard .dynastyHomeGameTiming { padding-top: 5px; border-top: 1px solid var(--border); }
 .dynastyHomeTeamOpponent + .dynastyHomeGameTiming { margin-top: 2px; }

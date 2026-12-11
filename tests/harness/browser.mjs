@@ -257,6 +257,22 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await upcomingGame.getByRole("link", { name: /Michigan/ }).getByText("15", { exact: true }).waitFor();
       check("next game shows pregame records for both teams", await upcomingGame.locator(".dynastyHomeScoreIdentity .playerIdentitySecondary").count(), 2);
       await lastGame.getByText("Battle for the Little Brown Jug", { exact: true }).waitFor();
+      const rivalryModal = page.getByRole("dialog", { name: "Game box score", exact: true });
+      const lastGameDetails = lastGame.getByRole("button", { name: /Open box score/ });
+      await lastGameDetails.focus();
+      await page.keyboard.press("Enter");
+      const rivalryTiming = rivalryModal.locator(".dynastyHomeGameTiming");
+      await rivalryTiming.getByText("Battle for the Little Brown Jug", { exact: true }).waitFor();
+      await rivalryTiming.getByText("Kickoff · 3:30 PM", { exact: true }).waitFor();
+      const standoutPanel = rivalryModal.getByRole("region", { name: "Player standouts", exact: true });
+      await standoutPanel.getByText("Andrew Marsh", { exact: true }).waitFor();
+      await standoutPanel.getByText("Grant Washington", { exact: true }).waitFor();
+      await page.keyboard.press("Escape");
+      await rivalryModal.waitFor({ state: "hidden" });
+      const rivalryScoreCard = home.locator(".dynastyHomeScoreCard").filter({ hasText: "Red River Shootout" });
+      await rivalryScoreCard.locator(".dynastyHomeGameTiming").getByText("Red River Shootout", { exact: true }).waitFor();
+      await rivalryScoreCard.getByText("Kickoff · 3:30 PM", { exact: true }).waitFor();
+      check("league game names appear in kickoff details only", await rivalryScoreCard.locator(".dynastyHomeGameEvent").count(), 0);
       check("game cards omit generic week and final captions",
         await team.getByText(/^Week \d+$|^Final$/).count(), 0);
       check("a routine matchup has no event caption",

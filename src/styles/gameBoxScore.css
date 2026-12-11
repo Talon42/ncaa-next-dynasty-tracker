@@ -42,14 +42,32 @@
 .gameBoxScoreFinal { position: relative; display: inline-block; min-width: 2.3ch; padding-inline-end: 9px; font-weight: 800; }
 .gameBoxScoreFinal .winnerCaret { border-width: 4px 5px 4px 0; }
 .gameBoxScore .dynastyHomeGameTiming, .gameBoxScore > .kicker:last-child { margin-top: 8px; }
-.gameBoxScoreStandouts { margin-top: 18px; }
-.gameBoxScoreStandouts h3 { margin: 0 0 7px; }
+.gameBoxScoreStandouts {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+.gameBoxScoreStandouts h3 { margin: 0 0 10px; font-size: .98rem; font-weight: 650; }
 .gameBoxScoreStandoutGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.gameBoxScoreStandoutGrid h4 { margin: 0 0 5px; }
+.gameBoxScoreStandoutGrid:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.gameBoxScoreStandoutGrid > div + div { border-inline-start: 1px solid var(--border); padding-inline-start: 14px; }
+.gameBoxScoreStandoutGrid h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  color: var(--text-secondary);
+  font-size: .77rem;
+  font-weight: 600;
+}
+.gameBoxScoreStandoutGrid h4 .teamLogo { width: 18px; height: 18px; object-fit: contain; flex: none; }
 .gameBoxScoreStandoutGrid ul { list-style: none; padding: 0; margin: 0; }
-.gameBoxScoreStandoutGrid li { padding-block: 7px; gap: 3px; border-bottom: 1px solid var(--border); }
+.gameBoxScoreStandoutGrid li { padding-block: 7px 2px; gap: 3px; }
+.gameBoxScoreStandoutGrid li + li { margin-top: 5px; border-top: 1px solid var(--border); }
 .gameBoxScoreStandoutGrid .playerIdentitySecondary { white-space: normal; }
 @media (max-width: 500px) {
   .gameBoxScoreStandoutGrid { grid-template-columns: 1fr; }
+  .gameBoxScoreStandoutGrid > div + div { border-inline-start: 0; padding-inline-start: 0; border-top: 1px solid var(--border); padding-block-start: 10px; }
   .gameBoxScoreTable :is(th, td) { padding-inline: 4px; }
 }
