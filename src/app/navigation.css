@@ -2,15 +2,3 @@
   display: flex;
   align-items: center;
 }
-
-.appBackButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 0;
-  padding: 4px 8px;
-  color: var(--text-secondary);
-  font-size: .8rem;
-}
-
-.appBackButton:hover { color: var(--text); }
