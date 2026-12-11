@@ -30,6 +30,8 @@ test("individual game records use proven fields and ignore team totals, exhibiti
       { week: 3, homeTgid: "1", awayTgid: "2", homeScore: 105, awayScore: 50,
         boxScore: { standouts: [
           { teamId: "1", sourcePlayerId: 100, name: "FBS QB", kind: "Passing", yards: 742, completions: 52, totalTouchdowns: 30 },
+          { teamId: "1", sourcePlayerId: 101, name: "FBS DB", kind: "Defense", tackles: 17, interceptions: 2 },
+          { teamId: "1", sourcePlayerId: 102, name: "FBS K", kind: "Kicking", fieldGoalsMade: 4 },
           { teamId: "2", sourcePlayerId: 200, name: "FCS QB", kind: "Passing", yards: 900, completions: 60 },
         ] } },
       { week: 4, homeTgid: "1", awayTgid: "3", homeScore: 0, awayScore: 0, isExhibition: true },
@@ -39,6 +41,10 @@ test("individual game records use proven fields and ignore team totals, exhibiti
   assert.equal(marks.get("fbsGame:passYds").value, 742);
   assert.equal(marks.get("2/schoolGame:passYds").value, 900);
   assert.equal(marks.get("fbsGame:passTd"), undefined);
+  assert.equal(marks.get("1/schoolGame:defTkl").value, 17);
+  assert.equal(marks.get("fbsGame:defInt").value, 2);
+  assert.equal(marks.get("1/schoolGame:fgm").value, 4);
+  assert.equal(marks.get("1/schoolGame:defSack"), undefined);
   assert.equal(marks.has("fbsGame:gameCombined"), false);
   assert.equal(marks.has("fbsTeam:teamPoints"), false);
   assert.equal(marks.has("fbsTeam:teamWins"), false);

@@ -133,3 +133,57 @@
 }
 
 .playerRecordSchoolFilter .playerRecordSchoolLogo { width: 20px; height: 20px; }
+
+.schoolGameRecords {
+  width: 100%;
+  max-width: 1080px;
+  border: 1px solid var(--border);
+}
+
+.schoolGameRecords .table {
+  table-layout: fixed;
+  min-width: 0;
+}
+
+.schoolRecordMetricCol { width: 24%; }
+.schoolRecordValueCol { width: 12%; }
+.schoolRecordNameCol { width: 22%; }
+
+.schoolGameRecords .table tbody td {
+  padding-block: 8px;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.schoolGameRecords .table tbody th {
+  padding: 9px 12px;
+  text-align: left;
+  font-weight: 650;
+  background: var(--panel-elevated);
+}
+
+.schoolGameRecords .table .schoolRecordSameMark td { background: var(--panel); }
+
+.schoolRecordGame {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-12);
+  row-gap: 2px;
+}
+
+.schoolRecordGame + .schoolRecordGame { margin-block-start: 4px; }
+.schoolRecordOpponent {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.schoolGameRecords .table .schoolRecordGameDate,
+.schoolRecordUnavailable { color: var(--text-secondary); }
+.schoolGameRecords .table .schoolRecordGameDate { font-size: .8rem; white-space: nowrap; }
+
+@container (max-width: 560px) {
+  .schoolGameRecords .table :is(th, td) { padding-inline: 6px; }
+}

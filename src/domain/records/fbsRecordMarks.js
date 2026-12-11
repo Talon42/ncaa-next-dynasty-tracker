@@ -24,6 +24,8 @@ const standoutFields = {
   Passing: { passYds: "yards", passComp: "completions", passAtt: "attempts" },
   Rushing: { rushYds: "yards", rushAtt: "attempts" },
   Receiving: { recvYds: "yards", recvCat: "receptions" },
+  Defense: { defTkl: "tackles", defTfl: "tacklesForLoss", defSack: "sacks", defInt: "interceptions", defFF: "forcedFumbles" },
+  Kicking: { fgm: "fieldGoalsMade" },
 };
 
 export function addFbsGameMarks(marks, { games, eligible, seasonYear }) {
@@ -39,7 +41,10 @@ export function addFbsGameMarks(marks, { games, eligible, seasonYear }) {
     for (const line of game.boxScore?.standouts ?? []) {
       const teamId = String(line.teamId);
       if (!line.name || ![homeTgid, awayTgid].includes(teamId)) continue;
-      const holder = gameHolder(teamId, teamId === homeTgid ? awayTgid : homeTgid, `${line.sourcePlayerId}:${line.kind}`, line.name);
+      const holder = {
+        ...gameHolder(teamId, teamId === homeTgid ? awayTgid : homeTgid, `${line.sourcePlayerId}:${line.kind}`, line.name),
+        sourcePlayerId: line.sourcePlayerId,
+      };
       for (const [metric, field] of Object.entries(standoutFields[line.kind] ?? {})) {
         if (!comparableGameMetrics.has(metric)) continue;
         setMark(marks, `${teamId}/schoolGame`, metric, line[field], holder);

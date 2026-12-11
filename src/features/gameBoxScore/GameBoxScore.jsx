@@ -34,6 +34,11 @@ function detailText(line) {
     line.totalTouchdowns > 0 ? `${line.totalTouchdowns} total TD${line.totalTouchdowns === 1 ? "" : "s"}` : null,
   ].filter(Boolean).join(" · ");
   if (line.kind === "Rushing") return `${line.attempts} carries · ${line.yards.toLocaleString("en-US")} rush yds`;
+  if (line.kind === "Defense") return [
+    [line.tackles, "tackles"], [line.tacklesForLoss, "TFL"], [line.sacks, "sacks"],
+    [line.interceptions, "INT"], [line.forcedFumbles, "FF"],
+  ].filter(([value]) => value > 0).map(([value, label]) => `${value} ${label}`).join(" · ");
+  if (line.kind === "Kicking") return `${line.fieldGoalsMade}/${line.fieldGoalAttempts} FG · long ${line.longestFieldGoal} yds`;
   return `${line.receptions} rec · ${line.yards.toLocaleString("en-US")} rec yds`;
 }
 

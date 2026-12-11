@@ -82,7 +82,8 @@ const definitions = new Map([
   ["rushAtt", { label: "Rushing attempts", group: "Offense" }],
 ]);
 
-export const comparableGameMetrics = new Set(["passYds", "passAtt", "passComp", "rushYds", "rushAtt", "recvYds", "recvCat"]);
+export const comparableGameMetrics = new Set(["passYds", "passAtt", "passComp", "rushYds", "rushAtt", "recvYds", "recvCat",
+  "defTkl", "defTfl", "defSack", "defInt", "defFF", "fgm"]);
 
 export const fbsRecords = Object.entries({ fbsSeason: season, fbsCareer: career, fbsGame: game })
   .flatMap(([scope, rows]) => rows.map((row) => ({

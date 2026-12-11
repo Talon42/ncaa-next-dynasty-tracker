@@ -13,8 +13,8 @@ export function validatedPeriods(rows, final) {
   return sorted.map((row) => ({ period: row.GQTR, away: row.GASC, home: row.GHSC }));
 }
 
-// Only interpret the offensive PLAC layouts cross-checked against a save
-// with exactly one completed game per team. Other event types are not a stat sheet.
+// Only interpret PLAC layouts cross-checked against one-game saves.
+// These rows are highlights, not a complete player stat sheet.
 function standout(row, player) {
   const name = [player?.FirstName, player?.LastName].filter(Boolean).join(" ");
   if (row.GQTR !== 7 || !name) return null;
@@ -28,6 +28,18 @@ function standout(row, player) {
   }
   if (row.PAty === 7 && whole(row.PAsS, 1, 100) && whole(row.PAcS, -100, 1000)) {
     return { ...identity, kind: "Receiving", receptions: row.PAsS, yards: row.PAcS };
+  }
+  if ([8, 9].includes(row.PAty) && whole(row.PAsC, 0, 60) && whole(row.PAsS, 0, 30) &&
+      whole(row.PAcS, 0, 15) && whole(row.PAsV, 0, 60)) {
+    const defense = {
+      tackles: row.PAsC, sacks: row.PAsS, interceptions: row.PAcS, tacklesForLoss: row.PAsV,
+      ...(row.PAty === 9 && whole(row.PAcC, 0, 20) ? { forcedFumbles: row.PAcC } : {}),
+    };
+    if (Object.values(defense).some((value) => value > 0)) return { ...identity, kind: "Defense", ...defense };
+  }
+  if (row.PAty === 10 && whole(row.PAsV, 1, 30) && whole(row.PAsC, 1, row.PAsV) && whole(row.PAsS, 1, 99)) {
+    return { ...identity, kind: "Kicking", fieldGoalsMade: row.PAsC,
+      fieldGoalAttempts: row.PAsV, longestFieldGoal: row.PAsS };
   }
   return null;
 }
@@ -59,6 +71,8 @@ export function buildGameBoxScores({ schedule, quarters, accomplishments, player
     const standouts = (highlightGroups.get(slot) ?? []).flatMap((item) => {
       const line = standout(item, names.get(item.PGID));
       if (!line || ![game.awayTgid, game.homeTgid].includes(line.teamId)) return [];
+      const teamScore = line.teamId === game.homeTgid ? game.homeScore : game.awayScore;
+      if (line.kind === "Kicking" && (!Number.isInteger(teamScore) || line.fieldGoalsMade * 3 > teamScore)) return [];
       const key = `${line.sourcePlayerId}:${line.kind}`;
       if (seen.has(key)) return [];
       seen.add(key);
@@ -79,8 +93,20 @@ export function mergeGameBoxScore(game, earlier, incoming, { preserve = false } 
   const saved = sameGameFinal(game, earlier) ? earlier.boxScore : undefined;
   const next = sameGameFinal(game, incoming) ? incoming.boxScore : undefined;
   const [preferred, fallback] = preserve ? [saved, next] : [next, saved];
-  const periods = preferred?.periods?.length ? preferred.periods : fallback?.periods;
-  const standouts = preferred?.standouts?.length ? preferred.standouts : fallback?.standouts;
+  const periods = preferred?.periods?.length ? preferred.periods : fallback?.periods ?? preferred?.periods;
+  let standouts = preferred?.standouts?.length ? preferred.standouts : fallback?.standouts ?? preferred?.standouts;
+  // An older archive can already have offensive highlights. Backfill the new
+  // types without discarding those rows or overwriting an equivalent saved line.
+  if (standouts === preferred?.standouts && standouts?.length && fallback?.standouts?.length) {
+    const keys = new Set(standouts.map((line) => `${line.sourcePlayerId}:${line.kind}`));
+    const additions = fallback.standouts.filter((line) => {
+      const key = `${line.sourcePlayerId}:${line.kind}`;
+      if (!["Defense", "Kicking"].includes(line.kind) || keys.has(key)) return false;
+      keys.add(key);
+      return true;
+    });
+    if (additions.length) standouts = [...standouts, ...additions];
+  }
   if (!periods?.length && !standouts?.length) return undefined;
   if (periods === saved?.periods && standouts === saved?.standouts) return saved;
   return { periods: periods ?? [], standouts: standouts ?? [] };

@@ -1392,7 +1392,10 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         throw new Error("The archive changed during import. Click Refresh Dynasty again to review the save.");
       }
       if (kickoffUpdates.length) await db.games.bulkUpdate(kickoffUpdates);
-      if (boxUpdates.length) await db.games.bulkUpdate(boxUpdates);
+      if (boxUpdates.length) {
+        await db.games.bulkUpdate(boxUpdates);
+        await db.dynasties.update(dynastyId, { recordHistoryRevision: crypto.randomUUID() });
+      }
       if (plan?.archivedComplete && !plan.stale && progress?.schoolProfiles) {
         const savedTeams = await db.teamSeasons.where({ dynastyId, seasonYear: year }).toArray();
         const schoolUpdates = savedTeams.flatMap((team) => {

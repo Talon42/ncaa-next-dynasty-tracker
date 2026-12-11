@@ -7,6 +7,7 @@ import { compareFbsMark, nationalPlayerMarks } from "../../domain/records/fbsRec
 import { readRecordArchive } from "../../services/playerRecordService";
 import { loadBundledTeamLogoMap, loadTeamLogos } from "../../services/logoService";
 import RecordSchool, { RecordSchoolLogo } from "./RecordSchool";
+import SchoolGameRecords from "./SchoolGameRecords";
 import RecordMilestones, { RecordHolder, useRecordHolderNames } from "./RecordMilestones";
 
 const scopes = [["fbsSeason", "Single season"], ["fbsCareer", "Career"], ["fbsGame", "Individual game"],
@@ -47,7 +48,7 @@ export default function PlayerRecords({ dynasty }) {
   const [result, setResult] = useState(null);
   const [historicalLogos, setHistoricalLogos] = useState(emptyBook);
   const id = dynasty?.id;
-  const revision = dynasty?.archiveRevision;
+  const revision = `${dynasty?.archiveRevision ?? ""}:${dynasty?.recordHistoryRevision ?? ""}`;
   useEffect(() => {
     let active = true;
     loadBundledTeamLogoMap().then((logos) => { if (active) setHistoricalLogos(logos); }).catch(() => {});
@@ -96,6 +97,7 @@ export default function PlayerRecords({ dynasty }) {
     schoolAfterYear: schoolBaseline, benchmarkOnly: true,
   }), [dynasty?.playerRecordWatch, schoolBaseline]);
   const groups = [...new Set(marks.map((mark) => mark.group))];
+  const showSchoolGame = scope === "school" && showSchoolRecords && period === "schoolGame" && Boolean(schoolId);
 
   return <div className="playerRecordsPage">
     <PageHeader category="Statistics" context="FBS record book" title="Player Records" />
@@ -123,7 +125,8 @@ export default function PlayerRecords({ dynasty }) {
         </select>
       </div>}
     </div>
-    {groups.length === 0 ? <p className="kicker">{scope === "school" && !showSchoolRecords && id
+    {showSchoolGame ? <SchoolGameRecords marks={marks} teams={teamNames} logos={logos} /> :
+      groups.length === 0 ? <p className="kicker">{scope === "school" && !showSchoolRecords && id
       ? "School records start in Year 2. The first season establishes the baseline." : "No matching records in this dynasty yet."}</p> :
       <div className="playerRecordsGrid">
         {groups.map((category) => <section key={category} className="playerRecordsCategory" aria-label={category}>

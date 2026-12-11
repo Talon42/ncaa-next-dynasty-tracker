@@ -20,7 +20,7 @@ test("first-week standout lines reproduce three independent one-game offensive t
   assert.equal(noah.yards, 406);
   assert.deepEqual([noah.completions, noah.attempts, noah.yards, noah.totalTouchdowns],
     [26, 33, 406, 5]);
-  for (const line of lines) {
+  for (const line of lines.filter(({ kind }) => ["Passing", "Rushing", "Receiving"].includes(kind))) {
     const total = totals.get(line.sourcePlayerId);
     assert.equal(total.sgmp, 1);
     if (line.kind === "Passing") {
@@ -36,7 +36,7 @@ test("first-week standout lines reproduce three independent one-game offensive t
 
 test("completed season keeps validated line scores including overtime, even with no standouts", () => {
   const { progress } = decode("05_seasoncomplete");
-  const games = Object.values(progress.gameBoxScores);
+  const games = Object.values(progress.gameBoxScores).filter(({ boxScore }) => boxScore.periods.length > 0);
   assert.equal(games.length, 934);
   assert.equal(games.filter(({ boxScore }) => boxScore.periods.length > 4).length, 43);
   assert.ok(games.some(({ boxScore }) => !boxScore.standouts.length));
@@ -65,4 +65,50 @@ test("box additions preserve existing details only for the same scored game", ()
     { periods: earlier.boxScore.periods, standouts: incoming.boxScore.standouts });
   assert.equal(mergeGameBoxScore({ ...game, awayScore: 35 }, earlier, incoming), undefined);
   assert.equal(mergeGameBoxScore(game, earlier, { ...incoming, week: 3 }), earlier.boxScore);
+});
+
+
+test("verified defense and field goals match independent one-game season totals", () => {
+  let expectedDefense = 0;
+  let expectedKicking = 0;
+  for (const file of ["02_week1", "10_week1"]) {
+    const { progress, files } = decode(file);
+    const byPlayer = (name) => new Map(csv(files, name).filter((r) => r.SEYR === progress.seasonIndex)
+      .map((r) => [r.PGID, r]));
+    const defense = byPlayer("PSDE");
+    const kicking = byPlayer("PSKI");
+    for (const { boxScore } of Object.values(progress.gameBoxScores)) {
+      for (const line of boxScore.standouts) {
+        if (line.kind === "Defense") {
+          const r = defense.get(line.sourcePlayerId);
+          assert.equal(r.sgmp, 1);
+          assert.deepEqual([line.tackles, line.tacklesForLoss, line.sacks, line.interceptions],
+            [r.sdta, r.sdtl, r.slsk, r.ssin]);
+          if (line.forcedFumbles != null) assert.equal(line.forcedFumbles, r.slff);
+          expectedDefense++;
+        } else if (line.kind === "Kicking") {
+          const r = kicking.get(line.sourcePlayerId);
+          assert.equal(r.sgmp, 1);
+          assert.deepEqual([line.fieldGoalsMade, line.fieldGoalAttempts, line.longestFieldGoal],
+            [r.skfm, r.skfa, r.skfL]);
+          expectedKicking++;
+        }
+      }
+    }
+  }
+  assert.equal(expectedDefense, 48);
+  assert.equal(expectedKicking, 3);
+});
+
+test("new highlight types backfill a known final without replacing protected offensive stats", () => {
+  const game = { week: 2, sgnm: 3, awayTgid: "10", homeTgid: "11", awayScore: 24, homeScore: 16 };
+  const offense = { sourcePlayerId: 850, kind: "Passing", yards: 400 };
+  const defense = { sourcePlayerId: 940, kind: "Defense", tackles: 8 };
+  const kicking = { sourcePlayerId: 955, kind: "Kicking", fieldGoalsMade: 1 };
+  const earlier = { ...game, boxScore: { periods: [], standouts: [offense] } };
+  const incoming = { ...game, boxScore: { periods: [], standouts: [{ ...offense, yards: 410 }, defense, kicking] } };
+  const updated = mergeGameBoxScore(game, earlier, incoming, { preserve: true });
+  assert.deepEqual(updated.standouts, [offense, defense, kicking]);
+  assert.equal(mergeGameBoxScore(game, { ...game, boxScore: updated }, incoming, { preserve: true }), updated);
+  assert.equal(mergeGameBoxScore(game, earlier, { ...incoming, homeScore: 19 }, { preserve: true }), earlier.boxScore);
 });

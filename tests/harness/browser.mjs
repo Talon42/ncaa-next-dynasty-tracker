@@ -742,7 +742,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         await book.getByRole("combobox", { name: "School record period" }).selectOption("schoolCareer");
         await book.getByText(/Through 2026/).first().waitFor();
         await book.getByRole("combobox", { name: "School record period" }).selectOption("schoolGame");
-        await book.getByRole("region", { name: "Offense", exact: true }).getByText("Receiving yards", { exact: true }).waitFor();
+        const schoolGame = book.getByRole("region", { name: "School individual-game records", exact: true });
+        await schoolGame.locator('tbody[aria-label="Offense"]').getByText("Receiving yards", { exact: true }).waitFor();
+        await schoolGame.locator('tbody[aria-label="Defense"]').getByText("Tackles", { exact: true }).waitFor();
+        await schoolGame.getByText("Field goals made", { exact: true }).waitFor();
       }
 
       await page.goto(base + "team-stats?season=2026");
