@@ -32,7 +32,7 @@ export default function MatchupCard({ matchup, compact = false, seasonYear }) {
               {compact ? <CompactMatchupMark name={r[side + "Name"]} src={r[side + "Logo"]} /> :
                 r[side + "Logo"] && <img className="matchupLogo" src={r[side + "Logo"]} alt="" loading="lazy" referrerPolicy="no-referrer" />}
               {compact && r[side + "Rank"] && <small className="dynastyHomeRank">#{r[side + "Rank"]} </small>}
-              <span className="matchupTeamName" title={compact ? r[side + "Name"] : undefined}>
+              <span className={compact ? "matchupTeamName playerIdentityPrimary" : "matchupTeamName"} title={compact ? r[side + "Name"] : undefined}>
                 {!compact && r[side + "Rank"] && <small className="dynastyHomeRank">#{r[side + "Rank"]} </small>}
                 {r[side + "Name"]}
               </span>

@@ -14,11 +14,12 @@ function TeamLeaders({ leaders = [], names, year }) {
   const leadersWithStats = leaders.filter(({ players }) => players.length);
   return <div className="dynastyHomeTeamPane">
     <h4>Player leaders</h4>
-    {leadersWithStats.length ? <ul>{leadersWithStats.map(({ key, title, players: [player] }) =>
-      <li key={key}>
-        <div>
-          <small>{title}</small>
-          <Link to={`/player/${player.playerUid}?season=${year}`}>{names.get(player.playerUid) || "Unnamed player"}</Link>
+    {leadersWithStats.length ? <ul>{leadersWithStats.map(({ key, title, players: [player] }) => {
+      const name = names.get(player.playerUid) || "Unnamed player";
+      return <li key={key}>
+        <div className="playerIdentityText">
+          <span className="playerIdentitySecondary">{title}</span>
+          <Link className="playerIdentityPrimary" title={name} to={`/player/${player.playerUid}?season=${year}`}>{name}</Link>
         </div>
         <div className="dynastyHomePlayerLeaderValue">
           <strong>{player.value.toLocaleString("en-US")}</strong>
@@ -26,8 +27,8 @@ function TeamLeaders({ leaders = [], names, year }) {
             ? <small aria-label={`Rank ${player.rank} among qualified players`}>#{player.rank}</small>
             : <small title="Does not meet the Player Stats qualification minimum">Not qualified</small>}
         </div>
-      </li>
-    )}</ul> : <p className="kicker">No player stats yet.</p>}
+      </li>;
+    })}</ul> : <p className="kicker">No player stats yet.</p>}
   </div>;
 }
 
@@ -51,11 +52,13 @@ function TeamUpcoming({ games, teamId, data, year }) {
     const home = String(game.homeTgid) === teamId;
     const opponent = String(home ? game.awayTgid : game.homeTgid);
     const label = getSpecialGameLabel(game, data.names);
+    const team = displayName(data.names, opponent);
     return <li key={gameKey(game)}>
       <div>
         <div className="dynastyHomeTeamOpponent">
           {data.logos.get(opponent) && <img src={data.logos.get(opponent)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
-          <span>{home ? "vs." : "at"} <Link to={`/team/${opponent}?season=${year}`}>{displayName(data.names, opponent)}</Link></span>
+          <span className="dynastyHomeOpponentVenue">{home ? "vs." : "at"}</span>
+          <Link className="playerIdentityPrimary" title={team} to={`/team/${opponent}?season=${year}`}>{team}</Link>
         </div>
         {label && <small className="dynastyHomeGameEvent">{label}</small>}
         <GameTiming kickoffMinutes={game.kickoffMinutes} />
@@ -72,8 +75,11 @@ function TeamInjuries({ snapshot: current, teamId }) {
   const full = Array.isArray(current?.additionalPlayers);
   const players = current ? [...current.players, ...(current.additionalPlayers ?? [])].filter((player) => String(player.teamId) === teamId) : [];
   const render = (player) => <li key={player.sourcePlayerId ?? player.name}>
-    <div><span>{player.name}</span><small>{[...playerRosterLine(player),
-      player.overall != null && `${player.overall} OVR`].filter(Boolean).join(" · ")}</small></div>
+    <div className="playerIdentityText">
+      <span className="playerIdentityPrimary" title={player.name}>{player.name}</span>
+      <span className="playerIdentitySecondary">{[...playerRosterLine(player),
+        player.overall != null && `${player.overall} OVR`].filter(Boolean).join(" · ")}</span>
+    </div>
     <span className="dynastyHomeInjuryDuration">{injuryDurationLabel(player)}</span>
   </li>;
   return <div className="dynastyHomeTeamPane">

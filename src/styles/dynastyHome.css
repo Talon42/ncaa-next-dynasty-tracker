@@ -42,6 +42,13 @@
 }
 .dynastyHomeTeamLink { display: inline-block; margin-top: 12px; font-size: .85rem; }
 
+/* Give the shared identity styles the same inherited size as Player Stats. */
+.dynastyHome :is(.playerIdentityText, .playerIdentityPrimary) {
+  font-size: var(--app-table-cell-font-size);
+  min-width: 0;
+}
+
+
 .dynastyHomeKicker {
   margin: 0;
   color: var(--muted);
@@ -91,10 +98,9 @@
   padding: 4px 0;
   border-bottom: 1px solid var(--border);
 }
-.dynastyHomeGameTeam { display: flex; align-items: center; gap: 8px; font-size: .88rem; }
-.dynastyHomeGameTeam span, .dynastyHomeWatchTeams a { overflow-wrap: anywhere; }
+.dynastyHomeGameTeam { display: flex; align-items: center; gap: 8px; }
 .dynastyHomeGameTeam img { width: 30px; height: 30px; object-fit: contain; flex: 0 0 auto; }
-.dynastyHomeGameTeams [data-user-team="true"] { font-weight: 700; }
+.dynastyHomeGameTeams [data-user-team="true"] .playerIdentityPrimary { font-weight: 700; }
 .dynastyHomeGameTeams strong { font-size: 1.35rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .dynastyHomeGameStatus { margin-top: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: .75rem; color: var(--muted); }
 .dynastyHomeTeamFinalScore { min-width: calc(3ch + .62em); position: relative; padding-inline-end: .62em; text-align: right; }
@@ -123,7 +129,6 @@
 .dynastyHomeWatchTeams h6 img { width: 18px; height: 18px; object-fit: contain; }
 .dynastyHomeWatchTeams ul { margin-top: 1px; }
 .dynastyHomeWatchTeams li { font-size: .82rem; }
-.dynastyHomeWatchTeams li small { display: block; color: var(--muted); }
 .dynastyHomeWatchTeams li strong { background: var(--panel-elevated); padding: 3px 5px; min-width: 2.3ch; text-align: center; font-variant-numeric: tabular-nums; }
 
 @container dynasty-home (width < 695px) {
@@ -168,6 +173,7 @@
 .dynastyHomeTeamStatValue { display: flex; gap: 6px; align-items: center; }
 .dynastyHomeTeamStatValue span { min-width: 4ch; text-align: right; color: var(--muted); font-size: .75rem; }
 .dynastyHomeTeamOpponent { display: flex; align-items: center; gap: 5px; }
+.dynastyHomeOpponentVenue { flex: 0 0 auto; }
 .dynastyHomeTeamOpponent img { flex: 0 0 auto; width: 17px; height: 17px; object-fit: contain; }
 .dynastyHomeTeamSchedule li { grid-template-columns: minmax(0, 1fr); }
 .dynastyHomeTeamMore { margin-top: 6px; }
@@ -320,7 +326,7 @@
 .dynastyHomeCoverGame th, .dynastyHomeCoverGame td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--border); }
 .dynastyHomeCoverGame th:first-child { text-align: left; padding-left: 0; }
 .dynastyHomeCoverGame .dynastyHomeChampionshipBox { width: 100%; font-variant-numeric: tabular-nums; }
-.dynastyHomeChampionshipBox th span { display: flex; align-items: center; gap: 6px; }
+.dynastyHomeChampionshipBox th > span { display: flex; align-items: center; gap: 6px; }
 .dynastyHomeChampionshipBox img { width: 24px; height: 24px; flex: 0 0 auto; object-fit: contain; }
 .dynastyHomeChampionshipBox td:last-child { color: var(--text); font-size: 1rem; font-weight: 750; }
 .dynastyHomeLeagueNote { margin: 3px 0 0; }
@@ -340,7 +346,6 @@
   font-size: .82rem;
 }
 .dynastyHomeInjuryPlayer { grid-column: 2; overflow-wrap: anywhere; }
-.dynastyHomeInjuryPlayer small { display: block; color: var(--muted); }
 .dynastyHomeInjuries li > span { color: var(--muted); }
 .dynastyHomeInjuries li > strong[aria-label] { font-variant-numeric: tabular-nums; text-align: right; }
 .dynastyHomeInjuries details { margin-top: 6px; }
@@ -374,15 +379,14 @@
   gap: 4px 6px;
   padding: 4px 0;
   border-bottom: 1px solid var(--border);
-  font-size: .79rem;
+  font-size: var(--app-table-cell-font-size);
 }
 .dynastyHomeLeaderGrid li { grid-template-columns: 15px minmax(0, 1fr) max-content; }
 .dynastyHomeLeaderGrid li > div { grid-column: 2; min-width: 0; }
-.dynastyHomeLeaderGrid li small { display: block; color: var(--muted); }
 .dynastyHomeLeaderGrid li strong, .dynastyHomePoll li strong { font-variant-numeric: tabular-nums; }
 .dynastyHomeLeaderGrid img, .dynastyHomePoll img { width: 15px; height: 15px; object-fit: contain; }
 .dynastyHomePoll li { grid-template-columns: 3.5ch 15px minmax(0, 1fr); break-inside: avoid; }
-.dynastyHomePoll li a { grid-column: 3; overflow-wrap: anywhere; }
+.dynastyHomePoll li a { grid-column: 3; }
 .dynastyHomePollHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .dynastyHomePollHeader select { font-size: .8rem; }
 @container dynasty-home (width < 850px) {

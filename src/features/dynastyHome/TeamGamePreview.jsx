@@ -34,7 +34,7 @@ function GameMatchup({ game, teamId, data, year, final = false }) {
       {sides.map(([side, id]) =>
         <li key={id} data-user-team={id === teamId}>
           <MatchupTeamLink tgid={id} name={nameOf(data, id)} seasonYear={year} className="dynastyHomeGameTeam">
-            <TeamLogo data={data} id={id} /><span>{nameOf(data, id)}</span>
+            <TeamLogo data={data} id={id} /><span className="playerIdentityPrimary" title={nameOf(data, id)}>{nameOf(data, id)}</span>
           </MatchupTeamLink>
           {final ? <strong className="dynastyHomeTeamFinalScore">{game[`${side}Score`]}
             {winner === side && <span className="winnerCaret" aria-hidden="true" />}
@@ -57,15 +57,18 @@ function PlayersToWatch({ data, teamId, opponent, year }) {
       {[teamId, opponent].map((id) => {
         const players = stats?.matchupPlayers.get(id) ?? [];
         return <div key={id}>
-          <h6><TeamLogo data={data} id={id} />{nameOf(data, id)}</h6>
-          {players.length ? <ul>{players.map(({ playerUid, overall, stat, ...roster }) =>
-            <li key={playerUid}>
-              <div><Link to={`/player/${playerUid}?season=${year}`}>{stats.names.get(playerUid) || "Unnamed player"}</Link>
-                <small title={stat ? "Season totals" : undefined}>{[...playerRosterLine(roster), stat && `${number(stat.value)} ${stat.label.toLowerCase()}`].filter(Boolean).join(" · ")}</small>
+          <h6><TeamLogo data={data} id={id} /><span className="playerIdentityPrimary" title={nameOf(data, id)}>{nameOf(data, id)}</span></h6>
+          {players.length ? <ul>{players.map(({ playerUid, overall, stat, ...roster }) => {
+            const player = stats.names.get(playerUid) || "Unnamed player";
+            const details = [...playerRosterLine(roster), stat && `${number(stat.value)} ${stat.label.toLowerCase()}`].filter(Boolean).join(" · ");
+            return <li key={playerUid}>
+              <div className="playerIdentityText">
+                <Link className="playerIdentityPrimary" title={player} to={`/player/${playerUid}?season=${year}`}>{player}</Link>
+                <small className="playerIdentitySecondary" title={stat ? `Season totals: ${details}` : details}>{details}</small>
               </div>
               <strong aria-label={`${overall} overall`}>{overall}</strong>
-            </li>
-          )}</ul> : <p className="kicker">No player ratings available.</p>}
+            </li>;
+          })}</ul> : <p className="kicker">No player ratings available.</p>}
         </div>;
       })}
     </div>
