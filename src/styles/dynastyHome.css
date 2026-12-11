@@ -31,9 +31,8 @@
 
 .dynastyHomeTeam {
   border-left-color: color-mix(in srgb, var(--dynasty-home-team-color, var(--muted)), var(--text) 30%);
-  background: linear-gradient(110deg,
-    color-mix(in srgb, var(--dynasty-home-team-color, var(--panel-elevated)) 36%, var(--panel-elevated)),
-    var(--panel-elevated));
+  background: linear-gradient(90deg, var(--panel-elevated) 0 72px,
+    color-mix(in srgb, var(--dynasty-home-team-color, var(--panel-elevated)) 36%, var(--panel-elevated)) 100%);
 }
 .dynastyHomeCover {
   overflow: hidden;

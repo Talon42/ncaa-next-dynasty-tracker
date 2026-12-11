@@ -314,6 +314,7 @@
 
 .dynastyStatusCard {
   --dynasty-primary: #7f8792;
+  --dynasty-status-logo-edge: 68px;
   position: relative;
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) auto;
@@ -324,11 +325,14 @@
   padding: 12px 10px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: linear-gradient(115deg, color-mix(in srgb, var(--dynasty-primary) 22%, var(--panel)), var(--panel-elevated) 78%);
+  background: linear-gradient(90deg,
+    var(--panel-elevated) 0 var(--dynasty-status-logo-edge),
+    color-mix(in srgb, var(--dynasty-primary) 22%, var(--panel)) 100%);
   overflow: hidden;
 }
 
 .dynastyStatusCard.compact {
+  --dynasty-status-logo-edge: 54px;
   grid-template-columns: 36px minmax(0, 1fr) auto;
   gap: 8px;
   padding: 8px 10px 11px;
