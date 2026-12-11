@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fbsRecords, fbsSeedsByKey } from "../src/domain/records/fbsRecordCatalog.js";
-import { addFbsGameAndTeamMarks, compareFbsMark, fbsTeamIds, nationalBenchmarksExceeded } from "../src/domain/records/fbsRecordMarks.js";
+import { addFbsGameMarks, compareFbsMark, fbsTeamIds, nationalBenchmarksExceeded } from "../src/domain/records/fbsRecordMarks.js";
 import { recordsForEdition, watchPlayerRecords } from "../src/domain/records/playerRecords.js";
 
 test("published benchmarks have unique keys, source pages and holders; equality does not break a mark", () => {
-  assert.equal(fbsRecords.length, 57);
+  assert.equal(fbsRecords.length, 48);
   assert.equal(fbsSeedsByKey.size, fbsRecords.length);
   assert.ok(fbsRecords.every((record) => record.page >= 2 && record.holders.length && record.value > 0));
   const passing = fbsSeedsByKey.get("fbsSeason:passYds");
@@ -23,9 +23,9 @@ test("FBS eligibility comes from the season's team type, with legacy conference 
   ])], ["1", "3"]);
 });
 
-test("game and team records use proven fields and ignore exhibitions, missing scores and mixed touchdowns", () => {
-  const marks = addFbsGameAndTeamMarks(new Map(), {
-    eligible: new Set(["1"]), seasonYear: 2028, teamStats: [{ tgid: "1", tsoy: 8600, tsop: 6500 }],
+test("individual game records use proven fields and ignore team totals, exhibitions and mixed touchdowns", () => {
+  const marks = addFbsGameMarks(new Map(), {
+    eligible: new Set(["1"]), seasonYear: 2028,
     games: [
       { week: 3, homeTgid: "1", awayTgid: "2", homeScore: 105, awayScore: 50,
         boxScore: { standouts: [
@@ -39,10 +39,10 @@ test("game and team records use proven fields and ignore exhibitions, missing sc
   assert.equal(marks.get("fbsGame:passYds").value, 742);
   assert.equal(marks.get("2/schoolGame:passYds").value, 900);
   assert.equal(marks.get("fbsGame:passTd"), undefined);
-  assert.equal(marks.get("fbsGame:gameCombined").value, 155);
-  assert.equal(marks.get("fbsTeam:teamPoints").value, 105);
-  assert.equal(marks.get("fbsTeam:teamWins").value, 1);
-  assert.equal(marks.get("fbsTeam:teamYds").value, 8600);
+  assert.equal(marks.has("fbsGame:gameCombined"), false);
+  assert.equal(marks.has("fbsTeam:teamPoints"), false);
+  assert.equal(marks.has("fbsTeam:teamWins"), false);
+  assert.equal(marks.has("fbsTeam:teamYds"), false);
   const exceeded = new Map(nationalBenchmarksExceeded(marks));
   assert.equal(exceeded.get("fbsGame:passYds").holders[0].game.week, 3);
   assert.equal(exceeded.has("fbsGame:passComp"), false);

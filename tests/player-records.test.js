@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { addRecordSeason, careerRecordMarks, createRecordBaseline, currentRecordMarks,
-  latestRecordMilestones, recordsForEdition, watchPlayerRecords } from "../src/domain/records/playerRecords.js";
+  latestRecordMilestones, recordsForEdition, schoolRecordsAvailable, watchPlayerRecords } from "../src/domain/records/playerRecords.js";
 
 const player = (playerUid, tgid, seasonYear, passYds) => ({ playerUid, tgid, seasonYear, passYds });
 const key = "season:passYds";
@@ -49,4 +49,22 @@ test("final edition stays on later editions of the same season, but not next pre
   const preseason = refresh(final, [], 0, false, 2029);
   assert.deepEqual(recordsForEdition(preseason, 2029, 0), []);
   assert.deepEqual(recordsForEdition(preseason, 2028, 22), recordsForEdition(final, 2028, 22));
+});
+
+
+test("Year 1 silently seeds school records; real FBS benchmarks and Year 2 school breaks are distinct", () => {
+  const options = { teamIds: ["A"], schoolAfterYear: 2028, benchmarkOnly: true };
+  const fresh = watchPlayerRecords(null, marks([player("first", "A", 2028, 1000)]),
+    { ...options, seasonYear: 2028, week: 1, final: false });
+  const final = watchPlayerRecords(fresh, marks([player("first", "A", 2028, 1500)]),
+    { ...options, seasonYear: 2028, week: 24, final: true });
+  assert.equal(final.marks["A/schoolSeason:passYds"].value, 1500);
+  assert.equal(recordsForEdition(final, 2028, 24, options).length, 0);
+  const legacy = refresh(fresh, [player("first", "A", 2028, 1500)], 24, true);
+  assert.equal(latestRecordMilestones(legacy, options).length, 0);
+  const next = watchPlayerRecords(final, marks([player("next", "A", 2029, 1550)]),
+    { ...options, seasonYear: 2029, week: 9, final: false });
+  assert.equal(recordsForEdition(next, 2029, 9, options).find((row) => row.scope === "A/schoolSeason").previousValue, 1500);
+  assert.equal(schoolRecordsAvailable({ startYear: 2028, currentYear: 2029 }, 2028), false);
+  assert.equal(schoolRecordsAvailable({ startYear: 2028, lastDynastyImport: { seasonYear: 2029 } }, 2029), true);
 });

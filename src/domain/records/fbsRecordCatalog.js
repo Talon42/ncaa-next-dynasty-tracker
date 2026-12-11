@@ -3,7 +3,6 @@ import { recordMetrics } from "./playerRecords.js";
 export const FBS_RECORD_SOURCE = "https://s3.amazonaws.com/fs.ncaa.org/Docs/stats/football_records/FBS.pdf";
 export const FBS_RECORD_EDITION = "2026";
 const player = (name, school, date, opponent) => ({ name, school, date, opponent });
-const team = (school, date, opponent) => ({ school, date, opponent });
 const seed = (metric, value, page, ...holders) => ({ metric, value, page, holders });
 
 const season = [
@@ -74,18 +73,6 @@ const game = [
     player("Dale Klein", "Nebraska", "1985-10-19", "Missouri")),
   seed("krYds", 319, 20, player("Leonard Johnson", "Iowa State", "2008-11-01", "Oklahoma State")),
   seed("prYds", 277, 20, player("Antonio Perkins", "Oklahoma", "2003-09-20", "UCLA")),
-  seed("gamePoints", 103, 27, team("Wyoming", "1949-11-05", "Northern Colorado")),
-  seed("gameCombined", 146, 27, team("Texas A&M", "2018-11-24", "LSU")),
-  seed("gameTeamYds", 1021, 27, team("Houston", "1989-10-21", "SMU")),
-  seed("gameTeamPass", 771, 26, team("Houston", "1989-10-21", "SMU")),
-  seed("gameTeamRush", 768, 26, team("Oklahoma", "1988-10-15", "Kansas State")),
-];
-
-const teamSeason = [
-  seed("teamWins", 16, 36, team("Indiana", "2025")),
-  seed("teamPoints", 726, 32, team("LSU", "2019")),
-  seed("teamYds", 8526, 32, team("LSU", "2019")),
-  seed("teamPassYds", 6301, 31, team("Houston", "2011")),
 ];
 
 const definitions = new Map([
@@ -93,20 +80,11 @@ const definitions = new Map([
   ["passComp", { label: "Pass completions", group: "Offense" }],
   ["passAtt", { label: "Pass attempts", group: "Offense" }],
   ["rushAtt", { label: "Rushing attempts", group: "Offense" }],
-  ["gamePoints", { label: "Points by one team", group: "Matchup" }],
-  ["gameCombined", { label: "Combined points", group: "Matchup" }],
-  ["gameTeamYds", { label: "Total yards by one team", group: "Matchup" }],
-  ["gameTeamPass", { label: "Passing yards by one team", group: "Matchup" }],
-  ["gameTeamRush", { label: "Rushing yards by one team", group: "Matchup" }],
-  ["teamWins", { label: "Wins in a season", group: "Results" }],
-  ["teamPoints", { label: "Points in a season", group: "Scoring" }],
-  ["teamYds", { label: "Total offensive yards", group: "Offense" }],
-  ["teamPassYds", { label: "Team passing yards", group: "Offense" }],
 ]);
 
-export const comparableGameMetrics = new Set(["passYds", "passAtt", "passComp", "rushYds", "rushAtt", "recvYds", "recvCat", "gamePoints", "gameCombined"]);
+export const comparableGameMetrics = new Set(["passYds", "passAtt", "passComp", "rushYds", "rushAtt", "recvYds", "recvCat"]);
 
-export const fbsRecords = Object.entries({ fbsSeason: season, fbsCareer: career, fbsGame: game, fbsTeam: teamSeason })
+export const fbsRecords = Object.entries({ fbsSeason: season, fbsCareer: career, fbsGame: game })
   .flatMap(([scope, rows]) => rows.map((row) => ({
     ...row, ...definitions.get(row.metric), scope, key: `${scope}:${row.metric}`,
     comparable: scope !== "fbsGame" || comparableGameMetrics.has(row.metric),

@@ -26,8 +26,7 @@ const standoutFields = {
   Receiving: { recvYds: "yards", recvCat: "receptions" },
 };
 
-export function addFbsGameAndTeamMarks(marks, { games, teamStats, eligible, seasonYear }) {
-  const season = new Map();
+export function addFbsGameMarks(marks, { games, eligible, seasonYear }) {
   for (const game of games) {
     if (!hasSeasonGameResult(game) || isSeniorBowlTeam(game.homeTgid) || isSeniorBowlTeam(game.awayTgid) ||
       ![game.homeScore, game.awayScore].every((score) => Number.isInteger(score) && score >= 0)) continue;
@@ -37,21 +36,6 @@ export function addFbsGameAndTeamMarks(marks, { games, teamStats, eligible, seas
     const key = `${seasonYear}:${game.week}:${awayTgid}:${homeTgid}`;
     const gameHolder = (teamId, opponentId, identity, name) => ({ teamId, opponentId, seasonYear,
       game: route, identity: `${key}:${identity}`, name });
-    for (const [teamId, opponentId, points, opponentPoints] of [
-      [homeTgid, awayTgid, game.homeScore, game.awayScore], [awayTgid, homeTgid, game.awayScore, game.homeScore],
-    ]) {
-      const totals = season.get(teamId) ?? { games: 0, points: 0, wins: 0 };
-      totals.games++;
-      totals.points += points;
-      if (points > opponentPoints) totals.wins++;
-      season.set(teamId, totals);
-      const holder = gameHolder(teamId, opponentId, teamId);
-      setMark(marks, `${teamId}/schoolGame`, "gamePoints", points, holder);
-      if (eligible.has(teamId)) setMark(marks, "fbsGame", "gamePoints", points, holder);
-    }
-    if (eligible.has(homeTgid) || eligible.has(awayTgid)) {
-      setMark(marks, "fbsGame", "gameCombined", game.homeScore + game.awayScore, gameHolder(homeTgid, awayTgid, "combined"));
-    }
     for (const line of game.boxScore?.standouts ?? []) {
       const teamId = String(line.teamId);
       if (!line.name || ![homeTgid, awayTgid].includes(teamId)) continue;
@@ -62,17 +46,6 @@ export function addFbsGameAndTeamMarks(marks, { games, teamStats, eligible, seas
         if (eligible.has(teamId)) setMark(marks, "fbsGame", metric, line[field], holder);
       }
     }
-  }
-  const statsByTeam = new Map(teamStats.map((row) => [String(row.tgid), row]));
-  for (const teamId of eligible) {
-    const totals = season.get(teamId);
-    if (!totals?.games) continue;
-    const holder = { teamId, seasonYear, identity: `${teamId}:${seasonYear}` };
-    setMark(marks, "fbsTeam", "teamWins", totals.wins, holder);
-    setMark(marks, "fbsTeam", "teamPoints", totals.points, holder);
-    const stats = statsByTeam.get(teamId);
-    setMark(marks, "fbsTeam", "teamYds", stats?.tsoy, holder);
-    setMark(marks, "fbsTeam", "teamPassYds", stats?.tsop, holder);
   }
   return marks;
 }

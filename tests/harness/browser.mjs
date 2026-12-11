@@ -669,16 +669,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await book.getByText("Case Keenum", { exact: true }).first().waitFor();
       await book.getByRole("button", { name: "Individual game", exact: true }).click();
       await book.getByText("Patrick Mahomes", { exact: true }).waitFor();
-      await book.getByRole("button", { name: "Team", exact: true }).click();
-      await book.getByText("Wins in a season", { exact: true }).waitFor();
+      check("team record tab is removed", await book.getByRole("button", { name: "Team", exact: true }).count(), 0);
       await book.getByRole("button", { name: "School", exact: true }).click();
-      await book.getByRole("combobox", { name: "School", exact: true }).waitFor();
-      check("school records default to the controlled team",
-        await book.getByRole("combobox", { name: "School", exact: true }).locator("option:checked").textContent(), "Michigan Wolverines");
-      await book.getByRole("combobox", { name: "School record period" }).selectOption("schoolCareer");
-      await book.getByText(/Through 2026/).first().waitFor();
-      await book.getByRole("combobox", { name: "School record period" }).selectOption("schoolGame");
-      await book.getByRole("region", { name: "Matchup", exact: true }).getByText("Points by one team", { exact: true }).waitFor();
+      await book.getByText(/School records start in Year 2/).waitFor();
+      check("year one does not show school marks", await book.locator(".playerRecordsGrid").count(), 0);
       await page.getByRole("button", { name: "Statistics", exact: true }).click();
       await page.locator("#compact-menu-1").getByRole("menuitem", { name: "Player Stats", exact: true }).click();
       await page.waitForURL("**/player-stats**");
@@ -740,6 +734,15 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         check("same native IndexedDB after reload", [reloaded.currentYear, reloaded.week, reloaded.games], [2027, 0, 1744]);
         check("status card remains at loaded preseason after reload",
           (await page.locator(".sidebar .dynastyStatusCard").innerText()).includes("Preseason"), true);
+        await page.goto(base + "player-records");
+        await book.getByRole("button", { name: "School", exact: true }).click();
+        const school = book.getByRole("combobox", { name: "School", exact: true });
+        await school.waitFor();
+        check("Year 2 school records default to the controlled school", await school.locator("option:checked").textContent(), "Michigan Wolverines");
+        await book.getByRole("combobox", { name: "School record period" }).selectOption("schoolCareer");
+        await book.getByText(/Through 2026/).first().waitFor();
+        await book.getByRole("combobox", { name: "School record period" }).selectOption("schoolGame");
+        await book.getByRole("region", { name: "Offense", exact: true }).getByText("Receiving yards", { exact: true }).waitFor();
       }
 
       await page.goto(base + "team-stats?season=2026");

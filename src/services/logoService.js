@@ -394,3 +394,13 @@ export async function refreshTeamLogosForActiveDynastyMostRecentSeason() {
 
   return { refreshed: true, seasonYear: mostRecentSeason };
 }
+
+// Historical records may name schools that are not in the active dynasty.
+export async function loadBundledTeamLogoMap() {
+  let rows = await db.logoBaseByName.toArray();
+  if (!rows.length) {
+    await ensureBundledLogoBaseLoaded();
+    rows = await db.logoBaseByName.toArray();
+  }
+  return new Map(rows.map((row) => [row.nameKey, resolveTeamLogo(row).url]));
+}

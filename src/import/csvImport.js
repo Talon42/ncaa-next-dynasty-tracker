@@ -1,5 +1,5 @@
 import { fbsSeedsByKey } from "../domain/records/fbsRecordCatalog";
-import { watchPlayerRecords } from "../domain/records/playerRecords";
+import { schoolRecordBaselineYear, watchPlayerRecords } from "../domain/records/playerRecords";
 import { recordMarksForRefresh } from "../services/playerRecordService";
 import { gameBoxSlot, mergeGameBoxScore } from "../domain/games/gameBoxScores";
 import Papa from "papaparse";
@@ -1989,7 +1989,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       coaches, teams: teamSeasons, games, postseasonEvents, isEligibleGame: hasSeasonGameResult,
     }) : null;
   const recordMarks = plan && !historyChanged && loadedSaveStatus
-    ? await recordMarksForRefresh(dynasty, year, playerSeasonStats, { teams: teamSeasons, games, teamStats }) : null;
+    ? await recordMarksForRefresh(dynasty, year, playerSeasonStats, { teams: teamSeasons, games }) : null;
 
   await db.transaction(
     "rw",
@@ -2068,6 +2068,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       } else if (recordMarks) {
         dynastyPatch.playerRecordWatch = watchPlayerRecords(d.playerRecordWatch, recordMarks, {
           seasonYear: year, week: progress.week, final: seasonComplete, teamIds: loadedSaveStatus.userTeamIds, benchmarks: fbsSeedsByKey,
+          schoolAfterYear: schoolRecordBaselineYear(d),
         });
       }
       if (!plan?.historical) {

@@ -112,3 +112,24 @@
   flex-wrap: wrap;
   height: auto;
 }
+
+.playerRecordDetails, .playerRecordSchool, .playerRecordSchoolFilter, .playerRecordOpponent {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.playerRecordDetails {
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+.playerRecordSchoolLogo {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  flex: none;
+}
+
+.playerRecordSchoolFilter .playerRecordSchoolLogo { width: 20px; height: 20px; }

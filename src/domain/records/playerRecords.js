@@ -92,7 +92,7 @@ export function currentRecordMarks(historical, currentRows) {
   return combined;
 }
 
-export function watchPlayerRecords(previous, marks, { seasonYear, week, final, teamIds, benchmarks = new Map() }) {
+export function watchPlayerRecords(previous, marks, { seasonYear, week, final, teamIds, benchmarks = new Map(), schoolAfterYear = -Infinity }) {
   const schoolIds = new Set(teamIds?.map(String));
   const selected = Object.fromEntries([...marks].filter(([, mark]) => !mark.scope.includes("/") ||
     schoolIds.has(mark.scope.split("/")[0])).map(([key, mark]) => [key, { value: mark.value, holders: mark.holders }]));
@@ -112,6 +112,7 @@ export function watchPlayerRecords(previous, marks, { seasonYear, week, final, t
   }
   if (week > 0) {
     for (const [key, mark] of Object.entries(selected)) {
+      if (marks.get(key).scope.includes("/") && seasonYear <= schoolAfterYear) continue;
       const recorded = previous?.marks?.[key] ?? benchmarks.get(key);
       if (!recorded || mark.value <= recorded.value) continue;
       const existing = current.get(key);
@@ -136,15 +137,36 @@ export function watchPlayerRecords(previous, marks, { seasonYear, week, final, t
   return { seasonYear, week, marks: selected, editions };
 }
 
-export function recordsForEdition(watch, seasonYear, week) {
-  const editions = watch?.editions?.[seasonYear] ?? {};
-  return Object.entries(editions).flatMap(([at, events]) => Number(at) === week
-    ? events : Number(at) < week ? events.filter((event) => event.final) : []);
+// Older backups can contain team-only announcements. Keep those out of the individual book.
+export function schoolRecordBaselineYear(dynasty) {
+  const year = Number(dynasty?.startYear);
+  return Number.isInteger(year) && year > 0 ? year : Infinity;
 }
 
-export function latestRecordMilestones(watch) {
-  const year = Math.max(...Object.keys(watch?.editions ?? {}).map(Number));
-  const editions = watch?.editions?.[year];
-  if (!editions) return [];
-  return editions[Math.max(...Object.keys(editions).map(Number))] ?? [];
+export function schoolRecordsAvailable(dynasty, archiveYear) {
+  const year = dynasty?.lastDynastyImport?.seasonYear ?? dynasty?.loadedSaveStatus?.seasonYear ?? archiveYear;
+  return Number(year) > schoolRecordBaselineYear(dynasty);
+}
+
+function isIndividualMilestone({ scope, metric, seasonYear }, { schoolAfterYear = -Infinity, benchmarkOnly = false }) {
+  if (scope === "fbsTeam" || metric.startsWith("game")) return false;
+  if (scope.includes("/")) return seasonYear > schoolAfterYear;
+  return !benchmarkOnly || scope.startsWith("fbs");
+}
+
+export function recordsForEdition(watch, seasonYear, week, options = {}) {
+  const editions = watch?.editions?.[seasonYear] ?? {};
+  return Object.entries(editions).flatMap(([at, events]) => Number(at) === week
+    ? events : Number(at) < week ? events.filter((event) => event.final) : []).filter((event) => isIndividualMilestone(event, options));
+}
+
+export function latestRecordMilestones(watch, options = {}) {
+  for (const year of Object.keys(watch?.editions ?? {}).sort((a, b) => b - a)) {
+    const editions = watch.editions[year];
+    for (const week of Object.keys(editions).sort((a, b) => b - a)) {
+      const visible = editions[week].filter((event) => isIndividualMilestone(event, options));
+      if (visible.length) return visible;
+    }
+  }
+  return [];
 }
