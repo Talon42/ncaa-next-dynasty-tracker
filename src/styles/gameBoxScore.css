@@ -5,7 +5,7 @@
 
 @media (hover: hover) {
   :is(.matchupCard, .dynastyHomeCoverGame, .dynastyHomeGameTile):has(> .gameBoxScoreHitArea:hover) {
-    opacity: .92;
+    opacity: .8;
   }
 }
 
