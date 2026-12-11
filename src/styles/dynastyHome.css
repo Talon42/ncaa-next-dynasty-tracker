@@ -400,8 +400,8 @@
 .dynastyHomeDigestGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  grid-template-areas: "leaders poll" "injuries poll";
-  grid-template-rows: auto 1fr;
+  grid-template-areas: "leaders poll" "injuries poll" "recruits poll";
+  grid-template-rows: auto auto 1fr;
   align-items: start;
   gap: 12px;
 }
@@ -433,7 +433,7 @@
 @container dynasty-home (width < 850px) {
   .dynastyHomeDigestGrid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "leaders" "poll" "injuries";
+    grid-template-areas: "leaders" "poll" "injuries" "recruits";
     grid-template-rows: auto;
   }
 }
@@ -443,3 +443,22 @@
 @container (width < 312px) {
   .dynastyHomeLeaderGrid { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+.dynastyHomeRecruitCommitments { grid-area: recruits; }
+.dynastyHomeRecruitCommitments ol { list-style: none; margin: 6px 0 0; padding: 0; }
+.dynastyHomeRecruitCommitments li {
+  display: grid;
+  grid-template-columns: 4.3ch minmax(0, 1fr) 5ch 6.5ch minmax(0, 8ch);
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--app-table-cell-font-size);
+}
+.dynastyHomeRecruitCommitments li strong, .dynastyHomeRecruitCommitments li .dynastyHomeRank { font-variant-numeric: tabular-nums; }
+.dynastyHomeRecruitCommitments li strong { font-size: .83rem; white-space: nowrap; }
+.dynastyHomeRecruitCommitments li a { min-width: 0; }
+.dynastyHomeRecruitCommitments li .teamCell { min-width: 0; gap: 5px; font-size: .8rem; }
+.dynastyHomeRecruitCommitments li .teamLogo { width: 18px; height: 18px; flex: 0 0 auto; }
+.dynastyHomeRecruitCommitments li .teamCell > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

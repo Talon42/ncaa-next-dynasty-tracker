@@ -12,6 +12,7 @@ import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonG
 import { kickoffMinutesFromSave } from "../domain/games/kickoffTime";
 import { buildSeasonBowlNameMap, getCfpRound, getScheduledPostseasonEvents } from "../domain/games/postseasonMeta";
 import { calcTeamIdFromPgid } from "../domain/players/playerRosterIds";
+import { archiveInSeasonCommitments, offseasonCommitmentWeeks } from "../domain/recruiting/weeklyRecruitCommitments";
 import { loadRecruitLookups, OFFSEASON_RECRUIT_TABLES, readRecruitInterest, RECRUIT_FIELDS, recruitingTeamId, TRANSFER_FIELDS } from "../domain/recruiting/recruiting";
 import { decodeWeight } from "../domain/players/playerMeasurements";
 import { calculateRecruitTendencyFromRatings, reconstructRecruitRatings } from "../domain/recruiting/recruitTendency";
@@ -1073,6 +1074,7 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
   const prospects = [];
   const recruitingById = new Map();
   const inSeasonIds = new Set();
+  const recruitingWeekRows = [];
   const transferTeamById = new Map();
 
   async function readTable(name, fields, onRow) {
@@ -1116,7 +1118,11 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
   const prluLurtByLuvl = buildPrluLurtByLuvl(prluRows);
   await readTable("RCWK", OFFSEASON_RECRUIT_TABLES.RCWK, (_, number) => {
     // Week zero records are commitments carried forward from the in-season board.
-    if (number("RCWK") === 0) inSeasonIds.add(number("PRID"));
+    const prid = number("PRID");
+    const week = number("RCWK");
+    if (week === 0) inSeasonIds.add(prid);
+    else recruitingWeekRows.push({ prid, week, committed: number("RCCM") === 1,
+      teamId: recruitingTeamId(number("TGID")) });
   });
   if (byType.TRAN) {
     await readTable("TRAN", TRANSFER_FIELDS, (_, number) => {
@@ -1199,7 +1205,9 @@ async function importOffseasonRecruiting(dynasty, byType, progress) {
     }
     await db.offseasonRecruits.where("[dynastyId+seasonYear]").equals([dynastyId, year]).delete();
     await db.offseasonRecruits.bulkPut(prospects);
-    offseasonRecruiting[year] = { week, teams };
+    offseasonRecruiting[year] = { week, teams, commitmentWeeks: offseasonCommitmentWeeks(
+      prospects, recruitingWeekRows, week, eligibleTeamIds,
+    ) };
     const isCurrentSave = current.currentYear == null || year >= Number(current.currentYear) ||
       year >= Number(current.lastDynastyImport?.seasonYear);
     await db.dynasties.update(dynastyId, {
@@ -2020,6 +2028,13 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
       const archiveRevision = crypto.randomUUID();
       const dynastyPatch = { archiveRevision };
+      if (!plan?.historical) {
+        const previous = d.inSeasonRecruitCommitments?.[year];
+        const commitments = archiveInSeasonCommitments(previous, progress, recruits, new Set(teamSeasons.map((row) => row.tgid)));
+        if (commitments !== previous) {
+          dynastyPatch.inSeasonRecruitCommitments = { ...d.inSeasonRecruitCommitments, [year]: commitments };
+        }
+      }
       const magazineEditions = mergeMagazineEditions(d.magazineEditions, year, progress?.magazineCovers);
       if (magazineEditions !== d.magazineEditions) dynastyPatch.magazineEditions = magazineEditions;
       const injuryEditions = mergeInjuryEditions(d.injuryEditions, year, progress, d.injurySnapshot,

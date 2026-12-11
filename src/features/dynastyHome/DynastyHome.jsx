@@ -16,6 +16,8 @@ import { magazineTeamSnapshot } from "./magazineTeamSnapshot";
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { loadTeamLogos } from "../../services/logoService";
 import TeamOverview from "./TeamOverview";
+import RecruitCommitments from "./RecruitCommitments";
+import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
 import { teamDashboardStats } from "./teamDashboardStats";
 import { activePollForEdition, featuredSeasonStats, pollForEdition, rankedTeamLeaders, topRatedMatchupPlayers, topSeasonPlayers } from "./homeStats";
 import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
@@ -70,13 +72,14 @@ function useEditionData(dynastyId, year, revision, currentTeamIds) {
     let active = true;
     const scope = { dynastyId, seasonYear: year };
     async function load() {
-      const [games, teams, coaches, logos, rawTeamStats, awards] = await Promise.all([
+      const [games, teams, coaches, logos, rawTeamStats, awards, abbreviations] = await Promise.all([
         loadDynastyGames(dynastyId, year),
         db.teamSeasons.where(scope).toArray(),
         db.coaches.where(scope).toArray(),
         loadTeamLogos(dynastyId).catch(() => []),
         db.teamStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
         db.playerAwards.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray().catch(() => []),
+        loadTeamAbbreviationIndex().catch(() => null),
       ]);
       const controlled = coaches.filter((coach) => coach.isUser).map((coach) => coach.tgid);
       const teamIds = new Set((controlled.length ? controlled : currentTeamIds ?? []).map(String));
@@ -85,6 +88,8 @@ function useEditionData(dynastyId, year, revision, currentTeamIds) {
       if (active) setResult({ dynastyId, year, games, teams, stats, teamMetrics, rawTeamStats,
         teamAliases: buildMagazineTeamAliases(teams), awardNames: magazineAwardNames(awards),
         names: new Map(teams.map((team) => [String(team.tgid), team.tdna || team.tmna])),
+        abbreviations: new Map(teams.map((team) => [String(team.tgid),
+          matchTeamAbbreviation(team.tdna, abbreviations) || team.tmab || team.tsna])),
         conferences: new Map(teams.map((team) => [String(team.tgid), String(team.cgid ?? "")])),
         pollRanks: new Map(teams.flatMap((team) => {
           const rank = Number(team.tcrk);
@@ -397,6 +402,7 @@ export default function DynastyHome({ dynasty }) {
   const week = weeks.includes(requestedWeek) ? requestedWeek : weeks[0];
   const snapshot = dynasty?.injuryEditions?.[year]?.[week] ??
     (dynasty?.injurySnapshot?.seasonYear === year && dynasty?.injurySnapshot?.week === week ? dynasty.injurySnapshot : null);
+  const recruitOffseason = week === weeks[0] ? dynasty?.offseasonRecruiting?.[year] : null;
   const isCurrent = isLoadedYear && currentYear === year && week === loaded?.week;
   const title = isCurrent && loaded?.label ? loaded.label : (week == null ? "Dynasty Home" : weekLabel(week));
   const edition = data?.games && week != null ? buildWeeklyEdition({
@@ -437,6 +443,8 @@ export default function DynastyHome({ dynasty }) {
           <SeasonLeaders data={data} year={year} />
           <PollTile snapshot={dynasty.dynastyPolls?.[year]} week={week} year={year} data={data} />
           <NotableInjuries snapshot={snapshot} logos={data.logos} />
+          <RecruitCommitments key={`${year}:${week}:${recruitOffseason?.week ?? ""}`} data={data} year={year}
+            rows={dynasty.inSeasonRecruitCommitments?.[year]?.weeks?.[week]} offseason={recruitOffseason} />
         </div>
       </>}
   </div>;
