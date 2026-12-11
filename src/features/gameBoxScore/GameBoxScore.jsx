@@ -21,7 +21,7 @@ export function GameBoxScoreButton({ game, seasonYear = game?.seasonYear, childr
   const name = game.awayName && game.homeName ? `: ${game.awayName} at ${game.homeName}` : "";
   const path = [seasonYear, game.week, game.awayTgid, game.homeTgid].map(encodeURIComponent).join("/");
   return <button type="button" className={inline ? "gameBoxScoreInline" : "gameBoxScoreHitArea"}
-    aria-label={inline ? undefined : `Open box score${name}`} title="View box score"
+    aria-label={inline ? undefined : `Open box score${name}`} title={inline ? "View box score" : undefined}
     onClick={() => navigate(`/game/${path}`, navigation)}>
     {inline && <span className="profileScreenReaderOnly">Open box score{name}: </span>}
     {children}
