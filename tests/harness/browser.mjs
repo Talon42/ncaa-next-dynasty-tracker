@@ -205,6 +205,14 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("home links are underline-free and use a distinct hover color",
         [teamLinkDefault.decoration, teamLinkHover.decoration, teamLinkDefault.color !== teamLinkHover.color],
         ["none", "none", true]);
+      await teamHomeLink.click();
+      const teamProfile = page.getByRole("dialog", { name: "Team profile", exact: true });
+      await teamProfile.getByRole("heading", { name: /^Michigan/ }).waitFor();
+      check("team modal uses the shared profile shell", await teamProfile.locator(".profilePageModalContent").count(), 1);
+      await page.keyboard.press("Escape");
+      await teamProfile.waitFor({ state: "hidden" });
+      check("closing team profile restores the Home edition and focus",
+        [await editionSelect.inputValue(), await teamHomeLink.evaluate((link) => document.activeElement === link)], ["6", true]);
       const lastGame = team.getByRole("region", { name: "Last game" });
       const upcomingGame = team.getByRole("region", { name: "Next game preview" });
       const playersToWatch = upcomingGame.getByRole("region", { name: "Players to watch" });
@@ -256,7 +264,13 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await page.locator(".sidebar .dynastyStatusCard").getByLabel("Program prestige 5 out of 6").waitFor();
       await playersToWatch.getByRole("link", { name: "John Henry Daley", exact: true }).waitFor();
       await playersToWatch.getByRole("link", { name: "Jeremiah Cooper", exact: true }).waitFor();
-      await playersToWatch.getByRole("link", { name: "Andrew Marsh", exact: true }).waitFor();
+      const watchPlayer = playersToWatch.getByRole("link", { name: "Andrew Marsh", exact: true });
+      await watchPlayer.click();
+      const watchProfile = page.getByRole("dialog", { name: "Player profile", exact: true });
+      await watchProfile.locator(".brandedProfileHeader").getByText("Andrew Marsh", { exact: true }).waitFor();
+      await watchProfile.getByRole("button", { name: "Close profile", exact: true }).click();
+      await watchProfile.waitFor({ state: "hidden" });
+      check("closing the scout profile preserves the My School edition", await editionSelect.inputValue(), "6");
       await playersToWatch.getByRole("link", { name: "Benjamin Brahmer", exact: true }).waitFor();
       check("one offensive and one defensive watch player per team show verified jersey, position, and year",
         await playersToWatch.getByRole("listitem").locator("small").allTextContents()

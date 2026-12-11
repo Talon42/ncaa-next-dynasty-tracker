@@ -1,7 +1,8 @@
+import ProfileLink from "./ProfileLink";
 import { Link } from "react-router-dom";
 import { isSeniorBowlTeam } from "../../domain/games/gameResults";
 
-export default function MatchupTeamLink({ tgid, name, isExhibition, seasonYear, className, style, children }) {
+export default function MatchupTeamLink({ tgid, name, isExhibition, seasonYear, className, style, children, openProfile = false }) {
   const staticClassName = [className, "tableNonInteractiveText"].filter(Boolean).join(" ");
   if (String(tgid ?? "") === "511") {
     return <span className={staticClassName} style={style}>{children}</span>;
@@ -12,9 +13,10 @@ export default function MatchupTeamLink({ tgid, name, isExhibition, seasonYear, 
     return <span className={staticClassName} style={style}>{label}</span>;
   }
 
+  const TeamLink = openProfile ? ProfileLink : Link;
   return (
-    <Link to={`/team/${tgid}${seasonYear != null ? `?season=${seasonYear}` : ""}`} className={className} style={style} title="View team page">
+    <TeamLink to={`/team/${tgid}${seasonYear != null ? `?season=${seasonYear}` : ""}`} className={className} style={style} title="View team page">
       {children}
-    </Link>
+    </TeamLink>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import CardActionLink from "../../components/CardActionLink";
-import { Link } from "react-router-dom";
+import ProfileLink from "../../components/football/ProfileLink";
+import DashboardPlayerLink from "./DashboardPlayerLink";
 import GameTiming from "../../components/football/GameTiming";
 import TeamGamePreview from "./TeamGamePreview";
 import SchoolSummary from "./SchoolSummary";
@@ -21,7 +22,7 @@ function TeamLeaders({ leaders = [], names, year }) {
       return <li key={key}>
         <div className="playerIdentityText">
           <span className="playerIdentitySecondary">{title}</span>
-          <Link className="playerIdentityPrimary" title={name} to={`/player/${player.playerUid}?season=${year}`}>{name}</Link>
+          <DashboardPlayerLink playerUid={player.playerUid} year={year} name={name} />
         </div>
         <div className="dynastyHomePlayerLeaderValue">
           <strong>{player.value.toLocaleString("en-US")}</strong>
@@ -60,7 +61,7 @@ function TeamUpcoming({ games, teamId, data, year }) {
         <div className="dynastyHomeTeamOpponent">
           {data.logos.get(opponent) && <img src={data.logos.get(opponent)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
           <span className="dynastyHomeOpponentVenue">{home ? "vs." : "at"}</span>
-          <Link className="playerIdentityPrimary" title={team} to={`/team/${opponent}?season=${year}`}>{team}</Link>
+          <ProfileLink className="playerIdentityPrimary" title={team} to={`/team/${opponent}?season=${year}`}>{team}</ProfileLink>
         </div>
         {label && <small className="dynastyHomeGameEvent">{label}</small>}
         <GameTiming kickoffMinutes={game.kickoffMinutes} />
@@ -73,12 +74,12 @@ function TeamUpcoming({ games, teamId, data, year }) {
   </div>;
 }
 
-function TeamInjuries({ snapshot: current, teamId }) {
+function TeamInjuries({ snapshot: current, teamId, year, injuryProfiles }) {
   const full = Array.isArray(current?.additionalPlayers);
   const players = current ? [...current.players, ...(current.additionalPlayers ?? [])].filter((player) => String(player.teamId) === teamId) : [];
   const render = (player) => <li key={player.sourcePlayerId ?? player.name}>
     <div className="playerIdentityText">
-      <span className="playerIdentityPrimary" title={player.name}>{player.name}</span>
+      <DashboardPlayerLink playerUid={injuryProfiles.get(player.sourcePlayerId)} year={year} name={player.name} />
       <span className="playerIdentitySecondary">{[...playerRosterLine(player),
         player.overall != null && `${player.overall} OVR`].filter(Boolean).join(" · ")}</span>
     </div>
@@ -96,7 +97,7 @@ function TeamInjuries({ snapshot: current, teamId }) {
   </div>;
 }
 
-export default function TeamOverview({ teams, data, year, editionWeek, isPreseason, snapshot, compact = false, mySchoolHref }) {
+export default function TeamOverview({ teams, data, year, editionWeek, isPreseason, snapshot, injuryProfiles, compact = false, mySchoolHref }) {
   const teamName = teams.length === 1 ? data.names.get(teams[0].teamId) : null;
   const [theme, setTheme] = useState(null);
   useEffect(() => {
@@ -121,7 +122,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
         <div className="dynastyHomeTeamIntro">
           <div className="dynastyHomeIdentity">
             {data.logos.get(teamId) && <img src={data.logos.get(teamId)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
-            <h3><Link to={`/team/${teamId}?season=${year}`}>{displayName(data.names, teamId)}</Link></h3>
+            <h3><ProfileLink to={`/team/${teamId}?season=${year}`}>{displayName(data.names, teamId)}</ProfileLink></h3>
             <span className="dynastyHomeRecord" aria-label={`Record ${record}`}>{record}</span>
           </div>
           {(isPreseason || !current.length) && <span className="kicker">{isPreseason ? "Preseason" : "No game this week"}</span>}
@@ -133,7 +134,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
         {!compact && <div className="dynastyHomeTeamPanels">
           <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} year={year} />
           <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
-          <TeamInjuries snapshot={snapshot} teamId={teamId} />
+          <TeamInjuries snapshot={snapshot} teamId={teamId} year={year} injuryProfiles={injuryProfiles} />
           <TeamUpcoming games={upcoming.slice(1)} teamId={teamId} data={data} year={year} />
         </div>}
       </article>

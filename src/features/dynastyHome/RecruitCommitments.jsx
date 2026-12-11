@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import ProfileLink from "../../components/football/ProfileLink";
 import TeamCell from "../../components/football/TeamCell";
 import StarGlyphs from "../../components/football/StarGlyphs";
 import { positionLabel } from "../../domain/players/playerStatsUtils";
@@ -27,9 +27,9 @@ export default function RecruitCommitments({ rows, recruitingWeek, data, year })
           <StarGlyphs count={recruit.stars} ariaLabel={`${recruit.stars} stars`} title={`${recruit.stars}-star recruit`} /> :
           <small className="playerIdentitySecondary" title="Star rating not available">—</small>}
         <strong title="Calculated overall rating">{isValidRecruitRating(overallRating) ? `${overallRating} OVR` : "—"}</strong>
-        <Link to={`/team/${teamId}?season=${year}`} title={school} aria-label={school}>
+        <ProfileLink to={`/team/${teamId}?season=${year}`} title={school} aria-label={school}>
           <TeamCell name={data.abbreviations.get(teamId) || school} logoUrl={data.logos.get(teamId)} />
-        </Link>
+        </ProfileLink>
       </li>;
     })}</ol> : <p className="kicker">{empty}</p>}
   </section>;

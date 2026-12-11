@@ -300,6 +300,7 @@
 .dynastyHomeCoverBody { display: grid; align-items: center; gap: var(--space-16, 16px); }
 .dynastyHomeCoverStory { position: relative; isolation: isolate; min-width: 0; }
 .dynastyHomeCoverStory h2 { display: flex; align-items: center; gap: 7px; }
+.dynastyHomeCoverStory h2 a { color: inherit; }
 .dynastyHomeCoverStory h3 { margin: 8px 0 0; font: 700 clamp(1.45rem, 3.2cqi, 2.45rem)/1.08 Georgia, serif; overflow-wrap: anywhere; }
 .dynastyHomeCoverStory p { margin: 8px 0 0; max-width: 56ch; }
 .dynastyHomeCoverWatermark {
@@ -346,7 +347,7 @@
   inset-inline-end: 0;
   background: var(--panel);
 }
-.dynastyHomeCoverBoxScore th > span { flex-direction: row; justify-content: flex-start; align-items: center; gap: 5px; }
+.dynastyHomeCoverBoxScore th > :is(a, span) { flex-direction: row; justify-content: flex-start; align-items: center; gap: 5px; }
 .dynastyHomeCoverBoxScore th .dynastyHomeScoreIdentity { overflow-wrap: anywhere; }
 .dynastyHomeCoverBoxScore img { width: 24px; height: 24px; flex: 0 0 auto; object-fit: contain; }
 .dynastyHomeCoverBoxScore td:last-child { color: var(--text); font-size: 1rem; font-weight: 750; }

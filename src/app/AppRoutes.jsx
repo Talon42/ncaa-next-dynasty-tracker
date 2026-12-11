@@ -102,6 +102,7 @@ export default function AppRoutes({
       )}
       {backgroundLocation && (
         <Routes location={location} key={`profile-modal-${importRevision}`}>
+          <Route path="/team/:tgid" element={<ProfilePageModal title="Team profile"><Team /></ProfilePageModal>} />
           <Route path="/player/:playerUid" element={<ProfilePageModal title="Player profile" size="expanded"><Player /></ProfilePageModal>} />
           <Route path="/coach/:ccid" element={<ProfilePageModal title="Coach profile" size="expanded"><Coach /></ProfilePageModal>} />
         </Routes>

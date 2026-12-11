@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import ProfileLink from "../../components/football/ProfileLink";
+import DashboardPlayerLink from "./DashboardPlayerLink";
 import DynastyScoreIdentity from "../../components/football/DynastyScoreIdentity";
 import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
 import GameTiming from "../../components/football/GameTiming";
@@ -42,7 +43,7 @@ function GameMatchup({ game, teamId, data, year, editionWeek, final = false, sho
     <ul className="dynastyHomeGameTeams" aria-label={final ? "Final score" : "Matchup"}>
       {sides.map(([side, id]) =>
         <li key={id} data-user-team={id === teamId}>
-          <MatchupTeamLink tgid={id} name={nameOf(data, id)} seasonYear={year} className="dynastyHomeGameTeam">
+          <MatchupTeamLink tgid={id} name={nameOf(data, id)} seasonYear={year} className="dynastyHomeGameTeam" openProfile>
             <TeamLogo data={data} id={id} />
             <DynastyScoreIdentity name={nameOf(data, id)} rank={data.pollRanks.get(id)} record={records[id]}
               recordTitle={final ? undefined : "Record entering this matchup in the selected edition"} />
@@ -65,13 +66,13 @@ function PlayersToWatch({ data, teamId, opponent, year }) {
       {[teamId, opponent].map((id) => {
         const players = stats?.matchupPlayers.get(id) ?? [];
         return <div key={id}>
-          <h6><TeamLogo data={data} id={id} /><span className="playerIdentityPrimary" title={nameOf(data, id)}>{nameOf(data, id)}</span></h6>
+          <h6><TeamLogo data={data} id={id} /><ProfileLink className="playerIdentityPrimary" title={nameOf(data, id)} to={`/team/${id}?season=${year}`}>{nameOf(data, id)}</ProfileLink></h6>
           {players.length ? <ul>{players.map(({ playerUid, overall, stat, ...roster }) => {
             const player = stats.names.get(playerUid) || "Unnamed player";
             const details = [...playerRosterLine(roster), stat && `${number(stat.value)} ${stat.label.toLowerCase()}`].filter(Boolean).join(" · ");
             return <li key={playerUid}>
               <div className="playerIdentityText">
-                <Link className="playerIdentityPrimary" title={player} to={`/player/${playerUid}?season=${year}`}>{player}</Link>
+                <DashboardPlayerLink playerUid={playerUid} name={player} year={year} />
                 <small className="playerIdentitySecondary" title={stat ? `Season totals: ${details}` : details}>{details}</small>
               </div>
               <strong aria-label={`${overall} overall`}>{overall}</strong>
