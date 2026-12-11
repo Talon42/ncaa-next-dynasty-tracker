@@ -27,7 +27,7 @@ import { recordsForEdition, schoolRecordBaselineYear } from "../../domain/record
 import { loadHometownLookup } from "../../services/hometownService";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
 import { teamDashboardStats } from "./teamDashboardStats";
-import { activePollForEdition, featuredSeasonStats, pollForEdition, rankedTeamLeaders, topRatedMatchupPlayers, topSeasonPlayers } from "./homeStats";
+import { activePollForEdition, featuredSeasonStats, pollForEdition, rankedTeamLeaders, schoolImpactPlayers, topRatedMatchupPlayers, topSeasonPlayers } from "./homeStats";
 import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
 import { buildWeeklyEdition, getEditionWeeks, selectHomeEdition } from "./weeklyEdition";
 
@@ -62,15 +62,17 @@ async function loadHomeStats(dynastyId, year, teams, teamIds, games, schoolOnly)
     }
   }
   const matchupPlayers = schoolOnly ? topRatedMatchupPlayers(rows, matchupTeams) : new Map();
+  const players = new Map(rows.map((row) => [Number(row.pgid), row]));
+  const impactPlayers = schoolOnly ? schoolImpactPlayers(teams, teamIds, players) : new Map();
   const categories = [...leaders, ...[...teamLeaders.values()].flat()];
   const uids = [...new Set([
     ...categories.flatMap((category) => category.players.map((player) => player.playerUid)),
-    ...[...matchupPlayers.values()].flat().map((player) => player.playerUid),
+    ...[...matchupPlayers.values(), ...impactPlayers.values()].flat().map((player) => player.playerUid),
   ])];
   const profiles = await db.playerIdentities.bulkGet(uids.map((uid) => [dynastyId, uid]));
   const names = new Map(uids.map((uid, index) => [uid,
     [profiles[index]?.firstName, profiles[index]?.lastName].filter(Boolean).join(" ")]));
-  return { leaders, teamLeaders, matchupPlayers, names, players: new Map(rows.map((row) => [Number(row.pgid), row])) };
+  return { leaders, teamLeaders, matchupPlayers, impactPlayers, names, players };
 }
 
 function useEditionData(dynastyId, year, revision, currentTeamIds, schoolOnly) {
@@ -319,8 +321,8 @@ function LeagueUpdates({ games, matchups, data, finalsWeek, week, year, isPresea
     // Both groups use equal tracks; read the actual track width after responsive layout.
     const update = () => {
       const width = parseFloat(getComputedStyle(element).gridTemplateColumns) || element.clientWidth;
-      // Four cards need more breathing room for rankings, records and scores.
-      setColumns(width >= 960 ? 4 : Math.min(3, Math.max(1, Math.floor((width + 6) / 176))));
+      // The fourth and fifth columns need wider cards for rankings, records and scores.
+      setColumns(width >= 1180 ? 5 : width >= 960 ? 4 : Math.min(3, Math.max(1, Math.floor((width + 6) / 176))));
     };
     update();
     const observer = new ResizeObserver(update);
@@ -437,7 +439,8 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
   const requestedYear = Number(params.get("editionSeason"));
   const year = years.includes(requestedYear) ? requestedYear : (Number.isFinite(currentYear) ? currentYear : null);
   const isLoadedYear = loaded?.seasonYear === year;
-  const data = useEditionData(dynasty?.id, year, revision, isLoadedYear ? loaded?.userTeamIds : undefined, schoolOnly);
+  const dataRevision = schoolOnly ? dynasty?.dynastyPhase?.importedAt ?? revision : revision;
+  const data = useEditionData(dynasty?.id, year, dataRevision, isLoadedYear ? loaded?.userTeamIds : undefined, schoolOnly);
   const covers = dynasty?.magazineEditions?.[year];
   const throughWeek = isLoadedYear && Number.isInteger(loaded.week) ? loaded.week : Math.max(
     ...Object.keys(covers ?? {}).map(Number),

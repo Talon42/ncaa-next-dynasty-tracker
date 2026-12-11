@@ -12,29 +12,45 @@ import { injuryDurationLabel } from "../../domain/players/injuryDuration";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
 import { pickTeamPrimaryColor, pickTeamRatingAccentColor } from "../../services/teamColorService";
 import { summarizeTeamRecord } from "../../domain/games/gameFinalRecords";
+import { playerRankOrdinal } from "./homeStats";
 
 const displayName = (names, id) => names.get(String(id)) || `Team ${id}`;
 
-function TeamLeaders({ leaders = [], names, year }) {
+function TeamLeaders({ leaders = [], names, roster, year }) {
   const leadersWithStats = leaders.filter(({ players }) => players.length);
   return <div className="dynastyHomeTeamPane dynastyHomeTeamPlayerLeaders">
     <h4>Player leaders</h4>
     {leadersWithStats.length ? <ul>{leadersWithStats.map(({ key, title, players: [player] }) => {
       const name = names.get(player.playerUid) || "Unnamed player";
+      const metadata = playerRosterLine(roster.get(Number(player.pgid)) ?? {}).join(" · ");
       return <li key={key}>
         <div className="playerIdentityText">
           <span className="playerIdentitySecondary">{title}</span>
           <DashboardPlayerLink playerUid={player.playerUid} year={year} name={name} />
+          {metadata && <span className="playerIdentitySecondary">{metadata}</span>}
         </div>
         <div className="dynastyHomePlayerLeaderValue">
           <strong>{player.value.toLocaleString("en-US")}</strong>
           {player.rank != null
-            ? <small aria-label={`Rank ${player.rank} among qualified players`}>#{player.rank}</small>
+            ? <small aria-label={`Rank ${player.rank} among qualified players`}>{playerRankOrdinal(player.rank)}</small>
             : <small title="Does not meet the Player Stats qualification minimum">Not qualified</small>}
         </div>
       </li>;
     })}</ul> : <p className="kicker">No player stats yet.</p>}
   </div>;
+}
+
+function ImpactPlayers({ players, names, year }) {
+  return <section className="dynastyHomeTeamPane schoolImpactPlayers" aria-label="Impact players">
+    <h4>Impact players</h4>
+    {players?.length ? <ul>{players.map((player) => <li key={player.playerUid}>
+      <div className="playerIdentityText">
+        <DashboardPlayerLink playerUid={player.playerUid} year={year} name={names.get(player.playerUid) || "Unnamed player"} />
+        <span className="playerIdentitySecondary">{playerRosterLine(player).join(" · ")}</span>
+      </div>
+      {Number.isInteger(player.povr) && <div className="dynastyHomePlayerLeaderValue"><strong aria-label={`${player.povr} overall`}>{player.povr}</strong><small>OVR</small></div>}
+    </li>)}</ul> : <p className="kicker">{players ? "No impact players designated in this save." : "No impact player data saved for this season."}</p>}
+  </section>;
 }
 
 function TeamStatSummary({ metrics = [], year }) {
@@ -154,17 +170,24 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
             <SchoolSummary team={team} coach={data.controlledCoaches.get(teamId)}
               schoolName={team?.tdna || displayName(data.names, teamId)} spotlight />
             <div className="schoolSpotlightDetails">
-              <SchoolSchedule schedule={schedule} teamId={teamId} data={data} year={year} />
-              {recruitingFocus ? recruitingPanel : upcomingMatchup && gamePreview(null, upcomingMatchup, {
-                showEmpty: false, nextLabel: "Next game preview",
-              })}
+              <div className="schoolCardStack">
+                <SchoolSchedule schedule={schedule} teamId={teamId} data={data} year={year} />
+                <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
+              </div>
+              <div className="schoolCardStack">
+                {recruitingFocus ? recruitingPanel : upcomingMatchup && gamePreview(null, upcomingMatchup, {
+                  showEmpty: false, nextLabel: "Next game preview",
+                })}
+                <div className="schoolStatStacks">
+                  <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} roster={data.stats?.players} year={year} />
+                  <div className="schoolCardStack">
+                    <ImpactPlayers players={data.stats?.impactPlayers.get(teamId)} names={data.stats?.names} year={year} />
+                    <TeamInjuries snapshot={snapshot} teamId={teamId} year={year} injuryProfiles={injuryProfiles} />
+                  </div>
+                </div>
+              </div>
             </div>
           </>}
-          {!compact && <div className="dynastyHomeTeamPanels schoolPhaseTeamPanels">
-            <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} year={year} />
-            <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
-            <TeamInjuries snapshot={snapshot} teamId={teamId} year={year} injuryProfiles={injuryProfiles} />
-          </div>}
         </article>
       );
     })}

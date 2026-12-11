@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activePollForEdition, featuredSeasonStats, pollForEdition, rankedTeamLeaders, topRatedMatchupPlayers, topSeasonPlayers } from "../src/features/dynastyHome/homeStats.js";
+import { activePollForEdition, featuredSeasonStats, pollForEdition, playerRankOrdinal, rankedTeamLeaders, schoolImpactPlayers, topRatedMatchupPlayers, topSeasonPlayers } from "../src/features/dynastyHome/homeStats.js";
 
 test("headline picks the featured player's stat group before position", () => {
   const player = { position: 1, rushYds: 565, rushAtt: 119, rushTd: 7, recvYds: 41, recvTd: 0, recvCat: 4 };
@@ -76,4 +76,26 @@ test("team leader ranks count qualified opponents, exclude other teams, and leav
   assert.equal(rank("1", "rushYds"), null);
   assert.equal(rank("1", "defSack"), 2);
   assert.equal(rank("3", "passYds"), null);
+});
+
+test("leader ranking labels use English ordinals including teen exceptions", () => {
+  assert.deepEqual([1, 2, 3, 5, 11, 12, 13, 18, 21, 112].map(playerRankOrdinal),
+    ["1st", "2nd", "3rd", "5th", "11th", "12th", "13th", "18th", "21st", "112th"]);
+});
+
+test("My School resolves only designated players on that season's roster", () => {
+  const roster = new Map([
+    [170, { tgid: "2", playerUid: "impact", povr: 80 }],
+    [171, { tgid: "2", playerUid: "not-designated", povr: 99 }],
+    [172, { tgid: "5", playerUid: "wrong-team", povr: 98 }],
+    [173, { tgid: "2", playerUid: "impact2", povr: 82 }],
+    [174, { tgid: "2" }],
+  ]);
+  const teams = [{ tgid: "2", impactPlayerPgids: [170, 172, 173, 174, 175] },
+    { tgid: "3", impactPlayerPgids: [] }, { tgid: "4" }, { tgid: "5", impactPlayerPgids: [172] }];
+  const impacts = schoolImpactPlayers(teams, new Set(["2", "3", "4"]), roster);
+  assert.deepEqual(impacts.get("2").map(({ playerUid }) => playerUid), ["impact2", "impact"]);
+  assert.deepEqual(impacts.get("3"), []);
+  assert.equal(impacts.has("4"), false);
+  assert.equal(impacts.has("5"), false);
 });

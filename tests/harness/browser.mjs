@@ -384,7 +384,16 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const passing = pane("Player leaders").getByRole("listitem").filter({ hasText: "Passing yards" });
       await passing.getByRole("link", { name: "Bryce Underwood" }).waitFor();
       await passing.getByText("1,403", { exact: true }).waitFor();
-      await passing.getByLabel(/^Rank \d+ among qualified players$/).waitFor();
+      const passingRank = passing.getByLabel(/^Rank \d+ among qualified players$/);
+      await passingRank.waitFor();
+      check("player leader rank is an ordinal and the jersey remains distinct",
+        [/^\d+(st|nd|rd|th)$/.test(await passingRank.innerText()),
+          /^#\d+ · QB · \w+$/.test(await passing.locator(".playerIdentitySecondary").last().innerText())], [true, true]);
+      const impact = pane("Impact players");
+      await impact.getByRole("link", { name: "Rod Moore", exact: true }).waitFor();
+      check("My School uses the four saved impact designations rather than depth-chart ratings",
+        (await impact.getByRole("link").allTextContents()).sort(),
+        ["Andrew Marsh", "John Henry Daley", "Jyaire Hill", "Rod Moore"]);
       check("player leaders omit the season totals subtitle",
         await pane("Player leaders").getByText("Season totals", { exact: true }).count(), 0);
       const totalYards = pane("Team stats").getByRole("listitem").filter({ hasText: "Total yards" });
@@ -399,10 +408,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const injured = pane("Injuries").getByRole("listitem").filter({ hasText: "JJ Buchanan" });
       await injured.getByText("1 Week", { exact: true }).waitFor();
       await injured.getByText("#6 · WR · SO · 87 OVR", { exact: true }).waitFor();
-      const upcomingSchedule = pane("Upcoming schedule");
+      const upcomingSchedule = pane("Team schedule");
       const nextOpponents = upcomingSchedule.getByRole("listitem");
-      check("all six remaining games are visible after the featured next matchup",
-        await nextOpponents.getByRole("link").allTextContents(),
+      check("all six remaining games follow the featured next matchup within the full schedule",
+        (await nextOpponents.getByRole("link").allTextContents()).slice(-6),
         ["Indiana", "Rutgers", "Michigan State", "Oregon", "UCLA", "Ohio State"]);
       await nextOpponents.filter({ hasText: "Michigan State" }).getByText("Battle for the Paul Bunyan Trophy", { exact: true }).waitFor();
       await nextOpponents.filter({ hasText: "Rutgers" }).locator('time[datetime="18:00"]').waitFor();
@@ -525,10 +534,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await openerBox.getByText("(1-0, 0-0 ACC)", { exact: true }).waitFor();
       await openerBox.getByText("(0-1, 0-0 SEC)", { exact: true }).waitFor();
       await page.setViewportSize({ width: 1920, height: 1080 });
-      await preview(finals).nth(7).waitFor();
-      check("a full-width score grid fits eight finals in four columns",
+      await preview(finals).nth(9).waitFor();
+      check("a full-width score grid fits ten finals in five columns",
         await preview(finals).evaluateAll((items) => [items.length,
-          new Set(items.map((item) => Math.round(item.getBoundingClientRect().left))).size]), [8, 4]);
+          new Set(items.map((item) => Math.round(item.getBoundingClientRect().left))).size]), [10, 5]);
       await page.setViewportSize({ width: 1600, height: 1000 });
       check("a road winner also gets the magazine chevron",
         await openerBox.locator(".winnerCaret").evaluateAll((carets) => carets.map((item) => item.parentElement.textContent.trim())), ["39"]);

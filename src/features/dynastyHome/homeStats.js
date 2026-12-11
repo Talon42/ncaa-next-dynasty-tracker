@@ -49,6 +49,24 @@ export function rankedTeamLeaders(rows, allowedTeams, controlledTeams, teamGames
   return teamLeaders;
 }
 
+const ordinalRule = new Intl.PluralRules("en-US", { type: "ordinal" });
+const ordinalSuffix = { one: "st", two: "nd", few: "rd", other: "th" };
+export const playerRankOrdinal = (rank) => `${rank}${ordinalSuffix[ordinalRule.select(rank)]}`;
+
+export function schoolImpactPlayers(teams, controlledTeams, playersByPgid) {
+  const byTeam = new Map();
+  for (const team of teams) {
+    const id = String(team.tgid);
+    if (!controlledTeams.has(id) || !Array.isArray(team.impactPlayerPgids)) continue;
+    const players = team.impactPlayerPgids.flatMap((pgid) => {
+      const player = playersByPgid.get(pgid);
+      return player?.playerUid && String(player.tgid) === id ? [player] : [];
+    }).sort((a, b) => (b.povr ?? -1) - (a.povr ?? -1));
+    byTeam.set(id, players);
+  }
+  return byTeam;
+}
+
 const storyStats = {
   passing: [["passYds", "Pass yds"], ["passTd", "Pass TD"], ["passComp", "Completions"]],
   rushing: [["rushYds", "Rush yds"], ["rushTd", "Rush TD"], ["rushAtt", "Carries"]],

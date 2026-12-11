@@ -166,17 +166,25 @@
 .schoolSpotlightEmpty { padding: var(--space-16); border-block-start: 2px solid var(--school-spotlight-accent); background: #101923c9; }
 .schoolSpotlightDetails {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(265px, .85fr) minmax(0, 2fr);
   align-items: start;
   gap: var(--space-12);
   margin-block-start: var(--space-12);
 }
-.schoolSpotlightDetails:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.schoolCardStack, .schoolStatStacks {
+  display: grid;
+  align-content: start;
+  align-items: start;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.schoolStatStacks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.schoolImpactPlayers h4 { margin-block-end: 6px; }
+.schoolImpactPlayers li { padding-block: 6px; }
 .schoolSpotlightDetails .dynastyHomeGamePreview { margin: 0; grid-template-columns: minmax(0, 1fr); }
 .schoolSpotlightDetails .dynastyHomeNextBody { grid-template-columns: minmax(0, 1fr); }
 .schoolSpotlightDetails .dynastyHomeWatch { border: 0; border-block-start: 1px solid var(--border); padding: var(--space-12) 0 0; }
 .schoolSpotlightDetails .schoolRecruitingFocus { margin: 0; padding: var(--space-12); border: 1px solid var(--border); background: var(--panel); }
-.mySchoolDashboard .dynastyHomeTeamPanels { align-items: start; }
 
 .schoolScheduleList { list-style: none; padding: 0; margin: var(--space-8) 0 0; }
 .schoolScheduleList li { grid-template-columns: minmax(0, 1fr) minmax(4ch, auto) minmax(7ch, auto); }
@@ -187,13 +195,8 @@
 .schoolScheduleList li > :is(time, button, small) { text-align: end; justify-self: end; }
 .schoolScheduleList li time { white-space: nowrap; }
 .schoolScheduleList [data-school-result="win"] { color: var(--school-spotlight-accent); }
-@container dynasty-home (width >= 1020px) {
-  .schoolSpotlightDetails:has(> :only-child) .schoolScheduleList {
-    display: grid;
-    column-gap: var(--space-24);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .schoolSpotlightDetails:has(> :only-child) .schoolScheduleList li:last-child { border-bottom: 1px solid var(--border); }
+@container dynasty-home (width < 720px) {
+  .schoolStatStacks { grid-template-columns: minmax(0, 1fr); }
 }
 
 @keyframes schoolSpotlightEnter {

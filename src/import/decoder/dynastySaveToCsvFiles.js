@@ -5,6 +5,7 @@ import { extractDb08ChunksFromDynastySave } from "./extractDynastyDb.js";
 import { parseDb08TableDirectory, sliceDb08TableBytes } from "./db08.js";
 import { getScheduledPostseasonEvents } from "../../domain/games/postseasonMeta.js";
 import { buildSchoolProfiles } from "../../domain/games/schoolProfile.js";
+import { impactPlayerIds } from "../../domain/players/playerRosterIds.js";
 import { isSeniorBowlTeam } from "../../domain/games/gameResults.js";
 
 export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
@@ -95,6 +96,11 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
     files.push(toCsv(tableName, rows, layout.tables[tableName], extraColumns));
   }
   progress.schoolProfiles = buildSchoolProfiles(extras.get("TEAM") ?? [], optional("STAD"));
+  const activePlayerIds = new Set((extras.get("PLAY") ?? []).filter((player) => player.PTYP !== 3).map((player) => player.PGID));
+  progress.impactPlayersByTeam = Object.fromEntries((extras.get("TEAM") ?? []).flatMap((team) => {
+    const ids = impactPlayerIds(team);
+    return ids ? [[team.TGID, ids.filter((id) => activePlayerIds.has(id))]] : [];
+  }));
   Object.assign(progress, buildDynastyHomeExtras({
     covers: optional("MCOV"), injuries: optional("INJY"), quarters: optional("WQTS"), accomplishments: optional("PLAC"),
     schedule: scheduleRows, bowls: bowlRows, teams: extras.get("TEAM") ?? [],

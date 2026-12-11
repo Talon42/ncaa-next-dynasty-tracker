@@ -1396,13 +1396,16 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         await db.games.bulkUpdate(boxUpdates);
         await db.dynasties.update(dynastyId, { recordHistoryRevision: crypto.randomUUID() });
       }
-      if (plan?.archivedComplete && !plan.stale && progress?.schoolProfiles) {
+      if (plan?.archivedComplete && !plan.stale && (progress?.schoolProfiles || progress?.impactPlayersByTeam)) {
         const savedTeams = await db.teamSeasons.where({ dynastyId, seasonYear: year }).toArray();
         const schoolUpdates = savedTeams.flatMap((team) => {
-          const schoolProfile = progress.schoolProfiles[team.tgid];
-          return !team.schoolProfile && schoolProfile ? [{
-            key: [dynastyId, year, team.tgid], changes: { schoolProfile },
-          }] : [];
+          const schoolProfile = progress.schoolProfiles?.[team.tgid];
+          const impactPlayerPgids = progress.impactPlayersByTeam?.[team.tgid];
+          const changes = {
+            ...(!team.schoolProfile && schoolProfile ? { schoolProfile } : {}),
+            ...(team.impactPlayerPgids == null && impactPlayerPgids ? { impactPlayerPgids } : {}),
+          };
+          return Object.keys(changes).length ? [{ key: [dynastyId, year, team.tgid], changes }] : [];
         });
         if (schoolUpdates.length) await db.teamSeasons.bulkUpdate(schoolUpdates);
       }
@@ -1593,6 +1596,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     tcrk: toNumberOrNull(r.TCRK ?? r.tcrk),
     ocap: toNumberOrNull(r.OCAP ?? r.ocap),
     dcap: toNumberOrNull(r.DCAP ?? r.dcap),
+    ...(progress?.impactPlayersByTeam?.[normId(r.TGID)] ? { impactPlayerPgids: progress.impactPlayersByTeam[normId(r.TGID)] } : {}),
     ...(progress?.schoolProfiles?.[normId(r.TGID)] ? { schoolProfile: progress.schoolProfiles[normId(r.TGID)] } : {}),
   }));
 
