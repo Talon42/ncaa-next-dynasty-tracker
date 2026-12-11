@@ -81,6 +81,21 @@ test("a missing required CFP placeholder fails source-backed schedule validation
   assert.ok(r.checks.some((entry) => entry.id === "POST-01" && entry.scope.table === "required postseason placeholders"));
 });
 
+test("a pending CFP matchup validates the kickoff time already stored on its schedule slot", () => {
+  const source = { SCHD: [{ SEWN: "19", SGNM: "9", GHTG: "1", GATG: "511", GSTA: "0", GHSC: "0", GASC: "0", GTOD: "720" }],
+    BOWL: [{ SEWN: "19", SGNM: "9", BNME: "Orange Bowl" }] };
+  const game = { ...scope, seasonYear: scope.year, week: 19, sgnm: 9, homeTgid: "1", awayTgid: "511", homeScore: null, awayScore: null,
+    isExhibition: false, bowlName: "Orange Bowl" };
+  const state = (kickoffMinutes) => ({ games: [{ ...game, kickoffMinutes }],
+    bowlGames: [{ ...scope, seasonYear: scope.year, sewn: 19, sgnm: 9, bnme: "Orange Bowl" }] });
+  const good = report();
+  validateSchedule({ report: good, scope, source, state: state(720) });
+  assert.deepEqual(good.checks, []);
+  const bad = report();
+  validateSchedule({ report: bad, scope, source, state: state(900) });
+  assert.ok(bad.checks.some((entry) => entry.id === "POST-01" && entry.scope.table === "required postseason placeholders"));
+});
+
 test("career totals use unique stat keys, preserve maxima, and retain zero games", () => {
   const totals = computePlayerCareerTotals([
     { gpOff: 2, gpDef: 0, passYds: 120, rushTd: 2, fgm: 1, fgLong: 42 },

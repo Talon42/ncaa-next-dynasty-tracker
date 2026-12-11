@@ -94,6 +94,10 @@ export function validateCoaches(context) {
 }
 
 const slot = (week, stage) => week + "/" + stage;
+const sourceKickoff = (raw) => {
+  const minutes = /^[0-9]+$/.test(raw ?? "") ? Number(raw) : -1;
+  return minutes >= 0 && minutes <= 1439 ? minutes : null;
+};
 
 export function validateSchedule(context) {
   const bowls = new Map(context.source.BOWL.map((r) => [slot(r.SEWN, r.SGNM), r.BNME.trim()]));
@@ -111,11 +115,10 @@ export function validateSchedule(context) {
       continue;
     }
     const complete = row.GSTA === "1" || row.GSTA === "2";
-    const kickoff = /^[0-9]+$/.test(row.GTOD ?? "") ? Number(row.GTOD) : -1;
     expected.push({
       week: Number(row.SEWN), sgnm: Number(row.SGNM), homeTgid: row.GHTG, awayTgid: row.GATG,
       homeScore: complete ? Number(row.GHSC) : null, awayScore: complete ? Number(row.GASC) : null,
-      kickoffMinutes: kickoff >= 0 && kickoff <= 1439 ? kickoff : null,
+      kickoffMinutes: sourceKickoff(row.GTOD),
       isExhibition: exhibition, bowlName: bowl || (exhibition ? "Senior Bowl" : null),
     });
   }
@@ -154,6 +157,7 @@ export function validateSchedule(context) {
     week: Number(row.SEWN), sgnm: Number(row.SGNM), homeTgid: row.GHTG, awayTgid: row.GATG,
     homeScore: null, awayScore: null, isExhibition: false,
     bowlName: bowls.get(slot(row.SEWN, row.SGNM)) || null,
+    kickoffMinutes: sourceKickoff(row.GTOD),
   }));
   const actualPlaceholders = actual.filter((row) => !row.isExhibition &&
     ((row.homeTgid === "511") !== (row.awayTgid === "511")));
