@@ -226,24 +226,10 @@
 
 .brandedProfileWatermark {
   position: absolute;
+  inset: 0;
   z-index: 0;
-  top: 0;
-  right: 0;
-  bottom: 4px;
-  left: var(--branded-profile-logo-edge);
   overflow: hidden;
   pointer-events: none;
-}
-
-.brandedProfileWatermark img {
-  position: absolute;
-  top: 50%;
-  right: clamp(32px, 9vw, 100px);
-  width: 378px;
-  height: 378px;
-  object-fit: contain;
-  opacity: 0.1;
-  transform: translateY(-50%);
 }
 
 .brandedProfileHeader > :not(.brandedProfileWatermark) {
@@ -488,11 +474,6 @@
 
 }
 
-.teamProfilePage .teamProfileContext {
-  margin-bottom: var(--space-8);
-  text-align: center;
-}
-
 .teamProfilePage .teamProfileSection h3 {
   margin: 0 0 var(--space-12);
   padding-bottom: var(--space-8);
@@ -517,14 +498,4 @@
 
 .brandedProfileHeaderCompact {
   --branded-profile-tint-width: clamp(112px, 30cqw, 224px);
-}
-
-.brandedProfileHeaderCompact .brandedProfileWatermark {
-  left: 0;
-}
-
-.brandedProfileHeaderCompact .brandedProfileWatermark img {
-  right: 0;
-  width: 260px;
-  height: 260px;
 }

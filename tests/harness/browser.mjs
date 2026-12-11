@@ -208,6 +208,18 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await teamHomeLink.click();
       const teamProfile = page.getByRole("dialog", { name: "Team profile", exact: true });
       await teamProfile.getByRole("heading", { name: /^Michigan Wolverines/, level: 2 }).waitFor();
+      const teamHeader = teamProfile.locator(".brandedProfileHeaderTeam");
+      await teamHeader.getByText("4-1", { exact: true }).waitFor();
+      await teamHeader.getByText("2-0 Big Ten", { exact: true }).waitFor();
+      const watermarkStyle = (root) => root.locator(".teamLogoWatermark").evaluate((node) => {
+        const css = getComputedStyle(node);
+        const transform = new DOMMatrixReadOnly(css.transform);
+        return [css.opacity, css.aspectRatio, Math.round(Math.atan2(transform.b, transform.a) * 180 / Math.PI)];
+      });
+      const profileWatermark = await watermarkStyle(teamHeader);
+      check("team and magazine use the same watermark treatment",
+        [profileWatermark, await watermarkStyle(home.locator(".dynastyHomeCover"))],
+        [["0.12", "350 / 290", -10], profileWatermark]);
       const profileSchool = teamProfile.getByRole("region", { name: "School summary" });
       for (const detail of ["Michigan Stadium", "Ann Arbor, MI", "112,402", "#10"]) {
         await profileSchool.getByText(detail, { exact: true }).waitFor();

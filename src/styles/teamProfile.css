@@ -1,0 +1,49 @@
+.brandedProfileHeaderTeam {
+  --branded-profile-logo-size: 70px;
+  --branded-profile-header-gap: 16px;
+  --branded-profile-header-inline-padding: 18px;
+  padding: 13px var(--branded-profile-header-inline-padding);
+  grid-template-columns: var(--branded-profile-logo-size) minmax(0, 1fr) max-content;
+  margin: 0;
+  border-bottom-width: 2px;
+  background-image: linear-gradient(105deg,
+    color-mix(in srgb, var(--branded-profile-primary-color) 44%, var(--panel-elevated)),
+    var(--panel-elevated));
+}
+.brandedProfileHeaderTeam .brandedProfileLogo { width: var(--branded-profile-logo-size); height: var(--branded-profile-logo-size); }
+.brandedProfileHeaderTeam .teamProfileName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-block-end: 4px;
+  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+  overflow-wrap: anywhere;
+}
+.teamProfileRank {
+  font-size: .72rem;
+  line-height: 1.2;
+  font-weight: 650;
+  color: #f3d086;
+  padding: 3px 5px;
+  border: 1px solid #e0be6350;
+  background: #e0be6318;
+}
+.teamProfileRecord { display: grid; justify-items: end; gap: 3px; text-align: end; font-variant-numeric: tabular-nums; }
+.teamProfileRecord span { color: var(--text-secondary); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; }
+.teamProfileRecord strong { font-size: 1.8rem; line-height: 1; }
+.teamProfileRecord small { color: var(--text-secondary); font-size: .75rem; }
+.teamProfileScheduleControls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: 12px 8px; }
+.teamProfileScheduleControls h3 { margin: 0; font-size: 1rem; font-weight: 650; }
+
+@media (max-width: 700px) {
+  .brandedProfileHeaderTeam {
+    --branded-profile-logo-size: 54px;
+    --branded-profile-header-gap: 10px;
+    --branded-profile-header-inline-padding: 12px;
+    grid-template-columns: var(--branded-profile-logo-size) minmax(0, 1fr);
+  }
+  .brandedProfileHeaderTeam .brandedProfileStatus { grid-column: 2; grid-row: 2; justify-self: start; margin: 0; width: auto; }
+  .teamProfileRecord { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; text-align: start; }
+  .teamProfileRecord strong { font-size: 1.1rem; }
+}

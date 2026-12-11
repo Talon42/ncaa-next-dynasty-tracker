@@ -7,7 +7,8 @@ import { readSeasonFilter, writeSeasonFilter } from "../../utils/seasonFilter";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../../services/logoService";
 import { hasSeasonGameResult, identifyBowlGames, isAssignedMatchup, isSeniorBowlTeam } from "../../domain/games/gameResults";
 import SchoolSummary from "../../components/football/SchoolSummary";
-import HeaderLogo from "../../components/football/HeaderLogo";
+import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
+import { summarizeTeamRecord } from "../../domain/games/gameFinalRecords";
 import { createPostseasonLogoResolver } from "../../domain/games/postseasonMeta";
 import { TeamSeasonResults, TeamResultsTable } from "./TeamResults";
 
@@ -255,7 +256,14 @@ useEffect(() => {
       setCoachName(coachDisplay);
       setCoachId(coachRow ? String(coachRow.ccid ?? "") : "");
 
-      setSchoolDetails({ teamId: teamTgid, selection: seasonYear, team: rankRow, coach: coachRow });
+      const conferences = new Map(teamSeasonsAll
+        .filter((team) => Number(team.seasonYear) === rankSeason)
+        .map((team) => [String(team.tgid), String(team.cgid ?? "")]));
+      const finals = teamGamesAll.filter((game) => Number(game.seasonYear) === rankSeason && hasSeasonGameResult(game));
+      setSchoolDetails({
+        teamId: teamTgid, selection: seasonYear, team: rankRow, coach: coachRow, year: rankSeason,
+        record: summarizeTeamRecord(finals, teamTgid, conferences),
+      });
 
       const computeRecordForSeason = (year) => {
         const teamGames = teamGamesAll
@@ -389,94 +397,62 @@ useEffect(() => {
     );
   }
 
+  const details = schoolDetails?.teamId === teamTgid && schoolDetails.selection === seasonYear ? schoolDetails : null;
+  const record = details?.record;
   return (
     <div className="teamProfilePage">
-      <p className="pageHeaderContext profileHeaderContext teamProfileContext">Team Profile</p>
-      {/* Centered logo */}
-      <div className="headerLogoWrap">
-        <HeaderLogo src={teamLogo} fallbackSrc={FALLBACK_LOGO} alt={teamName} />
-      </div>
+      <BrandedProfileHeader
+        variant="team"
+        teamName={details?.team?.tdna || teamName}
+        logoUrl={teamLogo}
+        logoAlt={teamName}
+        identity={<>
+          <p className="brandedProfileSchoolContext">Team profile</p>
+          <h2 className="brandedProfileName teamProfileName">
+            <span>{teamName}</span>
+            {teamRank != null && <span className="teamProfileRank" title="Coaches Poll rank">#{teamRank}</span>}
+          </h2>
+          {(coachName || record?.conference) && <div className="brandedProfileMeta">
+            {coachName && <span>{coachId
+              ? <ProfileLink to={`/coach/${coachId}`}>{coachName}</ProfileLink>
+              : coachName}</span>}
+            {record?.conference && <span>{record.conference}</span>}
+          </div>}
+        </>}
+        status={Number.isInteger(details?.year) && record && <div className="teamProfileRecord">
+          <span>{details.year} record</span>
+          <strong>{record.overall}</strong>
+          {record.conferenceRecord && <small>{record.conferenceRecord} {record.conference}</small>}
+        </div>}
+      />
 
-      {/* Centered team name */}
-      <h2
-        style={{
-          marginTop: 0,
-          marginBottom: 6,
-          textAlign: "center",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          gap: 8,
-          flexWrap: "wrap",
-          lineHeight: 1.1,
-        }}
-      >
-        <span>{teamName}</span>
-        {teamRank != null ? (
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              minWidth: 28,
-              padding: "2px 8px",
-              borderRadius: 999,
-              border: "1px solid rgba(224, 190, 99, 0.45)",
-              background: "rgba(224, 190, 99, 0.18)",
-              fontSize: 12,
-              fontWeight: 800,
-              lineHeight: 1.2,
-            }}
-            title="Coach's Poll Rank"
-          >
-            #{teamRank}
-          </span>
-        ) : null}
-      </h2>
+      {details && <SchoolSummary team={details.team} coach={details.coach} />}
 
-      {coachName ? (
-        <div className="kicker" style={{ textAlign: "center", marginBottom: 6 }}>
-          {seasonYear === "All" ? "Current Coach: " : "Coach: "}
-          {coachId ? (
-            <ProfileLink to={`/coach/${coachId}`} style={{ color: "inherit", textDecoration: "none" }}>
-              {coachName}
-            </ProfileLink>
+      <div className="teamProfileScheduleControls">
+        <h3>Schedule / Results</h3>
+        <select
+          value={seasonYear}
+          onChange={(e) => {
+            const next = e.target.value;
+            setSeasonYear(next);
+            writeSeasonFilter(next);
+          }}
+          disabled={!hasSeasons}
+          aria-label="Season"
+        >
+          {!hasSeasons ? (
+            <option value="">No seasons uploaded</option>
           ) : (
-            coachName
+            <>
+              <option value="All">All</option>
+              {seasonOptions.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </>
           )}
-        </div>
-      ) : null}
-
-      {schoolDetails?.teamId === teamTgid && schoolDetails.selection === seasonYear &&
-        <SchoolSummary team={schoolDetails.team} coach={schoolDetails.coach} />}
-
-      {/* Season filter row */}
-      <div className="hrow" style={{ alignItems: "flex-start" }}>
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-          <select
-            value={seasonYear}
-            onChange={(e) => {
-              const next = e.target.value;
-              setSeasonYear(next);
-              writeSeasonFilter(next);
-            }}
-            disabled={!hasSeasons}
-            aria-label="Season"
-          >
-            {!hasSeasons ? (
-              <option value="">No seasons uploaded</option>
-            ) : (
-              <>
-                <option value="All">All</option>
-                {seasonOptions.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </>
-            )}
-          </select>
-        </div>
+        </select>
       </div>
 
       {!hasSeasons ? (

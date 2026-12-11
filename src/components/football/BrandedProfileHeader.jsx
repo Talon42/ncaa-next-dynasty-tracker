@@ -34,24 +34,25 @@ export default function BrandedProfileHeader({
 
   const resolvedLogo = logoUrl || (fallbackLogo ? TEAM_LOGO_FALLBACK : "");
   const compact = variant === "compact";
+  const team = variant === "team";
 
   return (
     <header
-      className={`brandedProfileHeader${compact ? " brandedProfileHeaderCompact" : ""}`}
+      className={`brandedProfileHeader${compact ? " brandedProfileHeaderCompact" : ""}${team ? " brandedProfileHeaderTeam" : ""}`}
       data-has-logo={compact ? Boolean(resolvedLogo) : undefined}
       style={style}
     >
       {resolvedLogo ? (
         <>
           <div className="brandedProfileWatermark" aria-hidden="true">
-            <img src={resolvedLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
+            <img className="teamLogoWatermark" src={resolvedLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
           </div>
           <div className="brandedProfileLogo">
             <HeaderLogo
               src={resolvedLogo}
               fallbackSrc={fallbackLogo ? TEAM_LOGO_FALLBACK : undefined}
               alt={logoAlt || teamName || "Team"}
-              size={112}
+              size={team ? 70 : 112}
             />
           </div>
         </>

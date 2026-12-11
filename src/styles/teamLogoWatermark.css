@@ -1,0 +1,14 @@
+/* Branded profiles and magazine covers use the same cropped logo treatment. */
+.teamLogoWatermark {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 8%;
+  inline-size: min(350px, 72%);
+  aspect-ratio: 350 / 290;
+  object-fit: contain;
+  opacity: .12;
+  transform: translateY(-50%) rotate(-10deg);
+  pointer-events: none;
+}
+
+.dynastyHomeCoverStory > .teamLogoWatermark { z-index: -1; }

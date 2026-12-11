@@ -38,16 +38,21 @@ export function gamePreviewRecords(game, games, conferences, editionWeek) {
   return matchupRecords([String(game.awayTgid), String(game.homeTgid)], priorResults, conferences);
 }
 
+export function summarizeTeamRecord(results, teamId, conferences) {
+  const id = String(teamId);
+  const outcomes = results.filter((row) => includesTeam(row, id));
+  const overall = formatTeamRecord(outcomes, id);
+  const conferenceId = conferences?.get(id);
+  const conference = CONFERENCES_BY_CGID[conferenceId] ?? null;
+  const conferenceGames = conference && conference !== "Independent" ? outcomes.filter((row) =>
+    !row.bowlName && conferences.get(String(row.awayTgid)) === conferenceId &&
+    conferences.get(String(row.homeTgid)) === conferenceId) : null;
+  return { overall, conference, conferenceRecord: conferenceGames ? formatTeamRecord(conferenceGames, id) : null };
+}
+
 function matchupRecords(teams, results, conferences) {
   return Object.fromEntries(teams.map((id) => {
-    const outcomes = results.filter((row) => includesTeam(row, id));
-    const overall = formatTeamRecord(outcomes, id);
-    const conferenceId = conferences?.get(id);
-    const conference = CONFERENCES_BY_CGID[conferenceId];
-    if (!conference || conference === "Independent") return [id, overall];
-    const conferenceGames = outcomes.filter((row) => !row.bowlName &&
-      conferences.get(String(row.awayTgid)) === conferenceId &&
-      conferences.get(String(row.homeTgid)) === conferenceId);
-    return [id, `${overall}, ${formatTeamRecord(conferenceGames, id)} ${conference}`];
+    const { overall, conferenceRecord, conference } = summarizeTeamRecord(results, id, conferences);
+    return [id, conferenceRecord ? `${overall}, ${conferenceRecord} ${conference}` : overall];
   }));
 }

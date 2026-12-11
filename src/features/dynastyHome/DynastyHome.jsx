@@ -218,7 +218,7 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
     <div className="dynastyHomeCoverBody">
       <div className="dynastyHomeCoverStory">
         <h2 className="dynastyHomeKicker" id="dynasty-home-cover"><CoverGlyph /> <span>Athalon Sports{team && <> · <ProfileLink to={`/team/${cover.teamId}?season=${year}`}>{team}</ProfileLink></>}</span></h2>
-        {cover && <TeamMark teamId={cover.teamId} logos={logos} className="dynastyHomeCoverWatermark" />}
+        {cover && <TeamMark teamId={cover.teamId} logos={logos} className="teamLogoWatermark" />}
         {cover ? <>
           <h3>{cover.headline}</h3>
           {cover.summary && <p>{cover.summary}</p>}

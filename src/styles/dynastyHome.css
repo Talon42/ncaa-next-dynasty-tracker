@@ -303,20 +303,6 @@
 .dynastyHomeCoverStory h2 a { color: inherit; }
 .dynastyHomeCoverStory h3 { margin: 8px 0 0; font: 700 clamp(1.45rem, 3.2cqi, 2.45rem)/1.08 Georgia, serif; overflow-wrap: anywhere; }
 .dynastyHomeCoverStory p { margin: 8px 0 0; max-width: 56ch; }
-.dynastyHomeCoverWatermark {
-  position: absolute;
-  z-index: -1;
-  width: min(54%, 350px);
-  height: 175%;
-  right: -38px;
-  top: -37.5%;
-  object-fit: contain;
-  object-position: right;
-  transform: translateY(29%) scale(2.1);
-  transform-origin: right center;
-  opacity: .13;
-  pointer-events: none;
-}
 .dynastyHomeCoverFeature { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; margin-top: 10px; color: var(--muted); font-size: .84rem; }
 .dynastyHomeCoverFeature strong { color: var(--text); }
 .dynastyHomeCoverPlayerDetails { font-size: .76rem; white-space: nowrap; }
