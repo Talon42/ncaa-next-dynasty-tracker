@@ -12,6 +12,7 @@ import { pickTeamAccentColor } from "../../services/teamColorService";
 import { PLAYER_IDS_PER_TEAM } from "../../domain/players/playerRosterIds";
 import HeaderLogo from "../../components/football/HeaderLogo";
 import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
+import ProfileOverallRating from "../../components/football/ProfileOverallRating";
 import RecruitingStars from "../../components/football/RecruitingStars";
 import RecruitingClassInfo from "../../components/football/RecruitingClassInfo";
 import { ONE_DECIMAL_KEYS, POSITION_LABELS, STAT_DEFS, classLabel, derivedValue, getPlayerStatsPageDefs, positionLabel, rowHasStatsForTab } from "../../domain/players/playerStatsUtils";
@@ -758,13 +759,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
     </div>
   );
   const overallRatingDisplay = (
-    <div
-      className="playerProfileOverallRating"
-      title={ovr == null ? "Overall rating" : `Overall rating ${ovr}`}
-      aria-label={ovr == null ? "Overall rating" : `Overall rating ${ovr} out of 99`}
-    >
-      <div className="playerProfileOverallValue">{ovr == null ? "-" : ovr}</div>
-      <div className="playerProfileOverallLabel">OVR</div>
+    <ProfileOverallRating overall={ovr} teamName={teamName}>
       <RecruitingStars
         count={identity?.recruitingCaliberStars}
         source={identity?.recruitingCaliberSource}
@@ -777,7 +772,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
           ? "" : positionLabel(identity.recruitingOriginalPosition)}
         classYear={identity?.recruitingClassYear}
       />
-    </div>
+    </ProfileOverallRating>
   );
   const prideStickerBadge = (
     <div

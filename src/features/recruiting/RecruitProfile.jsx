@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import ProfilePageModal from "../../components/modals/ProfilePageModal";
 import BrandedProfileHeader from "../../components/football/BrandedProfileHeader";
+import ProfileOverallRating from "../../components/football/ProfileOverallRating";
 import RecruitingStars from "../../components/football/RecruitingStars";
 import RecruitingClassInfo from "../../components/football/RecruitingClassInfo";
 import Player from "../players/Player";
@@ -66,14 +67,11 @@ function RecruitProfileStatus({ recruit }) {
   return (
     <div className="recruitProfileStatus" role="group" aria-label="Recruit status">
       {recruit.committed && overall != null && (
-        <div className="playerProfileOverallRating" title={`Overall rating ${overall}`}
-          aria-label={`Overall rating ${overall} out of 99`}>
-          <div className="playerProfileOverallValue">{overall}</div>
-          <div className="playerProfileOverallLabel">OVR</div>
+        <ProfileOverallRating overall={overall} teamName={recruit.committedTeamName}>
           <RecruitingStars count={recruit.stars} profile title={recruit.stars == null
             ? undefined : `Recruiting caliber: ${recruit.stars} star${recruit.stars === 1 ? "" : "s"}`} />
           {classInfo}
-        </div>
+        </ProfileOverallRating>
       )}
       {(!recruit.committed || overall == null) && (recruit.stars != null || classYear != null) && (
         <div className="recruitProfileStarStatus">

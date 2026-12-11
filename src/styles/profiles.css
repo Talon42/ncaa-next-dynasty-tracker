@@ -323,11 +323,21 @@
   text-align: center;
 }
 
+.playerProfileOverallTile {
+  inline-size: 104px;
+  max-inline-size: 100%;
+  border: 1px solid #bac9ef35;
+  background: color-mix(in srgb, var(--branded-profile-primary-color, #101824) 25%, #101824);
+  box-shadow: 0 4px 15px #06080d44;
+}
+
 .playerProfileOverallLabel {
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.7px;
+  padding-block: 5px;
+  background: var(--profile-rating-accent, #ffcb05);
+  color: #141617;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .15em;
   line-height: 1.2;
   text-transform: uppercase;
 }
@@ -383,11 +393,11 @@
 }
 
 .playerProfileOverallValue {
-  font-size: 56px;
-  font-weight: 800;
-  font-style: italic;
-  font-family: var(--app-font-family);
-  line-height: 1;
+  padding: 10px 0 var(--space-8);
+  font-size: 49px;
+  font-weight: 820;
+  line-height: .95;
+  letter-spacing: -.06em;
 }
 
 
@@ -467,9 +477,8 @@
     justify-self: end;
   }
 
-  .playerProfileOverallValue {
-    font-size: 44px;
-  }
+  .playerProfileOverallTile { inline-size: 90px; }
+  .playerProfileOverallValue { font-size: 40px; }
 
 
 }
