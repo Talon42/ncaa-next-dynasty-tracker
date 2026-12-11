@@ -32,3 +32,5 @@ The 404 identity and 2,675 history counts above are historical results from the 
 Player recruiting caliber coverage includes raw Overall in real PLAY-to-`playerSeasonStats` validation, fixture-derived RCPT freshman identity persistence, and legacy persisted player season rows that contain PRLU-decoded Overall but no raw field. The legacy case verifies the decoded star boundaries against an actual PRLU map and confirms that later career ratings do not replace the earliest available estimate.
 
 Class rank coverage checks the shared recruiting-board tie-breaks, transfer exclusion, carried-ID deduplication, final offseason precedence, zero-based `RCRK` conversion, and persisted rank repair for an already calibrated RCPT identity whose current position and Overall have changed.
+
+Player records: native tests cover stable identity, cross-school careers, ties, first-seen editions, reimports, and the preseason cutoff. The browser scenario opens all three scopes from Statistics using a real save. See [the data-source note](../docs/player-records.md) for the separate SETTINGS record book limitation.

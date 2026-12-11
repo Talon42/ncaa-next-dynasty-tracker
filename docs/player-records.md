@@ -1,0 +1,25 @@
+# Player Records data source
+
+This is an archive record book, not NCAA NEXT's built-in historical record book.
+The dynasty fixtures contain player season totals in PSOF, PSDE, PSKI, PSKP and
+PSOL. PSRN and PSRC store player/stat-type ranks, not past holders or mark
+values; PSRN resets at preseason. Antdroid documented NCAA 06's built-in
+record entries in the separate SETTINGS save:
+https://forums.operationsports.com/forums/forum/football/ea-sports-college-football-and-ncaa-football/ncaa-football-rosters/796990-guide-modding-editing-and-porting-psp-ps2-ncaa/page25#post22018062
+
+The tracker uses its validated player-season archive for single-season bests
+and sums additive career metrics by permanent player UID, including separate
+school career totals. Historic baseline aggregation reads one archived season
+at a time and is reused during weekly refreshes; historic repair, rollover and
+backup restoration invalidate the baseline.
+
+The first accepted refresh establishes a benchmark, not a list of broken
+records. Later accepted snapshots store strictly higher marks for the dynasty
+and user school(s), scoped to the edition where first observed. There is no
+claim about the actual game or date of a record, including when weeks were
+skipped. Repeated imports do not duplicate entries, and an already announced
+holder's continuing gains do not create a new story every week. Season-final
+entries remain visible through later editions of that season but cannot carry
+into a new preseason. Historical repairs reset the comparison benchmark without
+rewriting already observed milestones. Record watch data lives with the dynasty
+record in IndexedDB and travels with its backup.

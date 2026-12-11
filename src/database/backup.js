@@ -188,8 +188,11 @@ export async function importDatabase(payload, { keepLocalSources = false } = {})
     }
 
     if (importedDynasties.length) {
-      // A restore invalidates refresh previews made against the local archive.
-      await db.dynasties.bulkPut(importedDynasties.map((dynasty) => ({ ...dynasty, archiveRevision: crypto.randomUUID() })));
+      // A restore invalidates both refresh previews and cached historic record baselines.
+      await db.dynasties.bulkPut(importedDynasties.map((dynasty) => {
+        const revision = crypto.randomUUID();
+        return { ...dynasty, archiveRevision: revision, recordHistoryRevision: revision };
+      }));
     }
 
     for (const tableName of dynTables) {

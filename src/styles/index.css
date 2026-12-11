@@ -30,3 +30,5 @@
 @import "./schoolSummary.css";
 @import "./teamLogoWatermark.css";
 @import "./teamProfile.css";
+
+@import "../features/playerRecords/playerRecords.css";

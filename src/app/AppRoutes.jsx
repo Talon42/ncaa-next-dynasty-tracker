@@ -9,6 +9,7 @@ import ConferenceStandings from "../features/standings/ConferenceStandings";
 import TeamsIndex from "../features/teams/TeamsIndex";
 import TeamStats from "../features/teams/TeamStats";
 import PlayerStats from "../features/players/PlayerStats";
+import PlayerRecords from "../features/playerRecords/PlayerRecords";
 import TeamRosters from "../features/teams/TeamRosters";
 import Recruiting from "../features/recruiting/Recruiting";
 import Player from "../features/players/Player";
@@ -81,7 +82,7 @@ export default function AppRoutes({
   const rootQuery = new URLSearchParams(pageLocation.search);
   const legacySchedule = ["season", "week", "conf", "view"].some((key) => rootQuery.has(key));
   const isWidePage = [
-    "/", "/my-school", "/schedule", "/teams", "/team-stats", "/player-stats", "/team-rosters", "/recruiting",
+    "/", "/my-school", "/schedule", "/teams", "/team-stats", "/player-stats", "/player-records", "/team-rosters", "/recruiting",
     "/coaches", "/postseason", "/player-awards",
   ].includes(pathname) || pathname.startsWith("/coach/") || pathname.startsWith("/player/") || pathname.startsWith("/award/");
 
@@ -113,6 +114,7 @@ export default function AppRoutes({
               <Route path="/teams" element={<TeamsIndex />} />
               <Route path="/team-stats" element={<TeamStats />} />
               <Route path="/player-stats" element={<PlayerStats />} />
+              <Route path="/player-records" element={<PlayerRecords key={activeId} dynasty={activeDynasty} />} />
               <Route path="/team-rosters" element={<TeamRosters />} />
               <Route path="/recruiting" element={<Recruiting key={activeId} dynastyId={activeId}
                 currentYear={activeDynasty?.currentYear} offseasonRecruiting={activeDynasty?.offseasonRecruiting} />} />

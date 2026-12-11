@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import CardActionLink from "../../components/CardActionLink";
 import { useSearchParams } from "react-router-dom";
 import DynastyScoreIdentity, { DynastyTeamRank } from "../../components/football/DynastyScoreIdentity";
@@ -22,6 +22,8 @@ import { loadDynastyGames } from "../../services/dynastyGames";
 import { loadTeamLogos } from "../../services/logoService";
 import TeamOverview from "./TeamOverview";
 import RecruitCommitments from "./RecruitCommitments";
+import RecordMilestones from "../playerRecords/RecordMilestones";
+import { recordsForEdition } from "../../domain/records/playerRecords";
 import { loadHometownLookup } from "../../services/hometownService";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
 import { teamDashboardStats } from "./teamDashboardStats";
@@ -446,6 +448,7 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
   const currentRecruitingWeek = isLoadedYear ? loaded?.recruitingWeek : null;
   const { week, recruitingWeek, recruitingWeeks, value: editionValue } =
     selectHomeEdition(weeks, recruiting, currentRecruitingWeek, params.get("editionWeek"));
+  const milestones = useMemo(() => recordsForEdition(dynasty?.playerRecordWatch, year, week), [dynasty?.playerRecordWatch, year, week]);
   const snapshot = dynasty?.injuryEditions?.[year]?.[week] ??
     (dynasty?.injurySnapshot?.seasonYear === year && dynasty?.injurySnapshot?.week === week ? dynasty.injurySnapshot : null);
   const injuryProfiles = useInjuryProfiles(snapshot, data);
@@ -501,6 +504,8 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
           compact={!schoolOnly} mySchoolHref={`/my-school?editionSeason=${year}&editionWeek=${editionValue}`} />
         {!schoolOnly && <>
           <MagazineCover cover={edition.cover} data={data} year={year} pollSnapshot={dynasty.dynastyPolls?.[year]} />
+          {milestones.length > 0 && <RecordMilestones key={`${year}:${week}`} events={milestones}
+            dynastyId={dynasty.id} teams={data.names} home />}
           {recruitingWeek != null && <RecruitCommitments data={data} year={year} recruitingWeek={recruitingWeek}
             rows={recruiting?.commitmentWeeks?.[recruitingWeek]} />}
           {(recruitingWeek == null || edition.leagueFinals.length > 0 || edition.leagueMatchups.length > 0) &&

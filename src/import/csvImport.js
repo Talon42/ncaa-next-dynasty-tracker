@@ -1,3 +1,5 @@
+import { watchPlayerRecords } from "../domain/records/playerRecords";
+import { recordMarksForRefresh } from "../services/playerRecordService";
 import { gameBoxSlot, mergeGameBoxScore } from "../domain/games/gameBoxScores";
 import Papa from "papaparse";
 import { mergeInjuryEditions, mergeMagazineEditions, mergePollSnapshot, nextInjurySnapshot } from "./magazineArchive.js";
@@ -1979,6 +1981,14 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     }
   }
 
+  const historyChanged = !plan || plan.historical || retainedHistory.length > 0;
+  const loadedSaveStatus = progress?.dynastyPhase && !plan?.historical
+    ? buildLoadedSaveStatus(progress, year, {
+      coaches, teams: teamSeasons, games, postseasonEvents, isEligibleGame: hasSeasonGameResult,
+    }) : null;
+  const recordMarks = plan && !historyChanged && loadedSaveStatus
+    ? await recordMarksForRefresh(dynasty, year, playerSeasonStats) : null;
+
   await db.transaction(
     "rw",
     db.teamSeasons,
@@ -2050,6 +2060,14 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
 
       const archiveRevision = crypto.randomUUID();
       const dynastyPatch = { archiveRevision };
+      if (historyChanged) {
+        dynastyPatch.recordHistoryRevision = archiveRevision;
+        if (d.playerRecordWatch) dynastyPatch.playerRecordWatch = { editions: d.playerRecordWatch.editions, marks: {} };
+      } else if (recordMarks) {
+        dynastyPatch.playerRecordWatch = watchPlayerRecords(d.playerRecordWatch, recordMarks, {
+          seasonYear: year, week: progress.week, final: seasonComplete, teamIds: loadedSaveStatus.userTeamIds,
+        });
+      }
       if (!plan?.historical) {
         const previous = d.inSeasonRecruitCommitments?.[year];
         const commitments = archiveInSeasonCommitments(previous, progress, recruits, new Set(teamSeasons.map((row) => row.tgid)));
@@ -2064,14 +2082,12 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       if (injuryEditions !== d.injuryEditions) dynastyPatch.injuryEditions = injuryEditions;
       const dynastyPolls = mergePollSnapshot(d.dynastyPolls, year, progress);
       if (dynastyPolls !== d.dynastyPolls) dynastyPatch.dynastyPolls = dynastyPolls;
-      if (progress?.dynastyPhase && !plan?.historical) {
+      if (loadedSaveStatus) {
         if (Array.isArray(progress.notableInjuries)) {
           dynastyPatch.injurySnapshot = nextInjurySnapshot(d.injurySnapshot, year, progress);
         }
         dynastyPatch.dynastyPhase = { ...progress.dynastyPhase, importedAt: new Date().toISOString() };
-        dynastyPatch.loadedSaveStatus = buildLoadedSaveStatus(progress, year, {
-          coaches, teams: teamSeasons, games, postseasonEvents, isEligibleGame: hasSeasonGameResult,
-        });
+        dynastyPatch.loadedSaveStatus = loadedSaveStatus;
       }
       if (plan) {
         if (plan.historical && !seasonComplete) {

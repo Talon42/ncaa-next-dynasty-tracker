@@ -24,6 +24,7 @@ export const navigationGroups = [
     items: [
       { key: "player-stats", label: "Player Stats", path: "/player-stats", icon: "playerChart" },
       { key: "team-stats", label: "Team Stats", path: "/team-stats", icon: "teamChart" },
+      { key: "player-records", label: "Player Records", path: "/player-records", icon: "trophy" },
       { key: "player-awards", label: "Player Awards", path: "/player-awards", icon: "award" },
     ],
   },

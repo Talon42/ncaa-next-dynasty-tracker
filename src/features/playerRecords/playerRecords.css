@@ -1,0 +1,99 @@
+.playerRecordsPage,
+.playerRecordMilestones { container-type: inline-size; }
+
+.playerRecordsIntro { margin: 0 0 var(--space-16); }
+
+.playerRecordsControls,
+.playerRecordsFilters,
+.playerRecordMilestoneHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.playerRecordsControls,
+.playerRecordMilestoneHeader { justify-content: space-between; }
+.playerRecordsControls { margin-block-end: var(--space-12); }
+
+.playerRecordsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-16);
+}
+
+.playerRecordsCategory,
+.playerRecordMilestones {
+  min-inline-size: 0;
+  padding: var(--space-12);
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.playerRecordsCategory h2,
+.playerRecordMilestones h2 {
+  margin: 0 0 var(--space-8);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.playerRecordsCategory .table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.playerRecordsCategory .table tbody td {
+  padding-block: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.playerRecordsCategory .table .statCol { width: 5rem; }
+
+.playerRecordHolder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-block-start: 4px;
+}
+
+.playerRecordHolder .kicker,
+.playerRecordMilestones li .kicker { margin: 0; }
+.playerRecordValue { font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.playerRecordMilestones {
+  border-inline-start: 3px solid var(--red);
+  margin-block-end: var(--space-12);
+}
+
+.playerRecordMilestoneHeader h2 { margin: 0; }
+
+.playerRecordMilestones ul {
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.playerRecordMilestones li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, .5fr) minmax(0, 1fr);
+  gap: var(--space-12);
+  padding-block: var(--space-8);
+  border-block-start: 1px solid var(--border);
+}
+
+.playerRecordMilestones li > div { display: grid; align-content: start; gap: 3px; }
+.playerRecordMilestones .cardActionButton { margin-block-start: var(--space-8); }
+
+@container (max-width: 900px) {
+  .playerRecordsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (max-width: 560px) {
+  .playerRecordsGrid { grid-template-columns: minmax(0, 1fr); }
+  .playerRecordMilestones li { grid-template-columns: minmax(0, 1fr) minmax(86px, .5fr); }
+  .playerRecordMilestones li > div:last-child { grid-column: 1 / -1; }
+}

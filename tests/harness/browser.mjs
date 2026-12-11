@@ -661,6 +661,17 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await page.getByRole("button", { name: "Statistics", exact: true }).click();
       await page.locator("#compact-menu-1").waitFor({ state: "visible" });
       check("only one compact navigation dropdown is open", await page.locator(".compactCategoryMenu").count(), 1);
+      await page.locator("#compact-menu-1").getByRole("menuitem", { name: "Player Records", exact: true }).click();
+      await page.getByRole("heading", { name: "Player Records", exact: true }).waitFor();
+      const book = page.locator(".playerRecordsPage");
+      await book.getByRole("region", { name: "Offense", exact: true }).getByText("Passing yards", { exact: true }).waitFor();
+      await book.getByRole("button", { name: "Career", exact: true }).click();
+      await book.getByText(/Through 2026/).first().waitFor();
+      await book.getByRole("button", { name: "School", exact: true }).click();
+      await book.getByRole("combobox", { name: "School", exact: true }).waitFor();
+      check("school records default to the controlled team",
+        await book.getByRole("combobox", { name: "School", exact: true }).locator("option:checked").textContent(), "Michigan Wolverines");
+      await page.getByRole("button", { name: "Statistics", exact: true }).click();
       await page.locator("#compact-menu-1").getByRole("menuitem", { name: "Player Stats", exact: true }).click();
       await page.waitForURL("**/player-stats**");
       check("compact navigation closes dropdown after routing", await page.locator(".compactCategoryMenu").count(), 0);
