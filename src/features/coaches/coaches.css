@@ -124,3 +124,65 @@
 }
 
 .coachesTable [data-label="Prestige"] .starGlyphs { font-size: .75rem; }
+
+/* The popup uses the same metrics as the full page, with a denser arrangement. */
+.coachProfilePage--compact {
+  container: coach-popup / inline-size;
+}
+
+.coachProfilePage--compact .coachProfileCardsRow {
+  grid-template-rows: auto auto;
+  grid-template-areas: "summary summary" "trophy tendency";
+  gap: 20px var(--space-24);
+}
+
+.coachSummaryStrip {
+  grid-area: summary;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.coachSummaryStripGroup + .coachSummaryStripGroup {
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: 16px;
+}
+
+.coachSummaryStripGroup > .profileSectionTitle { margin: 0; }
+
+.coachSummaryStripMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+.coachSummaryStripMetrics--career { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+.coachProfilePage--compact .coachTrophyRoomCard.profileSection { padding: 14px 16px !important; }
+
+@container coach-popup (width > 925px) {
+  .coachSummaryStripMetrics .profileMetricLabel { white-space: nowrap; }
+}
+
+@container coach-popup (max-width: 925px) {
+  .coachSummaryStrip { grid-template-columns: minmax(0, 1fr); }
+
+  .coachSummaryStripGroup + .coachSummaryStripGroup {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--border);
+    padding-inline-start: 0;
+    padding-block-start: 14px;
+  }
+}
+
+@container coach-popup (max-width: 690px) {
+  .coachProfilePage--compact .coachProfileCardsRow {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas: "summary" "trophy" "tendency";
+  }
+}

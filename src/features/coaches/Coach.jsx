@@ -53,8 +53,24 @@ export default function Coach({ inModal = false }) {
     return { ...row, postseason: result ? [result] : [] };
   }) : seasonRows;
 
+  const careerMetrics = [
+    [inModal ? "Record" : "Career Record", `${coachStats.careerWins ?? "-"}-${coachStats.careerLosses ?? "-"}`],
+    [inModal ? "Postseason" : "Postseason Record", `${coachStats.postseasonWins ?? "-"}-${coachStats.postseasonLosses ?? "-"}`],
+    [inModal ? "Top 25" : "Top-25 Record", `${coachStats.top25Wins ?? "-"}-${coachStats.top25Losses ?? "-"}`],
+    ["Winning Seasons", coachStats.winningSeasons ?? "-"],
+    ["Conf Titles", coachStats.conferenceTitles ?? "-"],
+    ["Nat Titles", coachStats.nationalTitles ?? "-"],
+  ];
+  const teamMetrics = [
+    ["Years with Team", teamStats.yearsWithTeam ?? "-"],
+    ["Record", `${teamStats.teamWins ?? "-"}-${teamStats.teamLosses ?? "-"}`],
+    [inModal ? "Postseason" : "Postseason Record", `${teamStats.postseasonWins ?? "-"}-${teamStats.postseasonLosses ?? "-"}`],
+  ];
+  const renderMetrics = (metrics) => metrics.map(([label, value]) =>
+    <ProfileMetric key={label} label={label} value={value} />);
+
   return (
-    <div className="coachProfilePage">
+    <div className={inModal ? "coachProfilePage coachProfilePage--compact" : "coachProfilePage"}>
       <BrandedProfileHeader
         teamName={header.teamName}
         logoUrl={header.teamLogo}
@@ -94,39 +110,45 @@ export default function Coach({ inModal = false }) {
         )}
       />
       <div className="coachProfileCardsRow">
-        <div className="card profileSection coachProfileCard coachCareerSummaryCard">
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
-            <div className="profileSectionTitle">Career Summary</div>
+        {inModal ? (
+          <div className="coachSummaryStrip">
+            <section className="coachSummaryStripGroup">
+              <h3 className="profileSectionTitle">Career Summary</h3>
+              <div className="coachSummaryStripMetrics coachSummaryStripMetrics--career">{renderMetrics(careerMetrics)}</div>
+            </section>
+            <section className="coachSummaryStripGroup">
+              <h3 className="profileSectionTitle">Team Summary</h3>
+              <div className="coachSummaryStripMetrics">{renderMetrics(teamMetrics)}</div>
+            </section>
           </div>
-          <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-              gridTemplateRows: "repeat(2, minmax(0, 1fr))",
-              rowGap: 24,
-              columnGap: 12,
-              placeItems: "center",
-              alignContent: "space-between",
-              justifyContent: "space-between",
-            }}
-          >
-            <ProfileMetric label="Career Record" value={`${coachStats.careerWins ?? "-"}-${coachStats.careerLosses ?? "-"}`} />
-            <ProfileMetric label="Postseason Record" value={`${coachStats.postseasonWins ?? "-"}-${coachStats.postseasonLosses ?? "-"}`} />
-            <ProfileMetric label="Top-25 Record" value={`${coachStats.top25Wins ?? "-"}-${coachStats.top25Losses ?? "-"}`} />
-            <ProfileMetric label="Winning Seasons" value={coachStats.winningSeasons ?? "-"} />
-            <ProfileMetric label="Conf Titles" value={coachStats.conferenceTitles ?? "-"} />
-            <ProfileMetric label="Nat Titles" value={coachStats.nationalTitles ?? "-"} />
+        ) : (
+          <div className="card profileSection coachProfileCard coachCareerSummaryCard">
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
+              <div className="profileSectionTitle">Career Summary</div>
+            </div>
+            <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                gridTemplateRows: "repeat(2, minmax(0, 1fr))",
+                rowGap: 24,
+                columnGap: 12,
+                placeItems: "center",
+                alignContent: "space-between",
+                justifyContent: "space-between",
+              }}
+            >
+              {renderMetrics(careerMetrics)}
+            </div>
+            <div style={{ height: 16 }} />
+            <div className="profileSectionTitle" style={{ marginBottom: 10 }}>Team Summary</div>
+            <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
+              {renderMetrics(teamMetrics)}
+            </div>
           </div>
-          <div style={{ height: 16 }} />
-          <div className="profileSectionTitle" style={{ marginBottom: 10 }}>Team Summary</div>
-          <div className="profileSectionDivider" style={{ height: 1, background: "var(--border)", marginBottom: 12 }} />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
-            <ProfileMetric label="Years with Team" value={teamStats.yearsWithTeam ?? "-"} />
-            <ProfileMetric label="Record" value={`${teamStats.teamWins ?? "-"}-${teamStats.teamLosses ?? "-"}`} />
-            <ProfileMetric label="Postseason Record" value={`${teamStats.postseasonWins ?? "-"}-${teamStats.postseasonLosses ?? "-"}`} />
-          </div>
-        </div>
+        )}
 
         <CoachHonors trophyWins={trophyWins} />
 
