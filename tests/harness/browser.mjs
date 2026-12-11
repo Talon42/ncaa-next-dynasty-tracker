@@ -217,9 +217,12 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         return [css.opacity, css.aspectRatio, Math.round(Math.atan2(transform.b, transform.a) * 180 / Math.PI)];
       });
       const profileWatermark = await watermarkStyle(teamHeader);
+      const magazineWatermark = await watermarkStyle(home.locator(".dynastyHomeCover"));
+      // External logos are blocked in the harness. A hidden failed image has no
+      // resolved transform matrix; the branded profile still exercises the tilt.
       check("team and magazine use the same watermark treatment",
-        [profileWatermark, await watermarkStyle(home.locator(".dynastyHomeCover"))],
-        [["0.12", "350 / 290", -10], profileWatermark]);
+        [profileWatermark, magazineWatermark.slice(0, 2)],
+        [["0.12", "350 / 290", -10], profileWatermark.slice(0, 2)]);
       const profileSchool = teamProfile.getByRole("region", { name: "School summary" });
       for (const detail of ["Michigan Stadium", "Ann Arbor, MI", "112,402", "#10"]) {
         await profileSchool.getByText(detail, { exact: true }).waitFor();
