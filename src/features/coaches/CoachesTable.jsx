@@ -2,6 +2,13 @@ import { approvalLabel } from "./coachApproval";
 import TeamCell from "../../components/football/TeamCell";
 import { Link } from "react-router-dom";
 import ProfileLink from "../../components/football/ProfileLink";
+import StarGlyphs from "../../components/football/StarGlyphs";
+
+function CoachPrestige({ value }) {
+  const count = Math.trunc(Number(value));
+  if (!Number.isFinite(count) || count < 1 || count > 6) return "-";
+  return <StarGlyphs count={count} ariaLabel={`Prestige ${count} out of 6`} title={`Prestige: ${count}/6`} />;
+}
 
 function recordLabel(wins, losses) {
   if (!Number.isFinite(wins) || !Number.isFinite(losses)) return "-";
@@ -144,7 +151,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
                 {winPctLabel(r.bowlWinPct)}
               </td>
               <td data-label="Prestige" className="statCol">
-                {Number.isFinite(Number(r.prestige)) ? Number(r.prestige) : "-"}
+                <CoachPrestige value={r.prestige} />
               </td>
               <td data-label="Approval" className="statCol">
                 {(() => {

@@ -122,3 +122,5 @@
     overflow-wrap: anywhere;
   }
 }
+
+.coachesTable [data-label="Prestige"] .starGlyphs { font-size: .75rem; }
