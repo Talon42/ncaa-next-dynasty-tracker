@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import DynastyScoreIdentity, { DynastyTeamRank } from "../../components/football/DynastyScoreIdentity";
 import GameTiming from "../../components/football/GameTiming";
 import MatchupCard from "../../components/football/MatchupCard";
 import PageHeader from "../../components/PageHeader";
@@ -131,7 +132,7 @@ function TeamMark({ teamId, logos, className }) {
   return src ? <img className={className} src={src} alt="" onError={(event) => { event.currentTarget.hidden = true; }} /> : null;
 }
 
-function CoverBoxScore({ periods, sides, names, logos, championship, records }) {
+function CoverBoxScore({ periods, sides, names, logos, championship, records, ranks }) {
   const [away, home] = sides;
   const winner = Number(away.final) > Number(home.final) ? "away" :
     Number(home.final) > Number(away.final) ? "home" : null;
@@ -144,10 +145,7 @@ function CoverBoxScore({ periods, sides, names, logos, championship, records }) 
       <tbody>{sides.map(({ id, side, final }) =>
         <tr key={id}>
           <th scope="row"><span className="playerIdentityText"><TeamMark teamId={id} logos={logos} />
-            <span className="dynastyHomeScoreIdentity">
-              <span className="playerIdentityPrimary" title={displayName(names, id)}>{displayName(names, id)}</span>
-              {records[id] && <small className="playerIdentitySecondary" title="Record after this game">({records[id]})</small>}
-            </span>
+            <DynastyScoreIdentity name={displayName(names, id)} rank={ranks.get(id)} record={records[id]} />
           </span></th>
           {periods.map((point) => <td key={point.period}>{point[side]}</td>)}
           <td><span className="dynastyHomeCoverFinalScore">{final}
@@ -167,7 +165,7 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
   const team = cover && names.get(cover.teamId);
   const { game, award, record } = getMagazineContext(cover, data);
   const championship = game?.final && isNationalChampionshipBowl(game.label);
-  const teamRanks = !game && record && team ? magazineTeamSnapshot(cover, data, pollSnapshot) : [];
+  const snapshot = !game && record && team ? magazineTeamSnapshot(cover, data, pollSnapshot) : null;
   const gameLabel = game && getSpecialGameLabel({
     bowlName: game.label, homeTgid: game.homeTeamId, awayTgid: game.awayTeamId,
   }, names);
@@ -200,7 +198,7 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
       {game && <div className="dynastyHomeCoverGame">
         {gameLabel && <div className="dynastyHomeKicker">{gameLabel}</div>}
         {game.final ? <CoverBoxScore periods={game.periods ?? []} sides={sides} names={names} logos={logos}
-          championship={championship} records={magazineGameRecords(game, data.games, data.conferences)} />
+          championship={championship} ranks={data.pollRanks} records={magazineGameRecords(game, data.games, data.conferences)} />
           : <div className="dynastyHomeCoverTeams">{sides.map(({ id }) =>
           <div key={id}><TeamMark teamId={id} logos={logos} /><span className="playerIdentityPrimary" title={displayName(names, id)}>{displayName(names, id)}</span>
             <span className="dynastyHomeCoverSide">{id === game.awayTeamId ? "Away" : "Home"}</span>
@@ -208,12 +206,17 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
         )}</div>}
         <GameTiming kickoffMinutes={game.kickoffMinutes} showKickoffLabel />
       </div>}
-      {!game && record && team && <div className="dynastyHomeCoverGame dynastyHomeCoverTeamContext">
+      {snapshot && <div className="dynastyHomeCoverGame dynastyHomeCoverTeamContext">
         <div className="dynastyHomeKicker">Team snapshot</div>
         <div className="dynastyHomeCoverTeams"><div>
-          <TeamMark teamId={cover.teamId} logos={logos} /><span className="playerIdentityPrimary" title={team}>{team}</span><strong title={`Record through ${weekLabel(cover.week)}`}>{record}</strong>
+          <TeamMark teamId={cover.teamId} logos={logos} />
+          <span className="dynastyHomeScoreName">
+            {snapshot.poll && <DynastyTeamRank {...snapshot.poll} />}
+            <span className="playerIdentityPrimary" title={team}>{team}</span>
+          </span>
+          <strong title={`Record through ${weekLabel(cover.week)}`}>{record}</strong>
         </div></div>
-        {!!teamRanks.length && <dl className="dynastyHomeMagazineTeamRanks">{teamRanks.map(({ label, rank, title }) =>
+        {!!snapshot.stats.length && <dl className="dynastyHomeMagazineTeamRanks">{snapshot.stats.map(({ label, rank, title }) =>
           <div key={label} title={title}><dt>{label}</dt><dd>#{rank}</dd></div>
         )}</dl>}
       </div>}

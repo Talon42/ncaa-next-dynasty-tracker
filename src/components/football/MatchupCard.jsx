@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import DynastyScoreIdentity from "./DynastyScoreIdentity";
 import GameTiming from "./GameTiming";
 import MatchupTeamLink from "./MatchupTeamLink";
 import { SENIOR_BOWL_LOGO_URL } from "../../domain/games/postseasonMeta";
@@ -14,9 +15,10 @@ function CompactMatchupMark({ name, src }) {
 
 export default function MatchupCard({ matchup, compact = false, seasonYear }) {
   const r = matchup;
+  const final = r.awayScore != null && r.homeScore != null;
   return (
     <div className={`matchupCard${compact ? " dynastyHomeScoreCard" : ""}`}
-      data-final={compact ? r.awayScore != null && r.homeScore != null : undefined}>
+      data-final={compact ? final : undefined}>
       {r.isExhibition && (
         <div className="matchupTeam">
           <img className="matchupLogo" src={SENIOR_BOWL_LOGO_URL} alt="" loading="lazy" />
@@ -31,13 +33,11 @@ export default function MatchupCard({ matchup, compact = false, seasonYear }) {
               seasonYear={seasonYear} className="matchupTeam">
               {compact ? <CompactMatchupMark name={r[side + "Name"]} src={r[side + "Logo"]} /> :
                 r[side + "Logo"] && <img className="matchupLogo" src={r[side + "Logo"]} alt="" loading="lazy" referrerPolicy="no-referrer" />}
-              {compact && r[side + "Rank"] && <small className="dynastyHomeRank">#{r[side + "Rank"]} </small>}
-              {compact ? <span className="dynastyHomeScoreIdentity">
-                <span className="matchupTeamName playerIdentityPrimary" title={r[side + "Name"]}>{r[side + "Name"]}</span>
-                {r[side + "Record"] && <small className="playerIdentitySecondary" title="Record after this game">({r[side + "Record"]})</small>}
-              </span> : <span className="matchupTeamName">
-                {r[side + "Rank"] && <small className="dynastyHomeRank">#{r[side + "Rank"]} </small>}{r[side + "Name"]}
-              </span>}
+              {compact && !final && r[side + "Rank"] && <small className="dynastyHomeRank">#{r[side + "Rank"]} </small>}
+              {compact && final ? <DynastyScoreIdentity name={r[side + "Name"]} rank={r[side + "Rank"]} record={r[side + "Record"]} />
+                : <span className={compact ? "matchupTeamName playerIdentityPrimary" : "matchupTeamName"} title={compact ? r[side + "Name"] : undefined}>
+                  {!compact && r[side + "Rank"] && <small className="dynastyHomeRank">#{r[side + "Rank"]} </small>}{r[side + "Name"]}
+                </span>}
             </MatchupTeamLink>
             <span className="matchupScore">
               {r[side + "Score"]}

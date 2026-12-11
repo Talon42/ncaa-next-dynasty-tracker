@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import DynastyScoreIdentity from "../../components/football/DynastyScoreIdentity";
 import GameTiming from "../../components/football/GameTiming";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
 import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
@@ -37,10 +38,8 @@ function GameMatchup({ game, teamId, data, year, final = false }) {
         <li key={id} data-user-team={id === teamId}>
           <MatchupTeamLink tgid={id} name={nameOf(data, id)} seasonYear={year} className="dynastyHomeGameTeam">
             <TeamLogo data={data} id={id} />
-            <span className="dynastyHomeScoreIdentity">
-              <span className="playerIdentityPrimary" title={nameOf(data, id)}>{nameOf(data, id)}</span>
-              {records[id] && <small className="playerIdentitySecondary" title="Record after this game">({records[id]})</small>}
-            </span>
+            {final ? <DynastyScoreIdentity name={nameOf(data, id)} rank={data.pollRanks.get(id)} record={records[id]} />
+              : <span className="playerIdentityPrimary" title={nameOf(data, id)}>{nameOf(data, id)}</span>}
           </MatchupTeamLink>
           {final ? <strong className="dynastyHomeTeamFinalScore">{game[`${side}Score`]}
             {winner === side && <span className="winnerCaret" aria-hidden="true" />}

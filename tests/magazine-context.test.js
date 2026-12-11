@@ -120,10 +120,10 @@ test("snapshot scoring ranks use games through the edition and later polls retai
   const cover = { teamId: "51", week: 7, summary: "What do the first Bowl Rankings say?" };
   const poll = { week: 12, ap: [{ teamId: "51", rank: 4 }], bowl: [{ teamId: "51", rank: 6 }] };
   const shown = magazineTeamSnapshot(cover, { teams, games }, poll);
-  assert.deepEqual(shown.map(({ label, rank }) => [label, rank]), [
-    ["Bowl", 6], ["Scoring offense", 2], ["Scoring defense", 2],
+  assert.deepEqual(shown.stats.map(({ label, rank }) => [label, rank]), [
+    ["Scoring offense", 2], ["Scoring defense", 2],
   ]);
-  assert.equal(shown[0].title, "Saved poll · Week 12");
+  assert.deepEqual(shown.poll, { rank: 6, title: "No. 6 in the saved Bowl rankings · Week 12" });
 });
 
 test("team snapshot selects the two best available stat ranks, not fixed scoring categories", () => {
@@ -139,7 +139,8 @@ test("team snapshot selects the two best available stat ranks, not fixed scoring
   ];
   const shown = magazineTeamSnapshot({ teamId: "51", week: 7, headline: "Indiana stands out" },
     { teams, games, rawTeamStats }, null);
-  assert.deepEqual(shown.map(({ label, rank }) => [label, rank]), [
+  assert.equal(shown.poll, null);
+  assert.deepEqual(shown.stats.map(({ label, rank }) => [label, rank]), [
     ["Total offense", 1], ["Pass offense", 1],
   ]);
 });

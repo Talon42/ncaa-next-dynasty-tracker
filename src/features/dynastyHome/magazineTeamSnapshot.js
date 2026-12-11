@@ -18,7 +18,6 @@ export function magazineTeamSnapshot(cover, { games, teams, rawTeamStats = [] },
     games: hasSavedStats ? games : games.filter((game) => game.week <= week), teamIds: new Set([id]),
     includeDefenseSplits: true,
   }).get(id);
-  const details = [];
   const story = `${cover.headline ?? ""} ${cover.summary ?? ""}`;
   const wantsBowl = /\b(?:bowl|playoff) rankings?\b/i.test(story);
   const wantsAp = /\bAP (?:poll|rankings?|top 25)\b/i.test(story);
@@ -27,17 +26,17 @@ export function magazineTeamSnapshot(cover, { games, teams, rawTeamStats = [] },
   const preferBowl = wantsBowl || (!wantsAp && week >= BOWL_POLL_FIRST_WEEK && bowl.length > 0);
   const pool = preferBowl ? bowl : ap;
   const pollRank = pool.find((row) => String(row.teamId) === id)?.rank;
-  if (pollRank != null && Number.isInteger(pollSnapshot?.week)) {
-    details.push({ label: preferBowl ? "Bowl" : "AP", rank: pollRank,
-      title: `Saved poll · ${pollSnapshot.week === 0 ? "Preseason" : `Week ${pollSnapshot.week}`}` });
-  }
+  const poll = pollRank != null && Number.isInteger(pollSnapshot?.week) ? {
+    rank: pollRank,
+    title: `No. ${pollRank} in the saved ${preferBowl ? "Bowl rankings" : "AP Poll"} · ${pollSnapshot.week === 0 ? "Preseason" : `Week ${pollSnapshot.week}`}`,
+  } : null;
   const topRanks = (metrics ?? []).filter((stat) => stat.rank != null)
     .sort((a, b) => a.rank - b.rank)
     .slice(0, 2);
-  for (const stat of topRanks) {
+  const stats = topRanks.map((stat) => {
     const displayLabel = statLabels[stat.key] ?? stat.label;
-    details.push({ label: displayLabel, rank: stat.rank, title: hasSavedStats
-      ? `Latest saved FBS ${stat.label.toLowerCase()} per game rank` : `FBS ${displayLabel.toLowerCase()} through this edition` });
-  }
-  return details;
+    return { label: displayLabel, rank: stat.rank, title: hasSavedStats
+      ? `Latest saved FBS ${stat.label.toLowerCase()} per game rank` : `FBS ${displayLabel.toLowerCase()} through this edition` };
+  });
+  return { poll, stats };
 }
