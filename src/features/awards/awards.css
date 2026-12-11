@@ -214,8 +214,62 @@
   .awardDetailTable tbody td:last-child { white-space: normal; }
 }
 
-.table.awardDetailTablePopup { table-layout: fixed; width: 100%; min-width: 0; }
-.table.awardDetailTablePopup :is(th, td, .tableLogoLabel) { white-space: normal; overflow-wrap: anywhere; }
-.table.awardDetailTablePopup :is(th, td) { padding-inline: 8px; }
-.table.awardDetailTablePopup :is(th, td):first-child { white-space: nowrap; overflow-wrap: normal; }
-.table.awardDetailTablePopup .awardDetailStat { display: inline-block; max-width: 100%; }
+.awardLedger { container-type: inline-size; }
+.awardLedgerHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 96px;
+  padding: 12px 20px;
+  border: 1px solid var(--border);
+  background: linear-gradient(110deg, color-mix(in srgb, #a87758 15%, var(--panel-elevated)), var(--panel-elevated) 72%);
+}
+.awardLedgerHeader h2 { margin: 0; overflow-wrap: anywhere; }
+.awardLedgerTrophy { flex: 0 0 auto; width: 64px; height: 66px; object-fit: contain; }
+.awardLedgerTable {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: 1px solid var(--border);
+  margin-top: 16px;
+}
+.awardLedgerYearCol { width: 86px; }
+.awardLedgerWinnerCol { width: 25%; }
+.awardLedgerTable :is(th, td) {
+  padding: 14px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.awardLedgerTable thead { color: var(--text-secondary); background: var(--panel-elevated); }
+.awardLedgerTable thead th {
+  padding-block: 10px;
+  font-size: var(--app-table-header-font-size);
+  font-weight: var(--app-table-header-font-weight);
+}
+.awardLedgerTable tbody tr:nth-child(odd) { background: var(--panel); }
+.awardLedgerTable tbody th {
+  color: #d6c0a7;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.awardLedgerWinner { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+.awardLedgerWinner img { flex: 0 0 auto; width: 22px; height: 22px; object-fit: contain; }
+.awardLedgerMeta { display: block; color: var(--text-secondary); font-size: .78rem; font-weight: 400; }
+.awardLedgerWinner .awardLedgerMeta { margin-top: 4px; }
+.awardLedgerStats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.awardLedgerStats dt { color: var(--text-secondary); font-size: .74rem; }
+.awardLedgerStats dd { margin: 4px 0 0; font-weight: 600; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+
+@container (width < 830px) {
+  .awardLedgerYearCol { width: 68px; }
+  .awardLedgerWinnerCol { width: 27%; }
+  .awardLedgerTable :is(th, td) { padding-inline: 10px; }
+  .awardLedgerStats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

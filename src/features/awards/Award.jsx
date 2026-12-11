@@ -14,6 +14,72 @@ function normalizeSeasonValue(value) {
   return Number.isFinite(n) && n > 0 ? Math.trunc(n) : null;
 }
 
+const ledgerNumberFormat = new Intl.NumberFormat("en-US");
+const ledgerStatLabels = {
+  "PASS YDS": "Pass Yds", "PASS TD": "Pass TD", "CMP%": "Comp %",
+  "RUSH YDS": "Rush Yds", "RUSH TD": "Rush TD", "REC YDS": "Rec Yds",
+  "REC TD": "Rec TD", "PANCAKES": "Pancakes", "SACKS ALLOWED": "Sacks Allowed",
+  "PUNTS": "Punts", "P YDS": "Punt Yds", "P AVG": "Punt Avg", "FG%": "FG %",
+};
+
+function ledgerStatValue(stat) {
+  if (stat.label.endsWith("%")) return `${stat.value}%`;
+  return Number.isInteger(stat.value) ? ledgerNumberFormat.format(stat.value) : stat.value;
+}
+
+function AwardWinnerLedger({ awardName, awardLogoUrl, winners }) {
+  return (
+    <div className="awardLedger">
+      <header className="awardLedgerHeader">
+        {awardLogoUrl ? (
+          <img key={awardLogoUrl} className="awardLedgerTrophy" src={awardLogoUrl} alt=""
+            referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />
+        ) : null}
+        <h2>{awardName}</h2>
+      </header>
+      <table className="awardLedgerTable" aria-label="Award winners by season">
+        <colgroup><col className="awardLedgerYearCol" /><col className="awardLedgerWinnerCol" /><col /></colgroup>
+        <thead><tr><th scope="col">Season</th><th scope="col">Winner</th><th scope="col">Season Stats</th></tr></thead>
+        <tbody>
+          {winners.length ? winners.map((winner) => {
+            const { row, rowSeasonYear, uid, playerName, pos, cls, teamLogoUrl, teamName, summary } = winner;
+            const details = [teamName, pos, cls].filter(Boolean).join(" · ");
+            return (
+              <tr key={`${String(row?.awardKey ?? "")}|${uid || String(row?.pgid ?? "")}`}>
+                <th scope="row">{rowSeasonYear ?? "—"}</th>
+                <td>
+                  <div className="awardLedgerWinner">
+                    {teamLogoUrl ? <img src={teamLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer"
+                      onError={(event) => { event.currentTarget.hidden = true; }} /> : null}
+                    <div>
+                      {uid ? <ProfileLink className="tableLink" to={`/player/${uid}`} state={{ seasonYear: rowSeasonYear }}>
+                        {playerName || "Unknown"}
+                      </ProfileLink> : playerName || "Unknown"}
+                      {details ? <span className="awardLedgerMeta">{details}</span> : null}
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  {summary.length ? (
+                    <dl className="awardLedgerStats">
+                      {summary.map((stat) => (
+                        <div key={stat.label}>
+                          <dt>{ledgerStatLabels[stat.label] ?? stat.label}</dt>
+                          <dd>{ledgerStatValue(stat)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : <span className="awardLedgerMeta">Stats unavailable</span>}
+                </td>
+              </tr>
+            );
+          }) : <tr><td colSpan={3}>No award winners found.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function Award({ inModal = false } = {}) {
   const params = useParams();
   const awardName = useMemo(() => {
@@ -32,6 +98,7 @@ export default function Award({ inModal = false } = {}) {
   const [awardRows, setAwardRows] = useState([]);
   const [identityByUid, setIdentityByUid] = useState(new Map());
   const [seasonPlayerByPgid, setSeasonPlayerByPgid] = useState(new Map());
+  const [teamNameBySeasonTgid, setTeamNameBySeasonTgid] = useState(new Map());
   const [logoByTgid, setLogoByTgid] = useState(new Map());
   const [overrideByTgid, setOverrideByTgid] = useState(new Map());
   const seasonYears = useMemo(
@@ -78,6 +145,7 @@ export default function Award({ inModal = false } = {}) {
         setAwardRows([]);
         setIdentityByUid(new Map());
         setSeasonPlayerByPgid(new Map());
+        setTeamNameBySeasonTgid(new Map());
         setLogoByTgid(new Map());
         setOverrideByTgid(new Map());
         return;
@@ -151,12 +219,25 @@ export default function Award({ inModal = false } = {}) {
         if (!bySeasonPgid.has(k)) bySeasonPgid.set(k, r);
       }
       setSeasonPlayerByPgid(bySeasonPgid);
+
+      if (inModal) {
+        const teams = new Map();
+        for (const row of bySeasonPgid.values()) {
+          const year = normalizeSeasonValue(row.seasonYear);
+          const tgid = String(row.tgid ?? "").trim();
+          if (year && tgid) teams.set(`${year}|${tgid}`, [dynastyId, year, tgid]);
+        }
+        const teamSeasons = await db.teamSeasons.bulkGet([...teams.values()]);
+        if (!alive) return;
+        setTeamNameBySeasonTgid(new Map(teamSeasons.filter(Boolean)
+          .map((team) => [`${team.seasonYear}|${team.tgid}`, team.tdna || team.tsna || team.tmab || ""])));
+      }
     })();
 
     return () => {
       alive = false;
     };
-  }, [awardName, dynastyId]);
+  }, [awardName, dynastyId, inModal]);
 
   const awardLogoUrl = useMemo(() => {
     if (!awardName) return "";
@@ -190,13 +271,14 @@ export default function Award({ inModal = false } = {}) {
         pos,
         cls,
         teamLogoUrl,
+        teamName: teamNameBySeasonTgid.get(`${rowSeasonYear}|${teamId}`),
         summary,
       };
     });
 
     out.sort((a, b) => (Number(b.rowSeasonYear) || 0) - (Number(a.rowSeasonYear) || 0));
     return out;
-  }, [awardRows, identityByUid, logoByTgid, overrideByTgid, seasonPlayerByPgid]);
+  }, [awardRows, identityByUid, logoByTgid, overrideByTgid, seasonPlayerByPgid, teamNameBySeasonTgid]);
 
   if (dynastyId === undefined) {
     return <PageHeader category="Statistics" title={awardName || "Award History"} />;
@@ -218,6 +300,10 @@ export default function Award({ inModal = false } = {}) {
         <p className="kicker">No award selected.</p>
       </div>
     );
+  }
+
+  if (inModal) {
+    return <AwardWinnerLedger awardName={awardName} awardLogoUrl={awardLogoUrl} winners={winners} />;
   }
 
   return (
@@ -243,14 +329,14 @@ export default function Award({ inModal = false } = {}) {
       </h2>
 
       <div className="tableWrap" tabIndex={0} style={{ marginTop: 10 }}>
-        <table className={`table awardDetailTable${inModal ? " awardDetailTablePopup" : ""}`}>
+        <table className="table awardDetailTable">
           <thead>
             <tr>
-              <th style={{ width: inModal ? "8%" : 90 }}>YEAR</th>
-              <th style={{ width: inModal ? "21%" : 240 }}>AWARD</th>
-              <th style={{ width: inModal ? "23%" : 320 }}>NAME</th>
-              <th style={{ width: inModal ? "8%" : 80 }}>YR</th>
-              <th style={{ width: inModal ? "8%" : 80 }}>POS</th>
+              <th style={{ width: 90 }}>YEAR</th>
+              <th style={{ width: 240 }}>AWARD</th>
+              <th style={{ width: 320 }}>NAME</th>
+              <th style={{ width: 80 }}>YR</th>
+              <th style={{ width: 80 }}>POS</th>
               <th>Season Stats</th>
             </tr>
           </thead>
