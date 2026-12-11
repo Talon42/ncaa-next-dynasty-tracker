@@ -15,15 +15,23 @@ function TeamLogo({ data, id }) {
   return url ? <img src={url} alt="" onError={(event) => { event.currentTarget.hidden = true; }} /> : null;
 }
 
-function GameHeader({ title, game, names }) {
+function GameClock({ game, showWeek }) {
+  return <div className="dynastyHomeGameStatus">
+    {showWeek && <span>Week {game.week} ·</span>}
+    <GameTiming kickoffMinutes={game.kickoffMinutes} />
+  </div>;
+}
+
+function GameHeader({ title, game, names, compact, showWeek }) {
   const label = getSpecialGameLabel(game, names);
   return <div className="dynastyHomeGameTitle">
     <h4>{title}</h4>
     {label && <span className="dynastyHomeGameEvent">{label}</span>}
+    {compact && game && <GameClock game={game} showWeek={showWeek} />}
   </div>;
 }
 
-function GameMatchup({ game, teamId, data, year, editionWeek, final = false, showWeek = false }) {
+function GameMatchup({ game, teamId, data, year, editionWeek, final = false, showWeek = false, compact = false }) {
   if (!game) return <p className="kicker">{final ? "No completed game yet." : "No upcoming matchup on the schedule."}</p>;
   const records = final ? gameFinalRecords(game, data.games, data.conferences) :
     gamePreviewRecords(game, data.games, data.conferences, editionWeek);
@@ -45,10 +53,7 @@ function GameMatchup({ game, teamId, data, year, editionWeek, final = false, sho
         </li>
       )}
     </ul>
-    <div className="dynastyHomeGameStatus">
-      {showWeek && <span>Week {game.week} ·</span>}
-      <GameTiming kickoffMinutes={game.kickoffMinutes} />
-    </div>
+    {!compact && <GameClock game={game} showWeek={showWeek} />}
   </div>;
 }
 
@@ -84,13 +89,13 @@ export default function TeamGamePreview({ last, next, teamId, data, year, editio
     <section className="dynastyHomeGameTile" aria-label="Last game">
       {last && <GameBoxScoreButton seasonYear={year} game={{ ...last, awayName: nameOf(data, String(last.awayTgid)),
         homeName: nameOf(data, String(last.homeTgid)) }} />}
-      <GameHeader title="Last game" game={last} names={data.names} />
-      <GameMatchup game={last} teamId={teamId} data={data} year={year} final />
+      <GameHeader title="Last game" game={last} names={data.names} compact={compact} />
+      <GameMatchup game={last} teamId={teamId} data={data} year={year} final compact={compact} />
     </section>
     <section className="dynastyHomeGameTile" aria-label="Next game preview">
-      <GameHeader title="Next game preview" game={next} names={data.names} />
+      <GameHeader title="Next game preview" game={next} names={data.names} compact={compact} showWeek={showNextWeek} />
       <div className={next && !compact ? "dynastyHomeNextBody" : undefined}>
-        <GameMatchup game={next} teamId={teamId} data={data} year={year} editionWeek={editionWeek} showWeek={showNextWeek} />
+        <GameMatchup game={next} teamId={teamId} data={data} year={year} editionWeek={editionWeek} showWeek={showNextWeek} compact={compact} />
         {next && !compact && <PlayersToWatch data={data} teamId={teamId} opponent={opponent} year={year} />}
       </div>
     </section>

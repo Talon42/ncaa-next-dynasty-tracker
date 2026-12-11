@@ -40,7 +40,7 @@
   border-left-color: var(--red);
   background: linear-gradient(110deg, color-mix(in srgb, var(--red) 11%, var(--panel-elevated)), var(--panel-elevated));
 }
-.dynastyHomeTeamLink { display: inline-block; margin-top: 12px; font-size: .85rem; }
+.dynastyHomeTeamPane > .cardActionLink { margin-block-start: var(--space-12, 12px); }
 
 /* Give the shared identity styles the same inherited size as Player Stats. */
 .dynastyHome :is(.playerIdentityText, .playerIdentityPrimary) {
@@ -199,21 +199,6 @@
 }
 .dynastyHomeLeagueHeader { justify-content: space-between; }
 .dynastyHomeLeagueActions { flex: 0 0 auto; }
-.dynastyHomeMoreGames, .dynastyHomeSchedule {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 4px);
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
-  font-size: .8rem;
-  text-decoration: none;
-}
-.dynastyHomeMoreGames { cursor: pointer; }
-.dynastyHomeSchedule, .dynastyHomeMoreGames:hover, .dynastyHomeSchedule:hover { background: var(--panel-elevated); }
 .dynastyHomeLeagueGroups {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

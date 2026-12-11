@@ -232,7 +232,16 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await upcomingGame.locator('time[datetime="15:30"]').waitFor();
       check("next game omits unavailable broadcast coverage", await upcomingGame.getByLabel("Broadcast not listed").count(), 0);
       check("Home leaves the detailed team panes to My School", await team.locator(".dynastyHomeTeamPane").count(), 0);
-      await team.getByRole("link", { name: "My School", exact: true }).click();
+      const mySchoolAction = team.getByRole("link", { name: "My School", exact: true });
+      const scheduleAction = home.getByRole("link", { name: "Schedule / Results", exact: true });
+      const cardActionStyle = (link) => link.evaluate((node) => {
+        const { fontSize, fontWeight, padding, gap, backgroundColor } = getComputedStyle(node);
+        return { shared: node.classList.contains("cardActionLink"), fontSize, fontWeight, padding, gap, backgroundColor };
+      });
+      const schoolStyle = await cardActionStyle(mySchoolAction);
+      check("Home card actions share typography and spacing",
+        [schoolStyle.shared, schoolStyle], [true, await cardActionStyle(scheduleAction)]);
+      await mySchoolAction.click();
       await page.waitForURL("**/my-school?**");
       await home.getByRole("heading", { name: "My School", exact: true }).waitFor();
       check("My School preserves the edition selector", await editionSelect.inputValue(), "6");

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import CardActionLink from "../../components/CardActionLink";
 import { Link } from "react-router-dom";
 import GameTiming from "../../components/football/GameTiming";
 import TeamGamePreview from "./TeamGamePreview";
@@ -44,7 +45,7 @@ function TeamStatSummary({ metrics = [], year }) {
         </div>
       </li>
     )}</ul> : <p className="kicker">No completed games yet.</p>}
-    {metrics.length > 0 && <Link className="dynastyHomeTeamLink" to={`/team-stats?season=${year}`}>All team stats <span aria-hidden="true">↗</span></Link>}
+    {metrics.length > 0 && <CardActionLink to={`/team-stats?season=${year}`}>All team stats</CardActionLink>}
   </div>;
 }
 
@@ -112,7 +113,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
     style={color ? { "--dynasty-home-team-color": color } : undefined}>
     <div className="mySchoolSectionHeading">
       <h2 className="dynastyHomeKicker" id="dynasty-home-team">{teams.length > 1 ? "Your dynasty teams" : "Your dynasty team"}</h2>
-      {compact && !!teams.length && <Link className="dynastyHomeTeamLink" to={mySchoolHref}>My School <span aria-hidden="true">↗</span></Link>}
+      {compact && !!teams.length && <CardActionLink to={mySchoolHref}>My School</CardActionLink>}
     </div>
     {!teams.length && <p className="kicker">No user-controlled team found this season.</p>}
     {teams.map(({ teamId, current, last, upcoming, record }) => (

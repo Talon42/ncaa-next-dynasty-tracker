@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import CardActionLink from "../../components/CardActionLink";
 import { Link, useSearchParams } from "react-router-dom";
 import DynastyScoreIdentity, { DynastyTeamRank } from "../../components/football/DynastyScoreIdentity";
 import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
@@ -305,11 +306,11 @@ function LeagueUpdates({ games, matchups, data, finalsWeek, week, year, isPresea
         <h2 id="dynasty-home-league">Top 25 around the league</h2>
       </div>
       <div className="dynastyHomeLeagueActions">
-        {(hiddenCount > 0 || expanded) && <button type="button" className="dynastyHomeMoreGames"
+        {(hiddenCount > 0 || expanded) && <button type="button" className="cardActionButton"
           aria-expanded={expanded} aria-controls="dynasty-home-league-games" onClick={() => setExpanded(!expanded)}>
           {expanded ? "Show fewer games" : `Show ${hiddenCount} more games`}
         </button>}
-        <Link className="dynastyHomeSchedule" to={scheduleUrl}>Schedule / Results <span aria-hidden="true">↗</span></Link>
+        <CardActionLink to={scheduleUrl}>Schedule / Results</CardActionLink>
       </div>
     </div>
     <div className="dynastyHomeLeagueGroups" id="dynasty-home-league-games" ref={groups}

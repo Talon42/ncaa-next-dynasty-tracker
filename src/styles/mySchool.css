@@ -6,20 +6,44 @@
   align-items: center;
   gap: 8px;
 }
-.mySchoolSectionHeading > .dynastyHomeTeamLink { margin: 0; }
+.dynastyHomeTeamCompact { padding: 8px 14px 10px; }
+.dynastyHomeTeamCompact .mySchoolSectionHeading { margin-block-end: 8px; }
+.dynastyHomeTeamCompact .dynastyHomeIdentity { margin: 0; gap: 8px; }
+.dynastyHomeTeamCompact .dynastyHomeIdentity h3 { font-size: 1.12rem; }
+.dynastyHomeTeamCompact .dynastyHomeIdentity img { width: 30px; height: 30px; }
+.dynastyHomeTeamCompact .dynastyHomeTeamIntro { gap: 3px 12px; }
+.dynastyHomeTeamCompact .dynastyHomeTeamIntro > .kicker { font-size: .75rem; }
 .dynastyHomeTeamCompact .dynastyHomeGamePreview {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
 }
-.dynastyHomeTeamCompact .dynastyHomeGameTile { padding: 9px 11px; }
-.dynastyHomeTeamCompact .dynastyHomeGameTeams li { padding-block: 5px; }
-.dynastyHomeTeamCompact .dynastyHomeGameTeam img { width: 20px; height: 20px; }
-.dynastyHomeTeamCompact .dynastyHomeGameTeams strong { font-size: 1.06rem; }
+.dynastyHomeTeamCompact .dynastyHomeGameTile {
+  padding: 0 8px 0 12px;
+  border: 0;
+  border-inline-start: 1px solid var(--border);
+  background: transparent;
+}
+.dynastyHomeTeamCompact .dynastyHomeGameTitle h4 { font-size: .84rem; }
+.dynastyHomeTeamCompact .dynastyHomeGameTeams { margin-top: 3px; }
+.dynastyHomeTeamCompact .dynastyHomeGameTeams li { padding-block: 1px; border: 0; }
+.dynastyHomeTeamCompact .dynastyHomeGameTeam { gap: 6px; min-width: 0; }
+.dynastyHomeTeamCompact .dynastyHomeGameTeam img { width: 18px; height: 18px; }
+.dynastyHomeTeamCompact .dynastyHomeGameTeams strong { font-size: 1rem; }
+.dynastyHomeTeamCompact .dynastyHomeGameStatus { margin: 0; white-space: nowrap; }
+.dynastyHomeTeamCompact .dynastyHomeScoreIdentity {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+}
+.dynastyHomeTeamCompact .dynastyHomeScoreIdentity .playerIdentitySecondary { white-space: nowrap; }
 
-@container dynasty-home (width >= 850px) {
+@container dynasty-home (width >= 715px) {
   .dynastyHomeTeamCompact .dynastyHomeTeamRow {
     display: grid;
     align-items: center;
-    grid-template-columns: minmax(160px, .65fr) minmax(0, 2.35fr);
+    grid-template-columns: minmax(140px, .65fr) minmax(0, 2.35fr);
     gap: 14px;
   }
   .dynastyHomeTeamCompact .dynastyHomeGamePreview { margin: 0; }

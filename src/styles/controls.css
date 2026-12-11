@@ -297,3 +297,21 @@ button:disabled {
   color: var(--text) !important;
   font-weight: 800 !important;
 }
+
+/* Shared treatment for navigation links and controls attached to a card. */
+.cardActionLink, .cardActionButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: .8rem;
+  text-decoration: none;
+}
+.cardActionLink { background: var(--panel-elevated); }
+.cardActionButton { cursor: pointer; }
+.cardActionButton:hover { background: var(--panel-elevated); }
