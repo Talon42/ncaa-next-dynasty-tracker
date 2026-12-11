@@ -117,8 +117,6 @@
 .dynastyHomeGameTiming time { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dynastyHomeScoreCard .dynastyHomeGameTiming { padding-top: 5px; border-top: 1px solid var(--border); }
 .dynastyHomeTeamOpponent + .dynastyHomeGameTiming { margin-top: 2px; }
-.dynastyHomeGameOutcome { text-transform: uppercase; font-weight: 750; color: var(--text); }
-.dynastyHomeGameOutcome[data-outcome="Win"] { color: var(--green, var(--text)); }
 .dynastyHomeNextBody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; margin-top: 4px; }
 .dynastyHomeWatch { min-width: 0; border-inline-start: 1px solid var(--border); padding-inline-start: 12px; }
 .dynastyHomeWatch h5 { margin: 0; font-size: .81rem; }

@@ -23,14 +23,10 @@ function GameHeader({ title, game, names }) {
   </div>;
 }
 
-function GameMatchup({ game, teamId, data, year, final = false }) {
+function GameMatchup({ game, teamId, data, year, final = false, showWeek = false }) {
   if (!game) return <p className="kicker">{final ? "No completed game yet." : "No upcoming matchup on the schedule."}</p>;
   const records = final ? gameFinalRecords(game, data.games, data.conferences) : {};
   const sides = [["away", String(game.awayTgid)], ["home", String(game.homeTgid)]];
-  const home = String(game.homeTgid) === teamId;
-  const ours = Number(home ? game.homeScore : game.awayScore);
-  const theirs = Number(home ? game.awayScore : game.homeScore);
-  const outcome = ours > theirs ? "Win" : ours < theirs ? "Loss" : "Tie";
   const winner = Number(game.awayScore) > Number(game.homeScore) ? "away" :
     Number(game.homeScore) > Number(game.awayScore) ? "home" : null;
   return <div>
@@ -49,7 +45,7 @@ function GameMatchup({ game, teamId, data, year, final = false }) {
       )}
     </ul>
     <div className="dynastyHomeGameStatus">
-      {final && <span className="dynastyHomeGameOutcome" data-outcome={outcome}>{outcome}</span>}
+      {showWeek && <span>Week {game.week} ·</span>}
       <GameTiming kickoffMinutes={game.kickoffMinutes} />
     </div>
   </div>;
@@ -81,7 +77,7 @@ function PlayersToWatch({ data, teamId, opponent, year }) {
   </section>;
 }
 
-export default function TeamGamePreview({ last, next, teamId, data, year, compact = false }) {
+export default function TeamGamePreview({ last, next, teamId, data, year, compact = false, showNextWeek = false }) {
   const opponent = next ? String(String(next.homeTgid) === teamId ? next.awayTgid : next.homeTgid) : null;
   return <div className="dynastyHomeGamePreview">
     <section className="dynastyHomeGameTile" aria-label="Last game">
@@ -93,7 +89,7 @@ export default function TeamGamePreview({ last, next, teamId, data, year, compac
     <section className="dynastyHomeGameTile" aria-label="Next game preview">
       <GameHeader title="Next game preview" game={next} names={data.names} />
       <div className={next && !compact ? "dynastyHomeNextBody" : undefined}>
-        <GameMatchup game={next} teamId={teamId} data={data} year={year} />
+        <GameMatchup game={next} teamId={teamId} data={data} year={year} showWeek={showNextWeek} />
         {next && !compact && <PlayersToWatch data={data} teamId={teamId} opponent={opponent} year={year} />}
       </div>
     </section>

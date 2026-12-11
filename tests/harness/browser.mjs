@@ -212,13 +212,15 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         await lastGame.getByRole("listitem").evaluateAll((rows) => rows.map((row) => [
           row.querySelector(".matchupTeamName").textContent, row.querySelector("strong").textContent,
         ])), [["Michigan", "28"], ["Minnesota", "21"]]);
-      await lastGame.getByText("Win", { exact: true }).waitFor();
+      check("last game omits redundant outcome text", await lastGame.getByText(/^(Win|Loss|Tie)$/).count(), 0);
       check("last game uses the saved kickoff clock",
         await lastGame.locator('time[datetime="15:30"]').innerText(), "3:30 PM");
       check("last game omits unavailable broadcast coverage", await lastGame.getByLabel("Broadcast not listed").count(), 0);
       check("only the winning score gets the chevron",
         await lastGame.locator(".winnerCaret").evaluateAll((carets) => carets.map((caret) => caret.parentElement.textContent.trim())), ["28"]);
       await upcomingGame.getByRole("link", { name: "Penn State", exact: true }).waitFor();
+      await team.getByText("No game this week", { exact: true }).waitFor();
+      await upcomingGame.getByText("Week 7 ·", { exact: true }).waitFor();
       await lastGame.getByText("Battle for the Little Brown Jug", { exact: true }).waitFor();
       check("game cards omit generic week and final captions",
         await team.getByText(/^Week \d+$|^Final$/).count(), 0);
@@ -231,6 +233,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await page.waitForURL("**/my-school?**");
       await home.getByRole("heading", { name: "My School", exact: true }).waitFor();
       check("My School preserves the edition selector", await editionSelect.inputValue(), "6");
+      await upcomingGame.getByText("Week 7 ·", { exact: true }).waitFor();
       check("My School omits national coverage", await home.getByRole("heading", { name: "Top 25 around the league" }).count(), 0);
       const school = home.getByRole("region", { name: "School summary" });
       await school.getByText("Michigan Stadium", { exact: true }).waitFor();

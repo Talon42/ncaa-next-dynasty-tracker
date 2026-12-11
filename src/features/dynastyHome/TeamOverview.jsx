@@ -127,7 +127,8 @@ export default function TeamOverview({ teams, data, year, isPreseason, snapshot,
         </div>
         {!compact && <SchoolSummary team={data.teams.find((team) => String(team.tgid) === teamId)}
           coach={data.controlledCoaches.get(teamId)} />}
-        <TeamGamePreview last={last} next={upcoming[0]} teamId={teamId} data={data} year={year} compact={compact} />
+        <TeamGamePreview last={last} next={upcoming[0]} teamId={teamId} data={data} year={year} compact={compact}
+          showNextWeek={!current.length} />
         {!compact && <div className="dynastyHomeTeamPanels">
           <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} year={year} />
           <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
