@@ -52,13 +52,35 @@
 
 .playerRecordsCategory .table .statCol { width: 5rem; }
 
+.playerRecordsCategory .table td > strong {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--app-table-header-font-size);
+  font-weight: var(--app-table-header-font-weight);
+  line-height: 1.35;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.playerRecordsCategory .table .playerRecordValue { font-size: 1rem; }
+
 .playerRecordHolder {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  margin-block-start: 4px;
+  margin-block-start: var(--space-4);
 }
+
+.playerRecordHolder + .playerRecordHolder { margin-block-start: var(--space-8); }
+
+.playerRecordsCategory .table .playerRecordHolder > :first-child:not(.kicker) {
+  font-size: var(--app-table-cell-font-size);
+  font-weight: 650 !important;
+  line-height: 1.3;
+}
+
+.playerRecordHolder .playerRecordDetails { font-size: .75rem; }
 
 .playerRecordHolder .kicker,
 .playerRecordMilestones li .kicker { margin: 0; }
