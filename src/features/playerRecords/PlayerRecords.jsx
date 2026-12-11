@@ -123,11 +123,6 @@ export default function PlayerRecords({ dynasty }) {
         </select>
       </div>}
     </div>
-    {(scope === "fbsGame" || (scope === "school" && showSchoolRecords && period === "schoolGame")) && <p className="kicker playerRecordsIntro">
-      Game comparisons use saved player standouts. Other national marks are historical reference only.
-    </p>}
-    {scope === "school" && showSchoolRecords && <p className="kicker playerRecordsIntro">School marks use this dynasty’s saved stats, not the school’s real-world history.</p>}
-    {scope === "fbsCareer" && <p className="kicker playerRecordsIntro">Dynasty career totals use archived seasons played for FBS schools.</p>}
     {groups.length === 0 ? <p className="kicker">{scope === "school" && !showSchoolRecords && id
       ? "School records start in Year 2. The first season establishes the baseline." : "No matching records in this dynasty yet."}</p> :
       <div className="playerRecordsGrid">
@@ -142,14 +137,10 @@ export default function PlayerRecords({ dynasty }) {
                   <HistoricalHolder key={i} holder={holder} historicalLogos={historicalLogos} />)}
                 {row.holders.map((holder) => <DynastyHolder key={holder.identity} holder={holder} names={names} teams={teamNames} logos={logos}
                   career={scope === "fbsCareer" || (scope === "school" && period === "schoolCareer")} />)}
-                {row.state === "beaten" && <span className="playerRecordOrigin">NCAA mark: {format(row.value)} · {
-                  row.historicalHolders.map((holder) => holder.name || holder.school).join(", ")
-                }</span>}
                 {!row.comparable && <span className="playerRecordOrigin">Historical reference</span>}
               </td>
               <td className="statCol playerRecordValue">
                 {format(row.mark?.value ?? row.value)}
-                {row.state === "beaten" && <span className="playerRecordStatus">Dynasty</span>}
                 {row.state === "tied" && <span className="playerRecordStatus">Tied</span>}
               </td>
             </tr>)}</tbody>

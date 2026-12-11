@@ -23,7 +23,7 @@ dynasty backup.
 
 ## FBS benchmarks and school marks
 
-The national views start with the NCAA's [2026 FBS record book](https://s3.amazonaws.com/fs.ncaa.org/Docs/stats/football_records/FBS.pdf), the edition linked from the NCAA statistics page as of December 2026. The catalog keeps each source page and historical ties. A strictly higher archived FBS mark displaces the benchmark for that dynasty, and the historical mark remains visible for comparison. Equal marks share the display with the official holder. The catalogue is not rewritten, and dynasties cannot affect each other's results.
+The national views start with the NCAA's [2026 FBS record book](https://s3.amazonaws.com/fs.ncaa.org/Docs/stats/football_records/FBS.pdf), the edition linked from the NCAA statistics page as of December 2026. The catalog keeps each source page and historical ties. A strictly higher archived FBS mark displaces the benchmark for that dynasty, and only the new holder and mark are displayed. Equal marks share the display with the official holder. The catalogue is not rewritten, and dynasties cannot affect each other's results.
 
 Individual game comparisons use only saved passing, rushing and receiving
 standout fields; there is no inference from season totals or mixed passing and

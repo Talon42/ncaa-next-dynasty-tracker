@@ -50,7 +50,7 @@ export default function RecordMilestones({ events, dynastyId, teams, logos, home
   const grouped = useMemo(() => {
     const groups = new Map();
     for (const event of events) {
-      const key = JSON.stringify([event.metric, event.value, event.previousValue, event.seasonYear,
+      const key = JSON.stringify([event.metric, event.value, event.seasonYear,
         event.week, event.final, event.holders.map((holder) => holder.playerUid || holder.identity).sort()]);
       const group = groups.get(key);
       if (group) group.scopes.add(event.scope);
@@ -75,7 +75,6 @@ export default function RecordMilestones({ events, dynastyId, teams, logos, home
           </div>
           <div>
             <strong className="playerRecordValue">{format(event.value)}</strong>
-            <span className="kicker">Previous: {format(event.previousValue)}</span>
           </div>
           <div>
             <span>{event.holders.map((holder, index) => <span key={holder.identity}>{index > 0 ? ", " : ""}
