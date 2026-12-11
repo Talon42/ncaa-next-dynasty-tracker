@@ -60,6 +60,7 @@ export default function Coach() {
             <div className="brandedProfileMeta">
               <span>Coach</span>
               {coachStats.coachAge != null ? <span>Age {coachStats.coachAge}</span> : null}
+              {header.contract ? <span>Contract: Year {header.contract.year} of {header.contract.totalYears}</span> : null}
             </div>
             {coachQuoteText ? <div className="brandedProfileMeta coachProfileQuote">{"\u201C"}{coachQuoteText}{"\u201D"}</div> : null}
           </>

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import BackButton from "../BackButton";
 
 function ModalLayer({ active, nested, children }) {
   const ref = useRef(null);
@@ -55,7 +56,7 @@ export default function ProfilePageModal({ children, title, size = "expanded", c
       <div className="profilePageModalToolbar">
         <button type="button" className="modalIconClose profilePageModalClose" onClick={close} aria-label={closeLabel} />
       </div>
-      {onBack && <button type="button" className="profilePageModalBack" title={backTitle} onClick={onBack}><span aria-hidden="true">←</span> Back</button>}
+      {onBack && <BackButton className="profilePageModalBack" title={backTitle} onClick={onBack} />}
       {layers ? layers.map(({ key, content }, index) => (
         <ModalLayer key={key} active={index === layers.length - 1} nested={layers.length > 1}>{content}</ModalLayer>
       )) : <div className="profilePageModalContent">{children}</div>}

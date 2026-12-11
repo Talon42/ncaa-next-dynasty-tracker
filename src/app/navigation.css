@@ -3,26 +3,14 @@
   align-items: center;
 }
 
-.breadcrumbBack {
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-secondary);
-  padding: 4px 6px;
-  border-radius: 999px;
+.appBackButton {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  line-height: 1;
-  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+  gap: 5px;
+  min-height: 0;
+  padding: 4px 8px;
+  color: var(--text-secondary);
+  font-size: .8rem;
 }
 
-.breadcrumbBack:hover {
-  border-color: var(--border);
-  background: var(--surface-hover);
-  color: var(--text);
-}
-
-.breadcrumbBackIcon {
-  width: 16px;
-  height: 16px;
-}
+.appBackButton:hover { color: var(--text); }

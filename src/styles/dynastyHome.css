@@ -445,3 +445,5 @@
 .dynastyHomeRecruitCommitments .starGlyphs { font-size: .75rem; }
 .dynastyHomeRecruitCommitments .playerIdentityText { min-width: 0; }
 .dynastyHomeRecruitCommitments .playerIdentityText small { white-space: normal; }
+
+.dynastyHomeEditionContext { margin: -6px 0 0; color: var(--text-secondary); font-size: .8rem; }

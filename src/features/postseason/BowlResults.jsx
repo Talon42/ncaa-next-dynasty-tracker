@@ -207,7 +207,7 @@ export default function BowlResults() {
       ) : loadingRows ? (
         <p className="kicker">Loading...</p>
       ) : rows.length === 0 ? (
-        <p className="kicker">No games found for this bowl.</p>
+        <p className="kicker">No matchups for this bowl are available in the archive.</p>
       ) : (
         <div className="tableWrap" tabIndex={0}>
           <table className="table bowlResultsTable">

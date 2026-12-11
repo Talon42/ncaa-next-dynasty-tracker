@@ -451,6 +451,12 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
   const injuryProfiles = useInjuryProfiles(snapshot, data);
   const isCurrent = isLoadedYear && currentYear === year &&
     (recruitingWeek == null ? !currentRecruitingWeek && week === loaded?.week : recruitingWeek === currentRecruitingWeek);
+  const pollWeek = dynasty?.dynastyPolls?.[year]?.week;
+  const laterPoll = Number.isInteger(pollWeek) && pollWeek > week;
+  const editionNote = editionValue && !isCurrent && data?.stats && recruitingWeek == null
+    ? schoolOnly ? "Team and player stats reflect the latest data saved for this season."
+      : `Stats reflect the latest data saved for this season.${laterPoll ? ` Polls use the Week ${pollWeek} snapshot.` : ""}`
+    : null;
   const title = recruitingWeek != null ? `Recruiting · Week ${recruitingWeek}` :
     isCurrent && loaded?.label ? loaded.label : week == null ? "Dynasty Home" : weekLabel(week);
   const edition = data?.games && week != null ? buildWeeklyEdition({
@@ -483,23 +489,29 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
         </select></label>
       </div>}
     </div>
+    {editionNote && edition && <p className="dynastyHomeEditionContext">{editionNote}</p>}
     {seasons?.error || data?.error ? <p role="alert">Could not load the weekly edition. Try opening Dynasty Home again.</p> :
       !dynasty || (seasons && year == null) ? <p className="kicker">Connect a dynasty save and choose Refresh Dynasty to get your first weekly edition.</p> :
       !data ? <p className="kicker" role="status">Loading dynasty…</p> :
       !edition ? <p className="kicker">There is no weekly history for this season yet.</p> :
       <>
         <TeamOverview teams={edition.teams} data={data} year={year} editionWeek={week} isPreseason={week === 0} snapshot={snapshot} injuryProfiles={injuryProfiles}
+          savePhase={isCurrent ? dynasty?.dynastyPhase?.name : null} recruitingWeek={recruitingWeek}
+          recruitingArchive={recruiting} currentRecruitingWeek={currentRecruitingWeek} saveLabel={isCurrent ? loaded?.label : null}
           compact={!schoolOnly} mySchoolHref={`/my-school?editionSeason=${year}&editionWeek=${editionValue}`} />
         {!schoolOnly && <>
           <MagazineCover cover={edition.cover} data={data} year={year} pollSnapshot={dynasty.dynastyPolls?.[year]} />
-          <LeagueUpdates key={`${year}:${week}`} games={edition.leagueFinals} matchups={edition.leagueMatchups} data={data}
-            finalsWeek={edition.finalsWeek} week={week} year={year} isPreseason={week === 0} />
+          {recruitingWeek != null && <RecruitCommitments data={data} year={year} recruitingWeek={recruitingWeek}
+            rows={recruiting?.commitmentWeeks?.[recruitingWeek]} />}
+          {(recruitingWeek == null || edition.leagueFinals.length > 0 || edition.leagueMatchups.length > 0) &&
+            <LeagueUpdates key={`${year}:${week}`} games={edition.leagueFinals} matchups={edition.leagueMatchups} data={data}
+              finalsWeek={edition.finalsWeek} week={week} year={year} isPreseason={week === 0} />}
           <div className="dynastyHomeDigestGrid">
             <SeasonLeaders data={data} year={year} />
             <PollTile snapshot={dynasty.dynastyPolls?.[year]} week={week} year={year} data={data} />
             <NotableInjuries snapshot={snapshot} logos={data.logos} year={year} injuryProfiles={injuryProfiles} />
-            <RecruitCommitments data={data} year={year} recruitingWeek={recruitingWeek} rows={recruitingWeek == null
-              ? dynasty.inSeasonRecruitCommitments?.[year]?.weeks?.[week] : recruiting?.commitmentWeeks?.[recruitingWeek]} />
+            {recruitingWeek == null && <RecruitCommitments data={data} year={year}
+              rows={dynasty.inSeasonRecruitCommitments?.[year]?.weeks?.[week]} />}
           </div>
         </>}
       </>}

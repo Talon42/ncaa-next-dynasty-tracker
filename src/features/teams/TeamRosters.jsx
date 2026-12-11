@@ -711,7 +711,11 @@ export default function TeamRosters() {
     if (!isCompactFilters) return null;
     return (
       <CompactFilterMenu isOpen={filtersOpen} setIsOpen={setFiltersOpen} menuRef={filterMenuRef}
-        className={extraClassName} hasPopup={false} showTitle={false}>{filterControls}</CompactFilterMenu>
+        className={extraClassName} activeFilters={[
+          confFilter !== "All" && confFilter,
+          teamFilter !== "All" && teamNameByTgid.get(teamFilter),
+          posFilter !== "All" && posFilter,
+        ].filter(Boolean)}>{filterControls}</CompactFilterMenu>
     );
   };
 
@@ -763,7 +767,7 @@ export default function TeamRosters() {
         <div className="muted">No players found for {seasonYear}.</div>
       ) : (
         <TeamRosterTable
-          showPosColumn={showPosColumn} clickSort={clickSort} sortIndicator={sortIndicator}
+          showPosColumn={showPosColumn} clickSort={clickSort} sortKey={sortKey} sortIndicator={sortIndicator}
           displayedRows={displayedRows} rankLabels={rankLabels} showTeamLogo={showTeamLogo}
           showTeamAbbr={showTeamAbbr} visibleCount={visibleCount} filteredRows={filteredRows}
           setVisibleCount={setVisibleCount}

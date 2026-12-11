@@ -84,21 +84,21 @@ function PlayersToWatch({ data, teamId, opponent, year }) {
   </section>;
 }
 
-export default function TeamGamePreview({ last, next, teamId, data, year, editionWeek, compact = false, showNextWeek = false }) {
+export default function TeamGamePreview({ last, next, teamId, data, year, editionWeek, compact = false, showNextWeek = false, showEmpty = true, lastLabel = "Last game", nextLabel = "Next game preview" }) {
   const opponent = next ? String(String(next.homeTgid) === teamId ? next.awayTgid : next.homeTgid) : null;
-  return <div className="dynastyHomeGamePreview">
-    <section className="dynastyHomeGameTile" aria-label="Last game">
+  return <div className={`dynastyHomeGamePreview${!showEmpty && (!last || !next) ? " dynastyHomeGamePreviewSingle" : ""}`} data-result-only={!showEmpty && last && !next ? "" : undefined}>
+    {(last || showEmpty) && <section className="dynastyHomeGameTile" aria-label={lastLabel}>
       {last && <GameBoxScoreButton seasonYear={year} game={{ ...last, awayName: nameOf(data, String(last.awayTgid)),
         homeName: nameOf(data, String(last.homeTgid)) }} />}
-      <GameHeader title="Last game" game={last} names={data.names} compact={compact} />
+      <GameHeader title={lastLabel} game={last} names={data.names} compact={compact} />
       <GameMatchup game={last} teamId={teamId} data={data} year={year} final compact={compact} />
-    </section>
-    <section className="dynastyHomeGameTile" aria-label="Next game preview">
-      <GameHeader title="Next game preview" game={next} names={data.names} compact={compact} showWeek={showNextWeek} />
+    </section>}
+    {(next || showEmpty) && <section className="dynastyHomeGameTile" aria-label={nextLabel}>
+      <GameHeader title={nextLabel} game={next} names={data.names} compact={compact} showWeek={showNextWeek} />
       <div className={next && !compact ? "dynastyHomeNextBody" : undefined}>
         <GameMatchup game={next} teamId={teamId} data={data} year={year} editionWeek={editionWeek} showWeek={showNextWeek} compact={compact} />
         {next && !compact && <PlayersToWatch data={data} teamId={teamId} opponent={opponent} year={year} />}
       </div>
-    </section>
+    </section>}
   </div>;
 }

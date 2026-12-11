@@ -396,3 +396,27 @@ table tr:first-child th {
     .routedCard .teamStatsTable { --teamstats-team-width: clamp(160px, 22cqi, 280px); }
   }
 }
+
+/* Keep names in view while scanning optional detail columns. */
+.tableScanControls { display: flex; justify-content: flex-end; margin-block: 0 8px; }
+.tableScanWrap .table.tableScan {
+  table-layout: fixed;
+  width: 100%;
+  min-width: var(--table-scan-min);
+}
+.tableScan col.tableScanRank { width: var(--table-scan-rank); }
+.tableScan col.tableScanIdentity { width: var(--table-scan-identity); }
+.table.tableScan :is(th, td):first-child { width: var(--table-scan-rank); min-width: var(--table-scan-rank); }
+.routedCard .table.tableScan thead th { white-space: nowrap; }
+.tableScanWrap { --table-scan-scroll-height: clamp(340px, 64vh, 720px); }
+.tableScanWrap[data-expanded] { max-height: var(--table-scan-scroll-height); overflow-y: auto; }
+@media (max-width: 1024px) {
+  .tableScanWrap { max-height: var(--table-scan-scroll-height); overflow-y: auto; }
+}
+.tableScan thead th { position: sticky; top: 0; z-index: 3; }
+.tableScan :is(th, td):first-child { position: sticky; left: 0; }
+.tableScan :is(th, td):nth-child(2) { position: sticky; left: var(--table-scan-rank); }
+.tableScan thead th:nth-child(-n+2) { z-index: 4; }
+.tableScan tbody td:nth-child(-n+2) { z-index: 2; background: var(--panel); }
+.tableScan tbody tr:nth-child(even) td:nth-child(-n+2) { background: color-mix(in srgb, var(--panel-alternate) 72%, var(--panel)); }
+.tableScan tbody tr:hover td:nth-child(-n+2) { background: var(--surface-hover); }

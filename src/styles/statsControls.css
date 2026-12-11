@@ -168,26 +168,27 @@
 
 .filterMenuBtn {
   display: none;
-  width: var(--app-control-height);
   height: var(--app-control-height);
-  border-radius: 999px;
+  border-radius: var(--app-control-radius);
   border: 1px solid var(--border);
   background: var(--panel-elevated);
+  color: var(--text);
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  cursor: pointer;
-  padding: 0;
-  flex-direction: column;
+  gap: 6px;
+  padding-inline: 10px;
   flex: 0 0 auto;
+  font-size: var(--app-control-font-size);
 }
 
-.filterMenuBtn span {
-  display: block;
-  width: 16px;
-  height: 2px;
-  background: var(--text);
-  border-radius: 999px;
+.filterMenuCount {
+  min-width: 17px;
+  padding: 1px 4px;
+  text-align: center;
+  color: var(--text);
+  background: var(--surface-hover);
+  border-radius: 9px;
+  font-size: .72rem;
 }
 
 .filterMenuPopover {

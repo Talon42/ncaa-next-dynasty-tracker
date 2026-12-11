@@ -1,3 +1,4 @@
+import { useState } from "react";
 import ProfileLink from "../../components/football/ProfileLink";
 import { classLabel, positionLabel } from "../../domain/players/playerStatsUtils";
 
@@ -23,19 +24,25 @@ const RATING_COLS = [
 ];
 
 export default function TeamRosterTable({
-  showPosColumn, clickSort, sortIndicator, displayedRows, rankLabels,
+  showPosColumn, clickSort, sortKey, sortIndicator, displayedRows, rankLabels,
   showTeamLogo, showTeamAbbr, visibleCount, filteredRows, setVisibleCount,
 }) {
+  const [full, setFull] = useState(false);
+  // The default view shows common ratings and keeps the active sort in view.
+  const ratings = full ? RATING_COLS : RATING_COLS.filter((col, index) => index < 6 || col.key === sortKey);
   return (
     <div>
-      <div className="tableWrap statsTableWrap" tabIndex={0}>
-        <table className="table statsTable playerStatsTable teamRostersTable">
+      <div className="tableScanControls">
+        <button type="button" className="toggleBtn" aria-pressed={full} onClick={() => setFull((value) => !value)}>All ratings</button>
+      </div>
+      <div className="tableWrap statsTableWrap tableScanWrap" data-expanded={full ? "" : undefined} tabIndex={0}>
+        <table className="table statsTable playerStatsTable teamRostersTable tableScan" data-expanded={full ? "" : undefined}>
           <colgroup>
-            <col className="playerStatsRankCol" />
-            <col className="playerStatsNameColWidth" />
+            <col className="tableScanRank" />
+            <col className="tableScanIdentity" />
             {showPosColumn ? <col className="playerStatsMetaCol" /> : null}
             <col className="playerStatsMetaCol" />
-            {RATING_COLS.map((c) => (
+            {ratings.map((c) => (
               <col key={c.key} className="playerStatsStatCol" />
             ))}
           </colgroup>
@@ -83,7 +90,7 @@ export default function TeamRosterTable({
                 YR{sortIndicator("classYear")}
               </th>
 
-              {RATING_COLS.map((c) => (
+              {ratings.map((c) => (
                 <th
                   key={c.key}
                   onClick={() => clickSort(c.key)}
@@ -152,7 +159,7 @@ export default function TeamRosterTable({
                   {classLabel(r.classYear)}
                 </td>
 
-                {RATING_COLS.map((c) => {
+                {ratings.map((c) => {
                   const v = Number(r?.[c.key]);
                   return (
                     <td

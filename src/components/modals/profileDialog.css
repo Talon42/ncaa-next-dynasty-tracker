@@ -98,7 +98,4 @@
   flex: 0 0 auto;
   min-height: 0;
   margin-block-end: 8px;
-  padding: 4px 8px;
-  color: var(--text-secondary);
-  font-size: .8rem;
 }

@@ -41,6 +41,7 @@ export default function Postseason() {
   const [view, setView] = useState(initialView);
   const [viewReady, setViewReady] = useState(false);
   const [rows, setRows] = useState([]);
+  const [pendingChampionships, setPendingChampionships] = useState([]);
   const [playoffCols, setPlayoffCols] = useState({
     "CFP - Round 1": [],
     "CFP - Quarterfinals": [],
@@ -237,6 +238,7 @@ useEffect(() => {
   useEffect(() => {
     if (dynastyId == null || seasonYear === "") {
       setRows([]);
+      setPendingChampionships([]);
       setPlayoffCols({
         "CFP - Round 1": [],
         "CFP - Quarterfinals": [],
@@ -313,6 +315,7 @@ useEffect(() => {
         runningBySeason.set(seasonKey, buildRunningRecords({ games: seasonGames, confByTgid }));
       }
 
+      const pendingChampionshipNames = [];
       const postseasonGames = games
         .filter((g) => g.bowlName)
         .map((g) => {
@@ -331,7 +334,10 @@ useEffect(() => {
 
           // Conference championship matchups are frequently placeholder (TGID 511) until the game is set.
           // Hide those games until the matchup is known (or a score exists).
-          if (isConfChampGame && !matchupResolved && !hasScore) return null;
+          if (isConfChampGame && !matchupResolved && !hasScore) {
+            pendingChampionshipNames.push(bowlName);
+            return null;
+          }
 
           const homeName = homeIdRaw === "511"
             ? "TBD"
@@ -438,6 +444,7 @@ useEffect(() => {
       for (const key of Object.keys(grouped)) grouped[key].sort((a, b) => a.week - b.week);
 
       setRows(postseasonGames);
+      setPendingChampionships(pendingChampionshipNames);
       setPlayoffCols(grouped);
       } finally {
         if (alive) setLoadingRows(false);
@@ -670,6 +677,8 @@ useEffect(() => {
       ) : tab === "bracket" ? (
         seasonYear === "All" ? (
           <p className="kicker">Select a season to view the CFP bracket.</p>
+        ) : !Object.values(playoffCols).some((round) => round.length) ? (
+          <p className="kicker">No CFP matchups are available in this season’s archive.</p>
         ) : (
         <>
           <PlayoffBracket playoffCols={playoffCols} />
@@ -716,7 +725,9 @@ useEffect(() => {
           return (
             <>
               {filtered.length === 0 ? (
-                <p className="kicker">No games found for that bowl.</p>
+                <p className="kicker">{bowlFilter && bowlFilter !== "All"
+                  ? "No matchups for this bowl are available in the selected archive."
+                  : "No bowl matchups are available in the selected archive."}</p>
               ) : bowlFilter && bowlFilter !== "All" ? (
                 <>
                   <div className="bowlFilterHeader">
@@ -759,7 +770,9 @@ useEffect(() => {
           return (
             <>
               {filtered.length === 0 ? (
-                <p className="kicker">No games found for this season.</p>
+                <p className="kicker">{pendingChampionships.some((name) => isAllConfs || confNameForConfChamp(name) === confFilter)
+                  ? "Conference championship matchups have not been set in the archived schedule."
+                  : "No conference championship matchups are available in the selected archive."}</p>
               ) : !isAllConfs ? (
                 <>
                   <div className="bowlFilterHeader">
@@ -804,7 +817,7 @@ useEffect(() => {
         }
 
         if (filtered.length === 0) {
-          return <p className="kicker">No games found for this season.</p>;
+          return <p className="kicker">No postseason matchups are available in the selected archive.</p>;
         }
 
         return renderMatchupCards(filtered, seasonYear);

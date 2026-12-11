@@ -60,6 +60,7 @@ export default function CompactFilterMenu({
   contentClassName = "playerStatsFilters filterMenuContent",
   contentStyle,
   buttonLabel,
+  activeFilters = [],
   announceExpanded = true,
   hasPopup = announceExpanded,
   showTitle = announceExpanded,
@@ -72,14 +73,16 @@ export default function CompactFilterMenu({
         type="button"
         className="filterMenuBtn"
         onClick={() => setIsOpen((open) => !open)}
-        aria-label={label}
+        aria-label={activeFilters.length ? `${label}: ${activeFilters.join(", ")}` : label}
         aria-expanded={announceExpanded ? isOpen : undefined}
         aria-haspopup={hasPopup ? "dialog" : undefined}
         title={showTitle ? (announceExpanded ? label : "Filters") : undefined}
       >
-        <span />
-        <span />
-        <span />
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path d="M2 4h12M4 8h8m-5 4h2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+        Filters
+        {activeFilters.length > 0 && <span className="filterMenuCount" aria-hidden="true">{activeFilters.length}</span>}
       </button>
       {isOpen ? (
         <div className="filterMenuPopover" role="dialog" aria-label="Filters">

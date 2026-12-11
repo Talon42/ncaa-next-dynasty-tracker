@@ -19,7 +19,7 @@ function DynastyActions({ dynasty }) {
   );
 }
 
-function CompactToolbar({ dynasty, pathname, navigate, search, location }) {
+function CompactToolbar({ dynasty, pathname, pageSearch, search, location }) {
   const [openPanel, setOpenPanel] = useState(null);
   const toolbarRef = useRef(null);
   const { activeDynasty, setShowDynastyManager, source } = dynasty;
@@ -49,7 +49,7 @@ function CompactToolbar({ dynasty, pathname, navigate, search, location }) {
     <header className="mobileHeader" ref={toolbarRef}>
       <div className="container mobileHeaderBar">
         <div className="mobileTitle" aria-label="NCAA Next Dynasty Tracker"><span>NCAA Next</span><span>Dynasty Tracker</span></div>
-        <CompactNavigation pathname={pathname} navigate={navigate}
+        <CompactNavigation pathname={pathname} search={pageSearch}
           openGroup={openPanel}
           setOpenGroup={(group) => setOpenPanel(group)} />
         <GlobalSearch search={search} onSelect={() => setOpenPanel(null)} presentation="inline" />
@@ -70,26 +70,26 @@ function CompactToolbar({ dynasty, pathname, navigate, search, location }) {
   );
 }
 
-function Sidebar({ dynasty, pathname, navigate, search }) {
+function Sidebar({ dynasty, pathname, pageSearch, search }) {
   return (
     <aside className="sidebar">
       <div className="brandRow"><h1>NCAA Next Dynasty Tracker</h1></div>
       <DynastyStatusCard dynasty={dynasty.activeDynasty} />
-      <NavigationLinks pathname={pathname} navigate={navigate} />
+      <NavigationLinks pathname={pathname} search={pageSearch} />
       {search}
       <DynastyActions dynasty={dynasty} />
     </aside>
   );
 }
 
-export default function AppLayout({ location, pageLocation, navigate, dynasty, search, children, dialogs }) {
+export default function AppLayout({ location, pageLocation, dynasty, search, children, dialogs }) {
   return (
     <div className="shell">
       <TableScrollEnhancer />
-      <CompactToolbar dynasty={dynasty} pathname={pageLocation.pathname} navigate={navigate} search={search}
+      <CompactToolbar dynasty={dynasty} pathname={pageLocation.pathname} pageSearch={pageLocation.search} search={search}
         location={location} />
       {!dynasty.clearingStorage && <div className="container"><div className="shellGrid">
-        <Sidebar dynasty={dynasty} pathname={pageLocation.pathname} navigate={navigate}
+        <Sidebar dynasty={dynasty} pathname={pageLocation.pathname} pageSearch={pageLocation.search}
           search={<GlobalSearch search={search} />} />
         {children}
       </div></div>}

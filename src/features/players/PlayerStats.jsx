@@ -455,13 +455,13 @@ export default function PlayerStats() {
     return rows.map((r) => {
       const tgid = r.tgid != null ? String(r.tgid) : "";
       const identity = r.playerUid ? identityByUid.get(String(r.playerUid)) || null : null;
-      const first = String(identity?.firstName ?? r.firstName ?? "").trim();
-      const last = String(identity?.lastName ?? r.lastName ?? "").trim();
+      const first = String(identity?.firstName ?? "").trim() || String(r.firstName ?? "").trim();
+      const last = String(identity?.lastName ?? "").trim() || String(r.lastName ?? "").trim();
       const hasJersey = r.jersey != null && String(r.jersey).trim() !== "";
       const jersey = hasJersey && Number.isFinite(Number(r.jersey)) ? Number(r.jersey) : null;
-      const nameBase = `${first} ${last}`.trim() || `PGID ${r.pgid}`;
+      const nameBase = `${first} ${last}`.trim() || "Name unavailable";
       const name = nameBase;
-      const teamName = tgid ? teamNameByTgid.get(tgid) || `TGID ${tgid}` : "Unknown";
+      const teamName = teamNameByTgid.get(tgid) || "Team name unavailable";
       const teamSchoolName = tgid ? teamSchoolNameByTgid.get(tgid) || "" : "";
       const teamAbbr = tgid ? teamAbbrByTgid.get(tgid) || "" : "";
       const confName = tgid ? getConferenceName(confByTgid.get(tgid)) : "Unknown";
@@ -735,7 +735,10 @@ export default function PlayerStats() {
     if (!isCompactFilters) return null;
     return (
       <CompactFilterMenu isOpen={filtersOpen} setIsOpen={setFiltersOpen} menuRef={filterMenuRef}
-        className={extraClassName}>{filterControls}</CompactFilterMenu>
+        className={extraClassName} activeFilters={[
+          confFilter !== "All" && "Conference", teamFilter !== "All" && "Team",
+          posFilter !== "All" && "Position", playerFilter.trim() && "Player search",
+        ].filter(Boolean)}>{filterControls}</CompactFilterMenu>
     );
   };
 
@@ -782,9 +785,10 @@ export default function PlayerStats() {
                 className={`toggleBtn qualifierToggleBtn${qualifiersEnabled ? " active" : ""}`}
                 style={{ padding: "6px 10px", fontSize: 12, opacity: 0.95 }}
                 onClick={() => setQualifiersEnabled((v) => !v)}
+                aria-pressed={qualifiersEnabled}
                 title="Filters out players who don't meet the stat qualifier for this tab"
               >
-                Q
+                Qualified Only
               </button>
             </div>
             {renderFilterMenu()}
@@ -821,7 +825,9 @@ export default function PlayerStats() {
           No seasons imported yet. Use Refresh Dynasty to load your save.
         </div>
       ) : tabRows.length === 0 ? (
-        <div className="muted">No player stats found for {seasonYear}.</div>
+        <div className="muted">{rows.some((row) => rowHasStatsForTab(row, colsForTab, normalizeTab(tab)))
+          ? "No players match the current filters."
+          : `No ${tab.toLowerCase()} stats are available in the ${seasonYear} archive.`}</div>
       ) : (
         <PlayerStatsTable
           isReturnsTab={isReturnsTab} isDefenseTab={isDefenseTab} isScoringTab={isScoringTab}

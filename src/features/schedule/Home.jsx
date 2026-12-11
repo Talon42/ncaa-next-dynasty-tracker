@@ -1,33 +1,51 @@
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import PageHeader from "../../components/PageHeader";
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { db, getActiveDynastyId, getImportedSeasonYears } from "../../database/db";
 import { loadTeamLogos } from "../../services/logoService";
 import { CONFERENCES_BY_CGID, getConferenceName } from "../../domain/games/conferences";
-import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../../utils/seasonFilter";
+import { normalizeSeasonYear, pickSeasonFromList, writeSeasonFilter } from "../../utils/seasonFilter";
 import { buildRunningRecords, formatRecord } from "../../domain/games/runningRecords";
 import { hasSeasonGameResult, isScheduledMatchup, isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
 import { loadDynastyGames } from "../../services/dynastyGames";
-import { readCachedViewPreference, readViewFromSearch, readViewPreference, writeViewPreference } from "../../utils/viewPreference";
+import { normalizeView, readCachedViewPreference, readViewPreference, writeViewPreference } from "../../utils/viewPreference";
 import { ScheduleCards, ScheduleTable } from "./ScheduleViews";
+import { scheduleWeekForSelection } from "./scheduleWeekForSelection";
 
-export default function Home() {
-  const location = useLocation();
-  const navigate = useNavigate();
+export default function Home({ activeSeasonYear, activeWeek } = {}) {
+  const [params, setParams] = useSearchParams();
   // `undefined` while loading, `null` if loaded and none selected.
   const [dynastyId, setDynastyId] = useState(undefined);
 
-  const [availableSeasons, setAvailableSeasons] = useState([]);
-  const [seasonYear, setSeasonYear] = useState(() => getSeasonFromParamOrSaved(new URLSearchParams(location.search).get("season")) ?? "");
-  const [seasonsLoaded, setSeasonsLoaded] = useState(false);
+  const [availableSeasons, setAvailableSeasons] = useState(null);
+  const requestedSeason = normalizeSeasonYear(params.get("season"));
+  const liveSeason = normalizeSeasonYear(activeSeasonYear);
+  const seasonYear = pickSeasonFromList({ currentSeason: requestedSeason ?? liveSeason, availableSeasons }) ?? "";
+  const [seasonWeeks, setSeasonWeeks] = useState(null);
+  const availableWeeks = seasonWeeks?.year === seasonYear ? seasonWeeks.weeks : [];
+  const weekReady = seasonWeeks?.year === seasonYear;
+  const requestedWeek = params.get("week");
+  const weekFilter = weekReady ? scheduleWeekForSelection(availableWeeks, requestedWeek,
+    seasonYear === liveSeason ? activeWeek : null) : "All";
+  const confFilter = params.get("conf") || "All";
 
-  const [availableWeeks, setAvailableWeeks] = useState([]);
-  const [weekFilter, setWeekFilter] = useState(() => new URLSearchParams(location.search).get("week") ?? "All");
-  const [confFilter, setConfFilter] = useState(() => new URLSearchParams(location.search).get("conf") ?? "All");
-  const [view, setView] = useState("cards");
-  const [viewReady, setViewReady] = useState(false);
+  function selectFilters(changes) {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value == null) next.delete(key);
+      else next.set(key, value);
+    }
+    setParams(next, { replace: true });
+  }
+  const [savedView, setSavedView] = useState(null);
+  const view = normalizeView(params.get("view")) ?? savedView ?? readCachedViewPreference({ dynastyId }) ?? "cards";
+  function selectView(next) {
+    selectFilters({ view: next });
+    setSavedView(next);
+    writeViewPreference({ page: "home", dynastyId, view: next }).catch(() => {});
+  }
 
   const [rows, setRows] = useState([]);
   const [confOptions, setConfOptions] = useState([]);
@@ -46,14 +64,14 @@ export default function Home() {
       <button
         className="toggleBtn"
         style={viewButtonStyle(view === "cards")}
-        onClick={() => setView("cards")}
+        onClick={() => selectView("cards")}
       >
         Cards
       </button>
       <button
         className="toggleBtn"
         style={viewButtonStyle(view === "table")}
-        onClick={() => setView("table")}
+        onClick={() => selectView("table")}
       >
         Table
       </button>
@@ -72,115 +90,36 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const season = params.get("season");
-    const week = params.get("week");
-    const conf = params.get("conf");
-    const savedSeason = getSeasonFromParamOrSaved(season);
-    if (savedSeason != null) setSeasonYear(savedSeason);
+    if (!dynastyId) return;
+    let alive = true;
+    readViewPreference({ page: "home", dynastyId }).then((preference) => {
+      if (alive && preference) setSavedView(preference);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [dynastyId]);
 
-    if (week != null) setWeekFilter(week);
-    if (conf) setConfFilter(conf);
-  }, [location.search]);
+  useEffect(() => {
+    if (seasonYear) writeSeasonFilter(seasonYear);
+  }, [seasonYear]);
 
   useEffect(() => {
     if (!dynastyId) return;
-    setViewReady(false);
     let alive = true;
-    (async () => {
-      const fromSearch = readViewFromSearch(location.search);
-      if (fromSearch) {
-        setView(fromSearch);
-        if (alive) setViewReady(true);
-        return;
-      }
-      const saved = await readViewPreference({ page: "home", dynastyId });
-      if (!alive) return;
-      if (saved) setView(saved);
-      setViewReady(true);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [dynastyId, location.search]);
-
-  useLayoutEffect(() => {
-    if (!dynastyId) return;
-    const fromSearch = readViewFromSearch(location.search);
-    if (fromSearch) {
-      setView(fromSearch);
-      return;
-    }
-    const cached = readCachedViewPreference({ dynastyId });
-    if (cached) setView(cached);
-  }, [dynastyId, location.search]);
+    getImportedSeasonYears(dynastyId).then((years) => {
+      if (alive) setAvailableSeasons(years);
+    });
+    return () => { alive = false; };
+  }, [dynastyId]);
 
   useEffect(() => {
-    if (!dynastyId || !viewReady) return;
-    const normalizedView = view === "table" ? "table" : "cards";
-    const params = new URLSearchParams(location.search);
-    const current = params.get("view");
-    if (normalizedView !== current) {
-      params.set("view", normalizedView);
-      navigate({ pathname: "/schedule", search: `?${params.toString()}` }, { replace: true });
-    }
-    writeViewPreference({ page: "home", dynastyId, view: normalizedView });
-  }, [dynastyId, view, navigate, location.search]);
-
-  useEffect(() => {
-    if (!dynastyId) return;
-    const params = new URLSearchParams(location.search);
-    if (seasonYear !== "") {
-      params.set("season", seasonYear);
-      writeSeasonFilter(seasonYear);
-    }
-    if (weekFilter) params.set("week", weekFilter);
-    if (confFilter) params.set("conf", confFilter);
-    navigate({ pathname: "/schedule", search: `?${params.toString()}` }, { replace: true });
-  }, [dynastyId, seasonYear, weekFilter, confFilter, navigate, location.search]);
-
-  useEffect(() => {
-    if (dynastyId == null) {
-      setAvailableSeasons([]);
-      setSeasonYear("");
-      setSeasonsLoaded(false);
-      return;
-    }
-
+    if (!dynastyId || !seasonYear) return;
     let alive = true;
-    setSeasonsLoaded(false);
-    (async () => {
-      const years = await getImportedSeasonYears(dynastyId);
+    loadDynastyGames(dynastyId, Number(seasonYear)).then((games) => {
       if (!alive) return;
-      setAvailableSeasons(years);
-      setSeasonsLoaded(true);
-
-      const picked = pickSeasonFromList({ currentSeason: seasonYear, availableSeasons: years });
-      if (picked != null && picked !== seasonYear) setSeasonYear(picked);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [dynastyId, location.search, seasonYear, navigate]);
-
-  useEffect(() => {
-    if (!dynastyId || seasonYear === "") {
-      setAvailableWeeks([]);
-      return;
-    }
-
-    let alive = true;
-    (async () => {
-      const year = Number(seasonYear);
-      const games = await loadDynastyGames(dynastyId, year);
-      if (!alive) return;
-      const weeks = Array.from(new Set(games.filter(isScheduledMatchup).map((g) => g.week))).sort(
-        (a, b) => a - b
-      );
-      setAvailableWeeks(weeks);
-
-      setWeekFilter((current) => current === "All" || weeks.includes(Number(current)) ? current : "All");
-    })();
+      const weeks = [...new Set(games.filter(isScheduledMatchup).map((game) => game.week))]
+        .filter(Number.isInteger).sort((a, b) => a - b);
+      setSeasonWeeks({ year: seasonYear, weeks });
+    });
     return () => { alive = false; };
   }, [dynastyId, seasonYear]);
 
@@ -191,6 +130,8 @@ export default function Home() {
       return;
     }
 
+    if (!weekReady) return;
+    let alive = true;
     (async () => {
       const year = Number(seasonYear);
 
@@ -201,6 +142,7 @@ export default function Home() {
         db.logoOverrides.where({ dynastyId }).toArray(),
       ]);
 
+      if (!alive) return;
       const nameByTgid = new Map(teamSeasonRows.map((t) => [t.tgid, `${t.tdna} ${t.tmna}`.trim()]));
       const confByTgid = new Map(teamSeasonRows.map((t) => [String(t.tgid), String(t.cgid ?? "")]));
       const rankByTgid = new Map(teamSeasonRows.flatMap((team) => {
@@ -215,9 +157,7 @@ export default function Home() {
         .sort((a, b) => Number(a) - Number(b))
         .map((id) => ({ id, name: getConferenceName(id) }));
       setConfOptions(confIds);
-      if (confFilter !== "All" && !confIds.some((c) => c.id === String(confFilter))) {
-        setConfFilter("All");
-      }
+      const activeConference = confIds.some((conference) => conference.id === confFilter) ? confFilter : "All";
       const baseLogoByTgid = new Map(teamLogoRows.map((r) => [r.tgid, r.url]));
       const overrideByTgid = new Map(overrideRows.map((r) => [r.tgid, r.url]));
 
@@ -231,12 +171,12 @@ export default function Home() {
         const wf = Number(weekFilter);
         games = gamesRaw.filter((g) => g.week === wf);
       }
-      if (confFilter !== "All") {
+      if (activeConference !== "All") {
         games = games.filter((g) => {
           if (g.isExhibition) return false;
           const homeConf = confByTgid.get(String(g.homeTgid));
           const awayConf = confByTgid.get(String(g.awayTgid));
-          return String(homeConf) === String(confFilter) || String(awayConf) === String(confFilter);
+          return String(homeConf) === activeConference || String(awayConf) === activeConference;
         });
       }
 
@@ -324,10 +264,11 @@ export default function Home() {
 
       setRows(sorted);
     })();
-  }, [dynastyId, seasonYear, weekFilter, confFilter, location.search]);
+    return () => { alive = false; };
+  }, [dynastyId, seasonYear, weekReady, weekFilter, confFilter]);
 
-  const hasSeasons = availableSeasons.length > 0;
-  const seasonOptions = useMemo(() => availableSeasons.map(String), [availableSeasons]);
+  const hasSeasons = Boolean(availableSeasons?.length);
+  const seasonOptions = useMemo(() => (availableSeasons ?? []).map(String), [availableSeasons]);
   const weekOptions = useMemo(() => ["All", ...availableWeeks.map(String)], [availableWeeks]);
   const groupedRows = useMemo(() => {
     if (rows.length === 0) return [];
@@ -351,11 +292,7 @@ export default function Home() {
     <>
       <select
         value={seasonYear}
-        onChange={(e) => {
-          const next = e.target.value;
-          setSeasonYear(next);
-          writeSeasonFilter(next);
-        }}
+        onChange={(e) => selectFilters({ season: e.target.value, week: null, conf: null })}
         disabled={!hasSeasons}
         aria-label="Season"
       >
@@ -371,12 +308,12 @@ export default function Home() {
       </select>
 
       <select
-        value={confFilter}
-        onChange={(e) => setConfFilter(e.target.value)}
+        value={confOptions.some(({ id }) => id === confFilter) ? confFilter : "All"}
+        onChange={(e) => selectFilters({ conf: e.target.value })}
         disabled={!hasSeasons}
         aria-label="Conference"
       >
-        <option value="All">All</option>
+        <option value="All">All Conferences</option>
         {confOptions.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
@@ -386,13 +323,13 @@ export default function Home() {
 
       <select
         value={weekFilter}
-        onChange={(e) => setWeekFilter(e.target.value)}
+        onChange={(e) => selectFilters({ week: e.target.value })}
         disabled={!hasSeasons || availableWeeks.length === 0}
         aria-label="Week"
       >
         {weekOptions.map((w) => (
           <option key={w} value={w}>
-            {w}
+            {w === "All" ? "All Weeks" : `Week ${w}`}
           </option>
         ))}
       </select>
@@ -426,7 +363,7 @@ export default function Home() {
         <div className="playerStatsViewToggle">{viewToggle}</div>
       </div>
 
-      {!seasonsLoaded ? (
+      {availableSeasons == null || (hasSeasons && !weekReady) ? (
         <p className="kicker">Loading...</p>
       ) : !hasSeasons ? (
         <p className="kicker">

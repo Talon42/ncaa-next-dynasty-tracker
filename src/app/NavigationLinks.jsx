@@ -65,9 +65,28 @@ export function NavIcon({ name, className = "sideNavIcon" }) {
   );
 }
 
-function NavigationItem({ item, pathname, navigate, onNavigate, menuItem = false }) {
+function dynastyNavigationHref(path, pathname, search) {
+  if (pathname !== "/" && pathname !== "/my-school") return path;
+  const edition = new URLSearchParams(search);
+  const season = edition.get("editionSeason");
+  const week = edition.get("editionWeek");
+  if (!season) return path;
+  if (path === "/" || path === "/my-school") {
+    const params = new URLSearchParams({ editionSeason: season });
+    if (week) params.set("editionWeek", week);
+    return `${path}?${params}`;
+  }
+  if (path === "/schedule") {
+    const params = new URLSearchParams({ season });
+    if (/^\d+$/.test(week ?? "")) params.set("week", week);
+    return `${path}?${params}`;
+  }
+  return path;
+}
+
+function NavigationItem({ item, pathname, search, onNavigate, menuItem = false }) {
   const active = pathname === item.path;
-  const href = item.getHref ? item.getHref() : item.path;
+  const href = item.getHref ? item.getHref() : dynastyNavigationHref(item.path, pathname, search);
   return (
     <Link
       key={item.key}
@@ -98,29 +117,29 @@ function NavigationItem({ item, pathname, navigate, onNavigate, menuItem = false
   );
 }
 
-export default function NavigationLinks({ pathname, navigate }) {
+export default function NavigationLinks({ pathname, search }) {
   return (
     <nav className="sideNav" aria-label="Primary navigation">
       <div className="sideNavGroup">
-        <NavigationItem item={dynastyHomeItem} pathname={pathname} navigate={navigate} />
-        <NavigationItem item={mySchoolItem} pathname={pathname} navigate={navigate} />
+        <NavigationItem item={dynastyHomeItem} pathname={pathname} search={search} />
+        <NavigationItem item={mySchoolItem} pathname={pathname} search={search} />
       </div>
       {navigationGroups.map((group) => (
         <section className="sideNavGroup" key={group.label} aria-label={group.label}>
           <div className="sideNavGroupTitle">{group.label}</div>
-          {group.items.map((item) => <NavigationItem key={item.key} item={item} pathname={pathname} navigate={navigate} />)}
+          {group.items.map((item) => <NavigationItem key={item.key} item={item} pathname={pathname} search={search} />)}
         </section>
       ))}
     </nav>
   );
 }
 
-export function CompactNavigation({ pathname, navigate, openGroup, setOpenGroup }) {
+export function CompactNavigation({ pathname, search, openGroup, setOpenGroup }) {
   const buttonRefs = [];
   const menuRefs = [];
   return (
     <nav className="compactCategoryNav" aria-label="Primary navigation">
-      <Link className="compactDynastyHome" to="/" aria-current={pathname === "/" ? "page" : undefined}
+      <Link className="compactDynastyHome" to={dynastyNavigationHref("/", pathname, search)} aria-current={pathname === "/" ? "page" : undefined}
         aria-label="Dynasty Home" title="Dynasty Home" onClick={() => setOpenGroup(null)}><NavIcon name="home" className="compactActionIcon" /></Link>
       {navigationGroups.map((group, index) => {
         const expanded = openGroup === group.label;
@@ -149,7 +168,7 @@ export function CompactNavigation({ pathname, navigate, openGroup, setOpenGroup 
             </button>
             {expanded && (
               <div className="compactCategoryMenu sideNav" id={`compact-menu-${index}`} role="menu" ref={(element) => { menuRefs[index] = element; }}>
-                {items.map((item) => <NavigationItem key={item.key} item={item} pathname={pathname} navigate={navigate} menuItem onNavigate={() => setOpenGroup(null)} />)}
+                {items.map((item) => <NavigationItem key={item.key} item={item} pathname={pathname} search={search} menuItem onNavigate={() => setOpenGroup(null)} />)}
               </div>
             )}
           </div>

@@ -91,3 +91,12 @@
   white-space: nowrap;
   display: block;
 }
+
+/* The full ratings grid remains available without squeezing the default view. */
+.teamRostersTable.tableScan {
+  --table-scan-min: 750px;
+  --table-scan-rank: 56px;
+  --table-scan-identity: clamp(155px, 17vw, 226px);
+  --ps-name-w: var(--table-scan-identity);
+}
+.teamRostersTable.tableScan[data-expanded] { --table-scan-min: 1420px; }

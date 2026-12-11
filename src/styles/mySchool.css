@@ -51,3 +51,24 @@
 @container dynasty-home (width < 490px) {
   .dynastyHomeTeamCompact .dynastyHomeGamePreview { grid-template-columns: minmax(0, 1fr); }
 }
+
+.schoolRecruitingFocus,
+.schoolPostseasonFocus { min-width: 0; margin-top: 12px; }
+.schoolPhaseHeading, .schoolPhaseFacts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.schoolPhaseHeading { justify-content: space-between; }
+.schoolPhaseHeading h4 { margin: 0; font-size: .95rem; }
+.schoolPhaseFacts { margin-top: 4px; color: var(--text-secondary); font-size: .8rem; }
+.schoolPhaseFacts strong { color: var(--text); }
+.schoolRecruitingDetails { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.schoolRecruitingDetails h4 { margin-bottom: 5px; }
+.schoolRecruitingDetails small { display: block; margin-top: 3px; color: var(--text-secondary); }
+.schoolPostseasonFocus .dynastyHomeGamePreviewSingle { grid-template-columns: minmax(0, 1fr); }
+.schoolPostseasonFocus .dynastyHomeGamePreviewSingle[data-result-only] { max-width: 420px; }
+.dynastyHomeTeamCompact :is(.schoolRecruitingFocus, .schoolPostseasonFocus) { margin-top: 0; }
+.dynastyHomeTeamCompact .schoolPostseasonFocus .dynastyHomeGamePreview { margin-top: 5px; }
+@container dynasty-home (width >= 960px) {
+  .schoolPhaseTeamPanels:not(:has(.dynastyHomeTeamSchedule)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container dynasty-home (width < 520px) {
+  .schoolRecruitingDetails { grid-template-columns: minmax(0, 1fr); }
+}

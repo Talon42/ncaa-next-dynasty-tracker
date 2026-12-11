@@ -108,7 +108,8 @@ export default function AppRoutes({
               <Route path="/" element={legacySchedule ? <Navigate to={{ pathname: "/schedule", search: pageLocation.search }} replace /> :
                 <DynastyHome key={activeId} dynasty={activeDynasty} />} />
               <Route path="/my-school" element={<DynastyHome key={activeId} dynasty={activeDynasty} schoolOnly />} />
-              <Route path="/schedule" element={<Schedule />} />
+              <Route path="/schedule" element={<Schedule key={activeId} activeSeasonYear={currentSeasonYear}
+                activeWeek={activeDynasty?.loadedSaveStatus?.week ?? activeDynasty?.lastDynastyImport?.week} />} />
               <Route path="/teams" element={<TeamsIndex />} />
               <Route path="/team-stats" element={<TeamStats />} />
               <Route path="/player-stats" element={<PlayerStats />} />

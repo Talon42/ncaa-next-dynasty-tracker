@@ -5,6 +5,7 @@ import { db, getActiveDynastyId } from "../../database/db";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../../services/logoService";
 import { buildTeamSeasonWinLossMap, computeCoachCareerRecord } from "../../domain/coaches/coachRecords";
 import { identifyBowlGames, isSeniorBowlTeam } from "../../domain/games/gameResults";
+import { coachContract } from "../../domain/coaches/coachContract";
 import { createPostseasonLogoResolver } from "../../domain/games/postseasonMeta";
 
 const COACH_AGE_OFFSET = 23;
@@ -317,6 +318,7 @@ export default function useCoachProfileData(coachId) {
         teamName: latestTeamName,
         teamLogo: logoFor(latestTgid),
         prestige: latest.hcPrestige,
+        contract: coachContract(latest),
       });
 
       const career = computeCoachCareerRecord({

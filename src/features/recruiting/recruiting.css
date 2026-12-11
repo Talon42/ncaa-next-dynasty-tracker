@@ -2,14 +2,25 @@
   margin-bottom: 12px;
 }
 
-.recruitingTable {
+/* Scouting essentials stay visible; the detail view keeps every column. */
+.recruitingTable.tableScan {
+  --table-scan-min: 820px;
+  --table-scan-rank: 68px;
+  --table-scan-identity: clamp(155px, 17vw, 226px);
+  --ps-name-w: var(--table-scan-identity);
 }
-
-.recruitingTable th:first-child,
-.recruitingTable td:first-child {
-  width: 3.5rem;
-  min-width: 3.5rem;
-}
+.recruitingTable.tableScan[data-expanded] { --table-scan-min: 1480px; }
+.recruitColumn-position { width: 54px; }
+.recruitColumn-caliber { width: 104px; }
+.recruitColumn-interestedTeams { width: 152px; }
+.recruitColumn-stage { width: 109px; }
+.recruitColumn-height, .recruitColumn-weight { width: 82px; }
+.recruitColumn-tendency, .recruitColumn-state { width: 112px; }
+.recruitColumn-hometown { width: 136px; }
+.recruitColumn-commitment { width: 20%; }
+.recruitingTable :is(td[data-label="Hometown"], td[data-label="Tendency"], td[data-label="State"], .recruitCommitmentTeam) { white-space: normal; }
+.recruitingTable .recruitCommitmentTeam img { flex: 0 0 auto; }
+.recruitingTable .recruitName { white-space: normal; }
 
 .recruitingTable .recruitSortButton {
   appearance: none;
@@ -101,18 +112,4 @@
 
 .recruitTransferPlayerPanel {
   min-width: 0;
-}
-
-@container routed-table (width < 1350px) {
-  .routedCard .recruitingTable { --ps-name-w: clamp(144px, 16cqi, 220px); }
-  .routedCard .recruitingTable :is(th, td):first-child { width: 42px; min-width: 42px; }
-  .recruitInterestedTeamLogos { gap: 5px; }
-
-  .recruitingTable :is(th, td, .recruitSortButton, .recruitCommitmentTeam, .recruitName) {
-    white-space: normal;
-  }
-
-  .recruitingTable :is(.recruitName, .recruitSortButton, td[data-label="Hometown"], td[data-label="Stage"], .recruitCommitmentTeam span) {
-    overflow-wrap: anywhere;
-  }
 }

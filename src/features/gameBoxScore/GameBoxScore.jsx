@@ -81,7 +81,7 @@ export default function GameBoxScore({ dynastyId, inModal = false }) {
     ]).then(([games, teams, logos, postseasonLogos]) => {
       if (active) setDetails({ games, teams, logos, postseasonLogos });
     }).catch(() => {
-      if (active) setDetails({ games: [], teams: [], logos: [], postseasonLogos: new Map() });
+      if (active) setDetails({ games: [], teams: [], logos: [], postseasonLogos: new Map(), failed: true });
     });
     return () => { active = false; };
   }, [dynastyId, year]);
@@ -90,7 +90,9 @@ export default function GameBoxScore({ dynastyId, inModal = false }) {
     String(game.awayTgid) === awayTgid && String(game.homeTgid) === homeTgid && hasCompletedMatchup(game) &&
     (!card || (Number(game.awayScore) === Number(card.awayScore) && Number(game.homeScore) === Number(card.homeScore))));
   const game = archived ? { ...card, ...archived } : card;
-  if (!game) return <p className="kicker">{details ? "No completed game was found in this dynasty." : "Loading archived game details…"}</p>;
+  if (!game) return <p className="kicker" role="status">{details?.failed
+    ? "Could not load archived game details."
+    : details ? "No final score for this matchup is available in the archive." : "Loading archived game details…"}</p>;
   const away = String(game.awayTgid);
   const home = String(game.homeTgid);
   const schoolNames = new Map((details?.teams ?? []).map((team) => [String(team.tgid), team.tdna || team.tmna]));
@@ -103,6 +105,11 @@ export default function GameBoxScore({ dynastyId, inModal = false }) {
   const conferences = new Map((details?.teams ?? []).map((team) => [String(team.tgid), String(team.cgid ?? "")]));
   const records = details ? gameFinalRecords(game, details.games, conferences) : {};
   const standouts = game.boxScore?.standouts ?? [];
+  const hasPeriods = Boolean(game.boxScore?.periods?.length || game.periods?.length);
+  const missingDetails = !details ? "" : details.failed ? "Could not load archived game details." :
+    !hasPeriods && !standouts.length ? "Only the final score is available in this archive." :
+    !hasPeriods ? "Quarter scores are not available in this archive." :
+    !standouts.length ? "Player standouts are not available in this archive." : "";
   const postseasonName = game.bowlName || card?.bowlName ||
     (getCfpRound({ bowlName: card?.eventLabel, week: game.week }) ? card?.eventLabel : "");
   const eventGame = postseasonName ? { ...game, bowlName: postseasonName } : game;
@@ -136,7 +143,6 @@ export default function GameBoxScore({ dynastyId, inModal = false }) {
           </div> : null;
         })}</div>
       </section>}
-      {details && !game.boxScore?.periods?.length && !game.periods?.length && !standouts.length &&
-        <p className="kicker">Only the final was archived. Refresh the original dynasty save to import any available game details.</p>}
+      {missingDetails && <p className="kicker">{missingDetails}</p>}
   </div>;
 }

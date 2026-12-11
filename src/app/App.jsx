@@ -55,7 +55,7 @@ export default function App() {
 
   return (
     <AppLayout location={location} pageLocation={pageLocation}
-      navigate={navigate} dynasty={dynasty} search={search} dialogs={<DynastyDialogs dynasty={dynasty} />}>
+      dynasty={dynasty} search={search} dialogs={<DynastyDialogs dynasty={dynasty} />}>
       <AppRoutes location={location} pageLocation={pageLocation} backgroundLocation={backgroundLocation} dynasty={dynasty} />
     </AppLayout>
   );

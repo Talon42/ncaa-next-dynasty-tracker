@@ -601,12 +601,14 @@ export default function PlayerAwards() {
       className={extraClassName} contentClassName="filterMenuContent playerStatsFilters"
       contentStyle={{ display: "flex" }} buttonLabel="Filters" announceExpanded={false}
       showTitle
+      activeFilters={tab === "awards" ? (awardFilter === "All" ? [] : [awardFilter])
+        : (aaScopeFilter === "National" ? [] : [getConferenceName(aaScopeFilter)])}
       footer={<div className="kicker" style={{ marginTop: 10, marginBottom: 0 }}>{filtersSummary}</div>}>
             {tab === "awards" ? (
               <label style={{ display: "grid", gap: 6 }}>
                 <span className="kicker" style={{ margin: 0 }}>Award</span>
                 <select value={awardFilter} onChange={(e) => handleAwardFilterChange(e.target.value)}>
-                  <option value="All">All</option>
+                  <option value="All">All Awards</option>
                   {awardOptions.map((a) => (
                     <option key={a} value={a}>{a}</option>
                   ))}

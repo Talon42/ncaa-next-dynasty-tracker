@@ -7,6 +7,7 @@ const RECRUIT_SORT_COLUMNS = [
   ["hometown", "Hometown"], ["state", "State"], ["interestedTeams", "Interested Teams"],
   ["stage", "Stage"], ["commitment", "Commitment"],
 ];
+const PROSPECT_DETAIL_COLUMNS = new Set(["height", "weight", "tendency", "state"]);
 const CLASS_RANKING_COLUMNS = [
   ["rank", "Rank"], ["school", "School"], ["totalCommitments", "Commits"],
   ["fiveStarCommitments", "5 Star"], ["fourStarCommitments", "4 Star"],
@@ -81,11 +82,20 @@ export function ClassRankingsTable({ classSortKey, classSortDir, clickClassSort,
 }
 
 export function ProspectsTable({ sortKey, sortDir, clickSort, displayed, openProfile }) {
+  const [full, setFull] = useState(false);
+  // Keep the active sort visible when returning to the compact view.
+  const show = (key) => full || key === sortKey || !PROSPECT_DETAIL_COLUMNS.has(key);
+  const columns = RECRUIT_SORT_COLUMNS.filter(([key]) => show(key));
   return (
-    <div className="tableWrap statsTableWrap" tabIndex={0}>
-      <table className="table statsTable playerStatsTable teamRostersTable recruitingTable">
+    <div>
+      <div className="tableScanControls">
+        <button type="button" className="toggleBtn" aria-pressed={full} onClick={() => setFull((value) => !value)}>All columns</button>
+      </div>
+      <div className="tableWrap statsTableWrap tableScanWrap" data-expanded={full ? "" : undefined} tabIndex={0}>
+      <table className="table statsTable playerStatsTable recruitingTable tableScan" data-expanded={full ? "" : undefined}>
+        <colgroup>{columns.map(([key]) => <col key={key} className={key === "rank" ? "tableScanRank" : key === "name" ? "tableScanIdentity" : `recruitColumn-${key}`} />)}</colgroup>
         <thead><tr>
-          {RECRUIT_SORT_COLUMNS.map(([key, label]) => (
+          {columns.map(([key, label]) => (
             <th key={key} scope="col" className={label === "Name" ? "playerStatsNameCol" : undefined}
               aria-sort={sortKey === key ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
               <button type="button" className="recruitSortButton" onClick={() => clickSort(key)}
@@ -105,12 +115,12 @@ export function ProspectsTable({ sortKey, sortDir, clickSort, displayed, openPro
                 </button>
               </td>
               <td data-label="Pos">{recruit.positionName || "—"}</td>
-              <td data-label="Height">{recruit.heightLabel || "—"}</td>
-              <td data-label="Weight">{recruit.weightLabel || "—"}</td>
+              {show("height") && <td data-label="Height">{recruit.heightLabel || "—"}</td>}
+              {show("weight") && <td data-label="Weight">{recruit.weightLabel || "—"}</td>}
               <td data-label="Caliber"><Stars count={recruit.stars} /></td>
-              <td data-label="Tendency">{recruit.tendency || "—"}</td>
-              <td data-label="Hometown">{recruit.city || "—"}</td>
-              <td data-label="State">{recruit.state || "—"}</td>
+              {show("tendency") && <td data-label="Tendency">{recruit.tendency || "—"}</td>}
+              {show("hometown") && <td data-label="Hometown">{recruit.city || "—"}</td>}
+              {show("state") && <td data-label="State">{recruit.state || "—"}</td>}
               <td data-label="Interested Teams">
                 {recruit.committed || !recruit.schools.length ? "—" : (
                   <span className="recruitInterestedTeamLogos">
@@ -136,6 +146,7 @@ export function ProspectsTable({ sortKey, sortDir, clickSort, displayed, openPro
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

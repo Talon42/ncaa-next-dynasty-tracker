@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  schoolDashboardPhase,
+  schoolPostseasonGames,
+  schoolCommitmentHighlights,
+  seniorHeavyPositions,
+} from "../src/features/dynastyHome/schoolDashboardPhase.js";
+
+const bowl = { week: 18, bowlName: "Rose Bowl", homeTgid: "1", awayTgid: "2", homeScore: 40, awayScore: 30 };
+const regular = { ...bowl, week: 6, bowlName: undefined };
+
+test("school dashboard follows the edition or the loaded recruiting/offseason phase", () => {
+  assert.equal(schoolDashboardPhase({ week: 6, games: [regular, bowl] }), "season");
+  assert.equal(schoolDashboardPhase({ week: 20, games: [regular, bowl] }), "postseason");
+  assert.equal(schoolDashboardPhase({ recruitingWeek: 3, week: 20, games: [regular, bowl] }), "recruiting");
+  assert.equal(schoolDashboardPhase({ savePhase: "offseason", week: 20, games: [regular, bowl] }), "offseason");
+});
+
+test("historical editions preview upcoming bowls without treating the result as known", () => {
+  assert.equal(schoolPostseasonGames([bowl], "1", 17).last, undefined);
+  assert.equal(schoolPostseasonGames([bowl], "1", 17).next, bowl);
+  assert.equal(schoolPostseasonGames([bowl], "1", 18).last, bowl);
+  assert.deepEqual(schoolPostseasonGames([bowl], "3", 18).remaining, []);
+});
+
+test("the recruiting outlook uses only the school’s commitments through the selected week", () => {
+  assert.deepEqual(schoolCommitmentHighlights({ commitmentWeeks: {
+    2: [{ teamId: 1, prid: 9 }, { teamId: 2, prid: 8 }],
+    4: [{ teamId: 1, prid: 7 }],
+  } }, 3, "1").map(({ prid }) => prid), [9]);
+  assert.equal(seniorHeavyPositions([
+    { tgid: "1", position: 0, classYear: 3 },
+    { tgid: "1", position: 0, classYear: 2 },
+  ], "1")[0]?.senior, 1);
+});

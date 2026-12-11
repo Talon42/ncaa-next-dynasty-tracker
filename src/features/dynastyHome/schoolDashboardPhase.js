@@ -1,0 +1,50 @@
+import { hasSeasonGameResult, isAssignedMatchup } from "../../domain/games/gameResults.js";
+import { positionLabel } from "../../domain/players/playerStatsUtils.js";
+
+const postseasonMatchup = (game) => !game.isExhibition && Boolean(game.bowlName?.trim()) && isAssignedMatchup(game);
+
+export function schoolDashboardPhase({ savePhase, saveLabel, recruitingWeek, week, games }) {
+  if (recruitingWeek != null || savePhase === "recruiting") return "recruiting";
+  if (savePhase === "offseason") return "offseason";
+  const hasRegularGamesAhead = games.some((game) =>
+    !game.isExhibition && !game.bowlName && isAssignedMatchup(game) && game.week > week);
+  if (savePhase !== "preseason" && (/^Postseason\b/i.test(saveLabel ?? "") ||
+    (!hasRegularGamesAhead && games.some((game) => postseasonMatchup(game) && game.week <= week)))) return "postseason";
+  return "season";
+}
+
+export function schoolPostseasonGames(games, teamId, editionWeek) {
+  const path = games.filter((game) => postseasonMatchup(game) &&
+    [game.homeTgid, game.awayTgid].some((id) => String(id) === String(teamId)))
+    .sort((first, second) => first.week - second.week || Number(first.sgnm) - Number(second.sgnm));
+  const last = path.filter((game) => game.week <= editionWeek && hasSeasonGameResult(game)).at(-1);
+  const [next, ...remaining] = path.filter((game) => game.week > editionWeek ||
+    (game.week === editionWeek && !hasSeasonGameResult(game)));
+  return { last, next, remaining };
+}
+
+export function schoolCommitmentHighlights(archive, week, teamId) {
+  return Object.entries(archive?.commitmentWeeks ?? {})
+    .filter(([item]) => week == null || Number(item) <= week)
+    .sort(([first], [second]) => Number(second) - Number(first))
+    .flatMap(([item, recruits]) => recruits.filter((recruit) => String(recruit.teamId) === String(teamId))
+      .map((recruit) => ({ ...recruit, week: Number(item) })))
+    .slice(0, 3);
+}
+
+export function seniorHeavyPositions(players, teamId) {
+  const positions = new Map();
+  for (const player of players) {
+    if (String(player.tgid) !== String(teamId) || player.position == null || player.classYear == null ||
+      ![0, 1, 2, 3].includes(Number(player.classYear))) continue;
+    const position = positionLabel(player.position);
+    if (!position || /^\d+$/.test(position)) continue;
+    const counts = positions.get(position) ?? { position, senior: 0, total: 0 };
+    counts.total++;
+    if (Number(player.classYear) === 3 || Number(player.redshirt) === 2) counts.senior++;
+    positions.set(position, counts);
+  }
+  return [...positions.values()].filter(({ senior, total }) => total >= 2 && senior * 2 >= total)
+    .sort((first, second) => second.senior / second.total - first.senior / first.total || second.senior - first.senior ||
+      first.position.localeCompare(second.position)).slice(0, 3);
+}
