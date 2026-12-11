@@ -50,7 +50,23 @@
   overflow-wrap: anywhere;
 }
 
-.playerRecordsCategory .table .statCol { width: 5rem; }
+.playerRecordMarkCol { width: 5rem; }
+
+/* Keep header associations for screen readers without a redundant label row. */
+.playerRecordsCategory .table thead th {
+  padding: 0;
+  height: 0;
+  border: 0 !important;
+}
+
+.playerRecordHeaderLabel {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .playerRecordsCategory .table td > strong {
   display: block;

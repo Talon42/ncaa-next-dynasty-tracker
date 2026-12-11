@@ -132,7 +132,11 @@ export default function PlayerRecords({ dynasty }) {
         {groups.map((category) => <section key={category} className="playerRecordsCategory" aria-label={category}>
           <h2>{category}</h2>
           <table className="table">
-            <thead><tr><th>Record / holder</th><th className="statCol">Mark</th></tr></thead>
+            <colgroup><col /><col className="playerRecordMarkCol" /></colgroup>
+            <thead><tr>
+              <th scope="col"><span className="playerRecordHeaderLabel">Record / holder</span></th>
+              <th scope="col"><span className="playerRecordHeaderLabel">Mark</span></th>
+            </tr></thead>
             <tbody>{marks.filter((row) => row.group === category).map((row) => <tr key={row.key}>
               <td>
                 <strong>{recordMetricLabel(row.metric)}</strong>
