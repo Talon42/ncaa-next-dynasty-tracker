@@ -42,7 +42,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
             </th>
             <th
               onClick={() => clickSort("record")}
-              style={{ width: 140, cursor: "pointer", userSelect: "none" }}
+              style={{ cursor: "pointer", userSelect: "none" }}
               title="Sort"
               className="statCol"
             >
@@ -50,7 +50,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
             </th>
             <th
               onClick={() => clickSort("winPct")}
-              style={{ width: 120, cursor: "pointer", userSelect: "none" }}
+              style={{ cursor: "pointer", userSelect: "none" }}
               title="Sort"
                 className="statCol"
             >
@@ -58,7 +58,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
             </th>
             <th
               onClick={() => clickSort("confRecord")}
-              style={{ width: 160, cursor: "pointer", userSelect: "none" }}
+              style={{ cursor: "pointer", userSelect: "none" }}
               title="Sort"
               className="statCol"
             >
@@ -66,7 +66,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
             </th>
             <th
               onClick={() => clickSort("confWinPct")}
-              style={{ width: 120, cursor: "pointer", userSelect: "none" }}
+              style={{ cursor: "pointer", userSelect: "none" }}
               title="Sort"
                 className="statCol"
             >
@@ -74,7 +74,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
             </th>
             <th
               onClick={() => clickSort("bowlRecord")}
-              style={{ width: 140, cursor: "pointer", userSelect: "none" }}
+              style={{ cursor: "pointer", userSelect: "none" }}
               title="Sort"
               className="statCol"
             >
@@ -82,7 +82,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
             </th>
             <th
               onClick={() => clickSort("bowlWinPct")}
-              style={{ width: 140, cursor: "pointer", userSelect: "none" }}
+              style={{ cursor: "pointer", userSelect: "none" }}
               title="Sort"
                 className="statCol"
             >
@@ -90,7 +90,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
             </th>
             <th
               onClick={() => clickSort("prestige")}
-              style={{ width: 110, cursor: "pointer", userSelect: "none" }}
+              style={{ cursor: "pointer", userSelect: "none" }}
               title="Sort"
               className="statCol"
             >
@@ -98,7 +98,7 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
             </th>
             <th
               onClick={() => clickSort("approval")}
-              style={{ width: 110, cursor: "pointer", userSelect: "none" }}
+              style={{ cursor: "pointer", userSelect: "none" }}
               title="Sort"
               className="statCol"
             >

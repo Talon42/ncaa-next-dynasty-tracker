@@ -16,6 +16,22 @@ export function formatTeamRecord(results, teamId) {
   return `${wins}-${losses}${ties ? `-${ties}` : ""}`;
 }
 
+// Both compact cards and magazine box scores use the same season chronology.
+export function gameFinalRecords(game, games) {
+  const away = String(game.awayTgid);
+  const home = String(game.homeTgid);
+  const isGame = (row) => row.week === game.week && String(row.awayTgid) === away &&
+    String(row.homeTgid) === home && (game.sgnm == null || row.sgnm === game.sgnm);
+  const final = games.find((row) => isGame(row) && hasSeasonGameResult(row));
+  if (!final) return {};
+  const throughFinal = games.filter((row) => hasSeasonGameResult(row) &&
+    (row.week < final.week || (row.week === final.week &&
+      (row === final || (Number.isInteger(final.sgnm) && Number.isInteger(row.sgnm) && row.sgnm < final.sgnm)))));
+  return Object.fromEntries([away, home].map((id) => [id, formatTeamRecord(
+    throughFinal.filter((row) => includesTeam(row, id)), id,
+  )]));
+}
+
 export function getEditionWeeks({ games, covers, throughWeek }) {
   if (!Number.isInteger(throughWeek)) return [];
   return [...new Set([

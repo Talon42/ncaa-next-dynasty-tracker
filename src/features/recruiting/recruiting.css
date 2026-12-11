@@ -102,3 +102,17 @@
 .recruitTransferPlayerPanel {
   min-width: 0;
 }
+
+@container routed-table (width < 1350px) {
+  .routedCard .recruitingTable { --ps-name-w: clamp(144px, 16cqi, 220px); }
+  .routedCard .recruitingTable :is(th, td):first-child { width: 42px; min-width: 42px; }
+  .recruitInterestedTeamLogos { gap: 5px; }
+
+  .recruitingTable :is(th, td, .recruitSortButton, .recruitCommitmentTeam, .recruitName) {
+    white-space: normal;
+  }
+
+  .recruitingTable :is(.recruitName, .recruitSortButton, td[data-label="Hometown"], td[data-label="Stage"], .recruitCommitmentTeam span) {
+    overflow-wrap: anywhere;
+  }
+}

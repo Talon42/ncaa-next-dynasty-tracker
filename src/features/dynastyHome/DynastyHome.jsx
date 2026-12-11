@@ -17,7 +17,7 @@ import { loadTeamLogos } from "../../services/logoService";
 import TeamOverview from "./TeamOverview";
 import { teamDashboardStats } from "./teamDashboardStats";
 import { activePollForEdition, featuredSeasonStats, pollForEdition, rankedTeamLeaders, topRatedMatchupPlayers, topSeasonPlayers } from "./homeStats";
-import { buildWeeklyEdition, getEditionWeeks } from "./weeklyEdition";
+import { buildWeeklyEdition, gameFinalRecords, getEditionWeeks } from "./weeklyEdition";
 
 const weekLabel = (week) => week === 0 ? "Preseason" : `Week ${week}`;
 
@@ -80,7 +80,7 @@ function useEditionData(dynastyId, year, revision, currentTeamIds) {
       const teamIds = new Set((controlled.length ? controlled : currentTeamIds ?? []).map(String));
       const stats = await loadHomeStats(dynastyId, year, teams, teamIds, games).catch(() => null);
       const teamMetrics = teamDashboardStats({ teams, stats: rawTeamStats, games, teamIds });
-      if (active) setResult({ dynastyId, year, games, teams, stats, teamMetrics,
+      if (active) setResult({ dynastyId, year, games, teams, stats, teamMetrics, rawTeamStats,
         teamAliases: buildMagazineTeamAliases(teams), awardNames: magazineAwardNames(awards),
         names: new Map(teams.map((team) => [String(team.tgid), team.tdna || team.tmna])),
         pollRanks: new Map(teams.flatMap((team) => {
@@ -220,7 +220,9 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
 
 function LeagueMatchup({ game, data, year }) {
   const final = hasSeasonGameResult(game);
+  const records = final ? gameFinalRecords(game, data.games) : {};
   const matchup = {
+    awayRecord: records[game.awayTgid], homeRecord: records[game.homeTgid],
     awayTgid: game.awayTgid, homeTgid: game.homeTgid,
     awayName: displayName(data.names, game.awayTgid), homeName: displayName(data.names, game.homeTgid),
     awayLogo: data.logos.get(String(game.awayTgid)), homeLogo: data.logos.get(String(game.homeTgid)),
@@ -263,7 +265,8 @@ function LeagueUpdates({ games, matchups, data, finalsWeek, week, year, isPresea
     // Both groups use equal tracks; read the actual track width after responsive layout.
     const update = () => {
       const width = parseFloat(getComputedStyle(element).gridTemplateColumns) || element.clientWidth;
-      setColumns(Math.min(3, Math.max(1, Math.floor((width + 6) / 176))));
+      // Four cards need more breathing room for rankings, records and scores.
+      setColumns(width >= 960 ? 4 : Math.min(3, Math.max(1, Math.floor((width + 6) / 176))));
     };
     update();
     const observer = new ResizeObserver(update);

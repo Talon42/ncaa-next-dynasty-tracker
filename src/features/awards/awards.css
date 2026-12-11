@@ -208,3 +208,8 @@
     height: 140px;
   }
 }
+
+@container routed-table (width < 1350px) {
+  .awardWinnersStats { flex-wrap: wrap; gap: 6px 12px; }
+  .awardDetailTable tbody td:last-child { white-space: normal; }
+}

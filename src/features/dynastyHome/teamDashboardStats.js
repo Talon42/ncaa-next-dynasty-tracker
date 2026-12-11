@@ -11,7 +11,13 @@ const metrics = [
   { key: "defTotYpg", label: "Yards allowed", fields: ["tsdp", "tsdy"], lower: true },
 ];
 
-export function teamDashboardStats({ teams, stats, games, teamIds }) {
+const defenseSplits = [
+  { key: "defPassYpg", label: "Passing yards allowed", fields: ["tsdp"], lower: true },
+  { key: "defRushYpg", label: "Rushing yards allowed", fields: ["tsdy"], lower: true },
+];
+
+export function teamDashboardStats({ teams, stats, games, teamIds, includeDefenseSplits = false }) {
+  const categories = includeDefenseSplits ? [...metrics, ...defenseSplits] : metrics;
   const scores = new Map();
   const count = (id, pointsFor, pointsAgainst) => {
     const line = scores.get(String(id)) ?? { games: 0, pointsFor: 0, pointsAgainst: 0 };
@@ -34,14 +40,14 @@ export function teamDashboardStats({ teams, stats, games, teamIds }) {
     if (!score || (!fbs && !teamIds.has(id))) return [];
     const raw = Object.fromEntries(Object.entries(archived.get(id) ?? {}).map(([key, value]) => [key.toLowerCase(), value]));
     const values = deriveTeamPerGameStats(raw, score);
-    return [{ id, fbs, values: Object.fromEntries(metrics.flatMap(({ key, fields }) =>
+    return [{ id, fbs, values: Object.fromEntries(categories.flatMap(({ key, fields }) =>
       fields?.some((field) => raw[field] == null || raw[field] === "" || !Number.isFinite(Number(raw[field])))
         ? [] : [[key, values[key]]])) }];
   });
   const league = rows.filter(({ fbs }) => fbs);
   return new Map(rows.filter(({ id }) => teamIds.has(id)).map(({ id, fbs, values }) => [
     id,
-    metrics.flatMap(({ key, label, lower }) => {
+    categories.flatMap(({ key, label, lower }) => {
       const value = values[key];
       if (!Number.isFinite(value)) return [];
       const rank = fbs ? 1 + league.filter((other) => Number.isFinite(other.values[key]) &&

@@ -243,7 +243,7 @@ export default function Award() {
       </h2>
 
       <div className="tableWrap" tabIndex={0} style={{ marginTop: 10 }}>
-        <table className="table">
+        <table className="table awardDetailTable">
           <thead>
             <tr>
               <th style={{ width: 90 }}>YEAR</th>

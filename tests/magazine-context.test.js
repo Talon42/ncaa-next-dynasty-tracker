@@ -5,6 +5,7 @@ import Papa from "papaparse";
 import { identifyBowlGames } from "../src/domain/games/gameResults.js";
 import { dynastySaveBytesToCsvFiles } from "../src/import/decoder/dynastySaveToCsvFiles.js";
 import { buildMagazineTeamAliases } from "../src/domain/games/magazineMatchups.js";
+import { gameFinalRecords } from "../src/features/dynastyHome/weeklyEdition.js";
 import { getMagazineContext, magazineAwardNames, magazineGameRecords } from "../src/features/dynastyHome/magazineContext.js";
 import { magazineTeamSnapshot } from "../src/features/dynastyHome/magazineTeamSnapshot.js";
 
@@ -125,6 +126,24 @@ test("snapshot scoring ranks use games through the edition and later polls are m
   assert.equal(magazineTeamSnapshot({ ...cover, week: 12 }, { teams, games }, poll)[0].label, "Bowl");
 });
 
+test("team snapshot selects the two best available stat ranks, not fixed scoring categories", () => {
+  const teams = [{ tgid: "51", cgid: "1" }, { tgid: "70", cgid: "1" }, { tgid: "76", cgid: "1" }];
+  const games = [
+    { week: 7, awayTgid: "70", homeTgid: "51", awayScore: 14, homeScore: 36 },
+    { week: 7, awayTgid: "76", homeTgid: "70", awayScore: 42, homeScore: 10 },
+  ];
+  const rawTeamStats = [
+    { tgid: "51", tsoy: 5000, tsop: 3000, tsor: 2000, tsdp: 2200, tsdy: 1200 },
+    { tgid: "70", tsoy: 4000, tsop: 2500, tsor: 1500, tsdp: 3000, tsdy: 1500 },
+    { tgid: "76", tsoy: 3500, tsop: 2000, tsor: 1500, tsdp: 3100, tsdy: 1500 },
+  ];
+  const shown = magazineTeamSnapshot({ teamId: "51", week: 7, headline: "Indiana stands out" },
+    { teams, games, rawTeamStats }, null);
+  assert.deepEqual(shown.map(({ label, rank }) => [label, rank]), [
+    ["Latest · Total offense", 1], ["Latest · Pass offense", 1],
+  ]);
+});
+
 test("box score team records stop at the displayed game, including same-week ordering", () => {
   const game = { week: 6, awayTeamId: "1", homeTeamId: "2", final: true };
   const rows = [
@@ -136,4 +155,7 @@ test("box score team records stop at the displayed game, including same-week ord
   ];
   assert.deepEqual(magazineGameRecords(game, rows), { "1": "1-1", "2": "1-1" });
   assert.deepEqual(magazineGameRecords({ ...game, final: false }, rows), {});
+  assert.deepEqual(gameFinalRecords(rows[2], rows), { "1": "1-1", "2": "1-1" });
+  assert.deepEqual(gameFinalRecords({ ...rows[2], sgnm: 5 }, rows), {});
+  assert.deepEqual(gameFinalRecords(rows[3], rows), { "2": "2-1", "4": "1-1" });
 });

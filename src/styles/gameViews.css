@@ -602,3 +602,7 @@
   }
 
 }
+
+@container routed-table (width < 1350px) {
+  .postseasonTable :is(.postseasonBowlCell, .teamCell > span) { white-space: normal; }
+}

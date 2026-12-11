@@ -307,6 +307,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const schedule = league.getByRole("region", { name: /Upcoming games/ });
       const preview = (group) => group.locator("ul").first().locator("li");
       check("wide layout previews six finals", await preview(finals).count(), 6);
+      check("each final shows both teams’ records through that result",
+        await finals.getByTitle("Record after this game").count(), 12);
+      check("upcoming cards do not show a postgame record",
+        await schedule.getByTitle("Record after this game").count(), 0);
       check("wide layout previews six upcoming games", await preview(schedule).count(), 6);
       check("upcoming ranked games display coverage availability", await schedule.getByLabel("Broadcast not listed").count(), 6);
       await schedule.locator("time").first().waitFor();
@@ -346,6 +350,12 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await opener.getByText("39", { exact: true }).waitFor();
       const openerBox = opener.getByRole("table", { name: "Featured game box score" });
       await openerBox.getByRole("columnheader", { name: "OT", exact: true }).waitFor();
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await preview(finals).nth(7).waitFor();
+      check("a full-width score grid fits eight finals in four columns",
+        await preview(finals).evaluateAll((items) => [items.length,
+          new Set(items.map((item) => Math.round(item.getBoundingClientRect().left))).size]), [8, 4]);
+      await page.setViewportSize({ width: 1600, height: 1000 });
       check("a road winner also gets the magazine chevron",
         await openerBox.locator(".winnerCaret").evaluateAll((carets) => carets.map((item) => item.parentElement.textContent.trim())), ["39"]);
       await editionSelect.selectOption("4");
@@ -732,6 +742,28 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await coachCloseButton.waitFor({ state: "visible" });
       await coachCloseButton.click();
       await coachProfileDialog.waitFor({ state: "hidden" });
+
+      const desktopTables = [
+        ["coaches", ".coachesTable"],
+        ["player-stats?tab=Defense&season=2026", ".defenseStatsTable"],
+        ["team-stats?tab=Efficiency&season=2026", ".teamStatsTable"],
+        ["team-rosters?season=2026", ".teamRostersTable"],
+        ["recruiting", ".recruitingTable"],
+      ];
+      for (const [route, selector] of desktopTables) {
+        await page.goto(base + route);
+        const fittedTable = page.locator(selector).first();
+        await fittedTable.locator("tbody tr").first().waitFor();
+        for (const width of [1025, 1441, 1920]) {
+          await page.setViewportSize({ width, height: 1080 });
+          await page.evaluate(() => document.fonts.ready);
+          const fits = await fittedTable.evaluate((table) => ({
+            tableFits: table.parentElement.scrollWidth <= table.parentElement.clientWidth + 1,
+            documentFits: document.documentElement.scrollWidth <= innerWidth,
+          }));
+          check(`${route} fits without horizontal scrolling at ${width}px`, fits, { tableFits: true, documentFits: true });
+        }
+      }
 
       for (const viewport of [
         { width: 810, height: 1080 },

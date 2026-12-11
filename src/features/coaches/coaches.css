@@ -115,3 +115,10 @@
     grid-template-areas: "trophy" "summary" "tendency";
   }
 }
+
+@container routed-table (width < 1350px) {
+  .coachesTable :is([data-label="Coach"], [data-label="Team"], .teamCell > span) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

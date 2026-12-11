@@ -372,3 +372,27 @@ table tr:first-child th {
   border-bottom: none;
   background: transparent;
 }
+
+/* Desk-sized routed tables use their available content width, not the
+   viewport alone: the sidebar can leave less room on a wider display. */
+@media (min-width: 1025px) {
+  .routedCard :is(.tableWrap, .statsTableWrap) { container: routed-table / inline-size; }
+
+  @container routed-table (width < 1350px) {
+    .routedCard .table {
+      min-width: min-content;
+      --table-desktop-gutter: clamp(4px, calc(4px + (100cqi - 950px) / 50), 12px);
+    }
+
+    .routedCard .table :is(thead th, tbody td) { padding-inline: var(--table-desktop-gutter); }
+    .routedCard .table thead th { white-space: normal; }
+
+    .routedCard .playerStatsTable {
+      --ps-name-w: clamp(166px, calc(20cqi - 6px), 250px);
+      --ps-meta-w: clamp(38px, 4cqi, 56px);
+      --ps-stat-w: clamp(38px, 4cqi, 56px);
+    }
+
+    .routedCard .teamStatsTable { --teamstats-team-width: clamp(160px, 22cqi, 280px); }
+  }
+}

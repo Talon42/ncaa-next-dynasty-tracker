@@ -1,13 +1,23 @@
 import { BOWL_POLL_FIRST_WEEK } from "./homeStats.js";
 import { teamDashboardStats } from "./teamDashboardStats.js";
 
-export function magazineTeamSnapshot(cover, { games, teams }, pollSnapshot) {
+const statLabels = {
+  offPtsPerGame: "Scoring offense", defPtsPerGame: "Scoring defense",
+  totOffYpg: "Total offense", passYpg: "Pass offense", rushYpg: "Rush offense",
+  defTotYpg: "Total defense", defPassYpg: "Pass defense", defRushYpg: "Rush defense",
+};
+
+export function magazineTeamSnapshot(cover, { games, teams, rawTeamStats = [] }, pollSnapshot) {
   const { week, teamId } = cover;
   const id = String(teamId);
+  // Team season rows are cumulative and reflect the latest imported week, so
+  // use them to discover the strongest categories and make that scope explicit.
+  const hasSavedStats = rawTeamStats.some((row) => String(row.tgid) === id);
   const metrics = teamDashboardStats({
-    teams, stats: [], games: games.filter((game) => game.week <= week), teamIds: new Set([id]),
+    teams, stats: hasSavedStats ? rawTeamStats : [],
+    games: hasSavedStats ? games : games.filter((game) => game.week <= week), teamIds: new Set([id]),
+    includeDefenseSplits: true,
   }).get(id);
-  const rank = (key) => metrics?.find((stat) => stat.key === key)?.rank;
   const details = [];
   const story = `${cover.headline ?? ""} ${cover.summary ?? ""}`;
   const wantsBowl = /\b(?:bowl|playoff) rankings?\b/i.test(story);
@@ -22,12 +32,14 @@ export function magazineTeamSnapshot(cover, { games, teams }, pollSnapshot) {
     details.push({ label: `${latest ? "Latest " : ""}${preferBowl ? "Bowl" : "AP"}`, rank: pollRank,
       title: `Saved poll · ${pollSnapshot.week === 0 ? "Preseason" : `Week ${pollSnapshot.week}`}` });
   }
-  for (const [key, label, title] of [
-    ["offPtsPerGame", "Scoring offense", "FBS points scored per game through this edition"],
-    ["defPtsPerGame", "Scoring defense", "FBS points allowed per game through this edition"],
-  ]) {
-    const value = rank(key);
-    if (value != null) details.push({ label, rank: value, title });
+  const topRanks = (metrics ?? []).filter((stat) => stat.rank != null)
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, 2);
+  for (const stat of topRanks) {
+    const displayLabel = statLabels[stat.key] ?? stat.label;
+    const label = hasSavedStats ? `Latest · ${displayLabel}` : displayLabel;
+    details.push({ label, rank: stat.rank, title: hasSavedStats
+      ? `Latest saved FBS ${stat.label.toLowerCase()} per game rank` : `FBS ${displayLabel.toLowerCase()} through this edition` });
   }
   return details;
 }
