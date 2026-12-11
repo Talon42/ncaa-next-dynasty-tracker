@@ -111,3 +111,8 @@ test("the main edition picker distinguishes a recruiting week from the same-numb
     week: 24, recruitingWeek: 1, recruitingWeeks: [2, 1], value: "recruiting-1",
   });
 });
+
+test("a saved full recruiting board stays selectable after the dynasty advances to next season", () => {
+  const edition = selectHomeEdition([24, 6, 0], { week: 3, commitmentWeeks: { 1: [], 2: [] } }, null, "recruiting-3");
+  assert.deepEqual(edition, { week: 24, recruitingWeek: 3, recruitingWeeks: [3, 2, 1], value: "recruiting-3" });
+});

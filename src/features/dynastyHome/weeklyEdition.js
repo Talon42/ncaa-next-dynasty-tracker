@@ -16,7 +16,7 @@ export function getEditionWeeks({ games, covers, throughWeek }) {
 export function selectHomeEdition(weeks, archivedRecruiting, currentRecruitingWeek, requested) {
   const recruitingWeeks = [...new Set([
     ...Object.keys(archivedRecruiting?.commitmentWeeks ?? {}).map(Number),
-    currentRecruitingWeek,
+    archivedRecruiting?.week, currentRecruitingWeek,
   ].filter((week) => Number.isInteger(week) && week > 0))].sort((a, b) => b - a);
   const requestedRecruiting = /^recruiting-(\d+)$/.exec(requested ?? "");
   const selectedRecruiting = Number(requestedRecruiting?.[1]);

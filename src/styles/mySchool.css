@@ -238,3 +238,5 @@
 }
 .schoolCommitmentRating { display: grid; justify-items: end; gap: 2px; }
 .schoolCommitmentRating strong span { font-size: .68rem; color: var(--text-secondary); }
+
+.schoolTransferHeading { margin-block: var(--space-12) 4px; }
