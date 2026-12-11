@@ -5,6 +5,7 @@ import useDynasties from "../dynasty/useDynasties";
 import { writePreviousRoute } from "../utils/previousRoute";
 import AppLayout from "./AppLayout";
 import AppRoutes from "./AppRoutes";
+import { GameBoxScoreProvider } from "../features/gameBoxScore/GameBoxScore";
 import useGlobalSearch from "./useGlobalSearch";
 
 export default function App() {
@@ -29,7 +30,9 @@ export default function App() {
   return (
     <AppLayout location={location} pageLocation={pageLocation} backgroundLocation={backgroundLocation}
       navigate={navigate} dynasty={dynasty} search={search} dialogs={<DynastyDialogs dynasty={dynasty} />}>
-      <AppRoutes location={location} pageLocation={pageLocation} backgroundLocation={backgroundLocation} dynasty={dynasty} />
+      <GameBoxScoreProvider dynastyId={dynasty.activeId} routeKey={location.key}>
+        <AppRoutes location={location} pageLocation={pageLocation} backgroundLocation={backgroundLocation} dynasty={dynasty} />
+      </GameBoxScoreProvider>
     </AppLayout>
   );
 }

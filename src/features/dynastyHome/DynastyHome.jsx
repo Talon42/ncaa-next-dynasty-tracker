@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import DynastyScoreIdentity, { DynastyTeamRank } from "../../components/football/DynastyScoreIdentity";
+import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
 import GameTiming from "../../components/football/GameTiming";
 import MatchupCard from "../../components/football/MatchupCard";
 import PageHeader from "../../components/PageHeader";
@@ -204,6 +205,10 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
         </> : <p className="kicker">No magazine cover was saved for this week.</p>}
       </div>
       {game && <div className="dynastyHomeCoverGame">
+        {game.final && <GameBoxScoreButton seasonYear={year} game={{ ...game, eventLabel: gameLabel,
+          awayTgid: game.awayTeamId, homeTgid: game.homeTeamId,
+          awayName: displayName(names, game.awayTeamId), homeName: displayName(names, game.homeTeamId),
+        }} />}
         {gameLabel && <div className="dynastyHomeKicker">{gameLabel}</div>}
         {game.final ? <CoverBoxScore periods={game.periods ?? []} sides={sides} names={names} logos={logos}
           championship={championship} ranks={data.pollRanks} records={magazineGameRecords(game, data.games, data.conferences)} />
@@ -236,6 +241,7 @@ function LeagueMatchup({ game, data, year }) {
   const final = hasSeasonGameResult(game);
   const records = final ? gameFinalRecords(game, data.games, data.conferences) : {};
   const matchup = {
+    week: game.week,
     awayRecord: records[game.awayTgid], homeRecord: records[game.homeTgid],
     awayTgid: game.awayTgid, homeTgid: game.homeTgid,
     awayName: displayName(data.names, game.awayTgid), homeName: displayName(data.names, game.homeTgid),

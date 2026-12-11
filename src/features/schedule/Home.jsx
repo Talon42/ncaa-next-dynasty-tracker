@@ -288,6 +288,7 @@ export default function Home() {
           const leftRecord = leftIsHome ? homeRecordText : awayRecordText;
           const rightRecord = leftIsHome ? awayRecordText : homeRecordText;
           return {
+            seasonYear: year,
             week: g.week,
             bowlName: g.bowlName,
             isExhibition: g.isExhibition,

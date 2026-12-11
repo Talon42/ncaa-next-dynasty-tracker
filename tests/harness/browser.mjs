@@ -362,6 +362,15 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await opener.getByText("39", { exact: true }).waitFor();
       const openerBox = opener.getByRole("table", { name: "Featured game box score" });
       await openerBox.getByRole("columnheader", { name: "OT", exact: true }).waitFor();
+      const openBoxScore = opener.getByRole("button", { name: /Open box score/ });
+      await openBoxScore.focus();
+      await page.keyboard.press("Enter");
+      const gameBoxScore = page.getByRole("dialog", { name: "Game box score" });
+      await gameBoxScore.getByRole("table", { name: "Line score" }).getByRole("columnheader", { name: "OT", exact: true }).waitFor();
+      await page.keyboard.press("Escape");
+      await gameBoxScore.waitFor({ state: "hidden" });
+      check("closing a box score restores focus to its card", await openBoxScore.evaluate((button) => document.activeElement === button), true);
+
       await openerBox.getByText("(1-0, 0-0 ACC)", { exact: true }).waitFor();
       await openerBox.getByText("(0-1, 0-0 SEC)", { exact: true }).waitFor();
       await page.setViewportSize({ width: 1920, height: 1080 });

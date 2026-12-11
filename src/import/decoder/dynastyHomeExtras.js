@@ -1,3 +1,4 @@
+import { buildGameBoxScores, validatedPeriods } from "../../domain/games/gameBoxScores.js";
 import { decodeInjuryDuration } from "../../domain/players/injuryDuration.js";
 import { buildMagazineTeamAliases, findMagazineMatchup, magazineTeamGames } from "../../domain/games/magazineMatchups.js";
 import { isSeniorBowl } from "../../domain/games/postseasonMeta.js";
@@ -8,7 +9,7 @@ const slot = (row) => `${row.SEWN}:${row.SGNM}`;
 const nameOf = (player) => [player?.FirstName, player?.LastName].filter(Boolean).join(" ");
 const norm = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, bowls, teams, players, ratings }) {
+export function buildDynastyHomeExtras({ covers, injuries, quarters, accomplishments, schedule, bowls, teams, players, ratings }) {
   const playerById = new Map(players.filter((p) => p.PTYP !== 3).map((p) => [p.PGID, p]));
   const teamById = new Map(teams.map((team) => [String(team.TGID), team]));
   const teamIdOf = (player) => String(player.TGID || calcTeamIdFromPgid(player.PGID));
@@ -75,14 +76,6 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, b
     notableInjuries: injuryReport?.filter(({ overall }) => overall >= 85),
     additionalInjuries: injuryReport?.filter(({ overall }) => overall == null || overall < 85),
     magazineCovers, dynastyPolls,
+    gameBoxScores: buildGameBoxScores({ schedule, quarters, accomplishments, players }),
   };
-}
-
-function validatedPeriods(rows, final) {
-  if (!rows || rows.length < 4) return [];
-  const sorted = [...rows].sort((a, b) => a.GQTR - b.GQTR);
-  if (sorted.some((row, index) => row.GQTR !== index + 1)) return [];
-  if (sorted.reduce((total, row) => total + row.GASC, 0) !== final.GASC ||
-      sorted.reduce((total, row) => total + row.GHSC, 0) !== final.GHSC) return [];
-  return sorted.map((row) => ({ period: row.GQTR, away: row.GASC, home: row.GHSC }));
 }

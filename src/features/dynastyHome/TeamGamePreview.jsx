@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import DynastyScoreIdentity from "../../components/football/DynastyScoreIdentity";
+import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
 import GameTiming from "../../components/football/GameTiming";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
 import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
@@ -84,6 +85,8 @@ export default function TeamGamePreview({ last, next, teamId, data, year }) {
   const opponent = next ? String(String(next.homeTgid) === teamId ? next.awayTgid : next.homeTgid) : null;
   return <div className="dynastyHomeGamePreview">
     <section className="dynastyHomeGameTile" aria-label="Last game">
+      {last && <GameBoxScoreButton seasonYear={year} game={{ ...last, awayName: nameOf(data, String(last.awayTgid)),
+        homeName: nameOf(data, String(last.homeTgid)) }} />}
       <GameHeader title="Last game" game={last} names={data.names} />
       <GameMatchup game={last} teamId={teamId} data={data} year={year} final />
     </section>

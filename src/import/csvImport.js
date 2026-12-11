@@ -1,3 +1,4 @@
+import { gameBoxSlot, mergeGameBoxScore } from "../domain/games/gameBoxScores";
 import Papa from "papaparse";
 import { mergeInjuryEditions, mergeMagazineEditions, mergePollSnapshot, nextInjurySnapshot } from "./magazineArchive.js";
 import { db, getDynasty } from "../database/db";
@@ -1375,6 +1376,12 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         }
       }
     }
+    const boxUpdates = (plan?.archivedGames ?? []).flatMap((game) => {
+      const boxScore = mergeGameBoxScore(game, game, progress?.gameBoxScores?.[gameBoxSlot(game)], { preserve: true });
+      return boxScore && boxScore !== game.boxScore ? [{
+        key: [dynastyId, year, game.week, game.homeTgid, game.awayTgid], changes: { boxScore },
+      }] : [];
+    });
     await db.transaction("rw", db.dynasties, db.coaches, db.teamSeasons, db.games, async () => {
       const current = await db.dynasties.get(dynastyId);
       if (!current || current.startYear !== dynasty.startYear || current.archiveRevision !== dynasty.archiveRevision ||
@@ -1382,6 +1389,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         throw new Error("The archive changed during import. Click Refresh Dynasty again to review the save.");
       }
       if (kickoffUpdates.length) await db.games.bulkUpdate(kickoffUpdates);
+      if (boxUpdates.length) await db.games.bulkUpdate(boxUpdates);
       const magazineEditions = mergeMagazineEditions(current.magazineEditions, year, progress?.magazineCovers, { preserve: true });
       const dynastyPolls = plan?.stale ? current.dynastyPolls : mergePollSnapshot(current.dynastyPolls, year, progress);
       const injuryEditions = mergeInjuryEditions(current.injuryEditions, year, progress, current.injurySnapshot,
@@ -1589,6 +1597,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     }
     throw new Error("The dynasty save does not contain a valid team list.");
   }
+  const previousGameBoxes = new Map((plan?.archivedGames ?? []).map((game) => [gameBoxSlot(game), game]));
   const games = schdRows.flatMap((r) => {
     const week = Number(String(r.SEWN ?? "").trim());
     const stage = Number(String(r.SGNM ?? "").trim());
@@ -1628,7 +1637,9 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         throw new Error("The dynasty schedule refers to an invalid matchup. Save in-game and try again.");
       }
     }
-    return [game];
+    const slot = gameBoxSlot(game);
+    const boxScore = mergeGameBoxScore(game, previousGameBoxes.get(slot), progress?.gameBoxScores?.[slot]);
+    return [boxScore ? { ...game, boxScore } : game];
   });
   if (progress && !games.length) {
     if (plan?.latest?.year === year || plan?.archivedGames.length) {

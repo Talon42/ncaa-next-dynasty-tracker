@@ -80,7 +80,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   const extras = new Map();
   const files = [];
   for (const tableName of Object.keys(layout.tables)) {
-    if (["SEAI", "MOIN", "MCOV", "INJY", "WQTS", "TRAN"].includes(tableName)) continue;
+    if (["SEAI", "MOIN", "MCOV", "INJY", "WQTS", "PLAC", "TRAN"].includes(tableName)) continue;
     // MRCT is reset while DB2 carries the active offseason recruiting board.
     // Its transitional rows reuse recruit IDs, so they are not a valid season
     // recruit snapshot for import.
@@ -94,7 +94,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
     files.push(toCsv(tableName, rows, layout.tables[tableName], extraColumns));
   }
   Object.assign(progress, buildDynastyHomeExtras({
-    covers: optional("MCOV"), injuries: optional("INJY"), quarters: optional("WQTS"),
+    covers: optional("MCOV"), injuries: optional("INJY"), quarters: optional("WQTS"), accomplishments: optional("PLAC"),
     schedule: scheduleRows, bowls: bowlRows, teams: extras.get("TEAM") ?? [],
     players: extras.get("PLAY") ?? [], ratings: extras.get("PRLU") ?? [],
   }));

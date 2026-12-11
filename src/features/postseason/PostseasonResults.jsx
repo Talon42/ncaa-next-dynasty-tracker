@@ -1,3 +1,4 @@
+import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -47,6 +48,7 @@ export function renderMatchupCards(list, seasonValue) {
             <div className="matchupGrid matchupGridPostseason">
               {bySeason.get(season).map((r, idx) => (
                 <div key={`${season}-${r.week}-${idx}`} className="matchupCard">
+                  <GameBoxScoreButton game={r} />
                   <div className="matchupMeta" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     {r.bowlLogoUrl ? (
                       <img className="matchupLogo" src={r.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
@@ -100,6 +102,7 @@ export function renderMatchupCards(list, seasonValue) {
     <div className="matchupGrid matchupGridPostseason">
       {list.map((r, idx) => (
         <div key={`${r.seasonYear}-${r.week}-${idx}`} className="matchupCard">
+                  <GameBoxScoreButton game={r} />
           <div className="matchupMeta" style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {r.bowlLogoUrl ? (
               <img className="matchupLogo" src={r.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />

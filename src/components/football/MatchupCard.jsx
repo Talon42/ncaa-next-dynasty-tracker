@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { GameBoxScoreButton } from "../../features/gameBoxScore/GameBoxScore";
 import DynastyScoreIdentity from "./DynastyScoreIdentity";
 import GameTiming from "./GameTiming";
 import MatchupTeamLink from "./MatchupTeamLink";
@@ -19,6 +20,7 @@ export default function MatchupCard({ matchup, compact = false, seasonYear }) {
   return (
     <div className={`matchupCard${compact ? " dynastyHomeScoreCard" : ""}`}
       data-final={compact ? final : undefined}>
+      {final && <GameBoxScoreButton game={r} seasonYear={seasonYear ?? r.seasonYear} />}
       {r.isExhibition && (
         <div className="matchupTeam">
           <img className="matchupLogo" src={SENIOR_BOWL_LOGO_URL} alt="" loading="lazy" />

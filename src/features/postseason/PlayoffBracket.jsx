@@ -1,3 +1,4 @@
+import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
 import { Link } from "react-router-dom";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
 
@@ -40,6 +41,7 @@ export default function PlayoffBracket({ playoffCols }) {
                     key={`${round}-${idx}`}
                     className={`bracketCard matchupCard ${isFinal ? "bracketCardFinal" : ""}`}
                   >
+                <GameBoxScoreButton game={g} />
                 <div className="bracketMeta matchupMeta">
                   {g.bowlLogoUrl ? (
                     <img src={g.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
