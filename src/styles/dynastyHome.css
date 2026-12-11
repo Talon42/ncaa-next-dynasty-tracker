@@ -227,6 +227,7 @@
   gap: 6px;
   margin: 6px 0;
 }
+.dynastyHomeLeague .dynastyHomeMatchups:has(> li:only-child) { grid-template-columns: min(100%, 300px); }
 .dynastyHomeScoreCard { padding: 6px 8px; gap: 3px; font-size: .81rem; height: 100%; }
 .dynastyHomeScoreCard .matchupRow {
   display: grid;

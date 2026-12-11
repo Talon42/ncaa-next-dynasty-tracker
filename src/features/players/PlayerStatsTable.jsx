@@ -45,7 +45,7 @@ export default function PlayerStatsTable({
                   <th colSpan={5} className="tableGroupHeader tableGroupDivider">PUNTS</th>
                 </tr>
                 <tr className="statsGroupRow">
-                  <th style={{ whiteSpace: "nowrap" }}>RNK</th>
+                  <th scope="col" title="Rank for the selected sort. Tied players share a rank.">RNK</th>
                   <th
                     onClick={() => clickSort("playerName")}
                     style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
@@ -111,7 +111,7 @@ export default function PlayerStatsTable({
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">EXTRA POINTS</th>
                 </tr>
                 <tr className="statsGroupRow">
-                  <th style={{ whiteSpace: "nowrap" }}>RNK</th>
+                  <th scope="col" title="Rank for the selected sort. Tied players share a rank.">RNK</th>
                   <th
                     onClick={() => clickSort("playerName")}
                     style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
@@ -175,7 +175,7 @@ export default function PlayerStatsTable({
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">SCORING</th>
                 </tr>
                 <tr>
-                  <th style={{ whiteSpace: "nowrap" }}>RNK</th>
+                  <th scope="col" title="Rank for the selected sort. Tied players share a rank.">RNK</th>
                   <th
                     onClick={() => clickSort("playerName")}
                     style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
@@ -249,7 +249,7 @@ export default function PlayerStatsTable({
                     <th colSpan={4} className="tableGroupHeader tableGroupDivider">SCORING</th>
                   </tr>
                 <tr>
-                  <th style={{ whiteSpace: "nowrap" }}>RNK</th>
+                  <th scope="col" title="Rank for the selected sort. Tied players share a rank.">RNK</th>
                 <th
                   onClick={() => clickSort("playerName")}
                   style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
@@ -303,7 +303,7 @@ export default function PlayerStatsTable({
               </>
             ) : (
               <tr>
-                <th style={{ whiteSpace: "nowrap" }}>RNK</th>
+                <th scope="col" title="Rank for the selected sort. Tied players share a rank.">RNK</th>
                 <th
                   onClick={() => clickSort("playerName")}
                   style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}

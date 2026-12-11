@@ -7,6 +7,7 @@ import { loadTeamLogos } from "../../services/logoService";
 import { getConferenceName } from "../../domain/games/conferences";
 import { countCompletedGamesByTeam, isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { loadDynastyGames } from "../../services/dynastyGames";
+import { competitionRankLabels } from "../../utils/competitionRanks";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../../utils/seasonFilter";
 import { POSITION_LABELS, getPlayerStatsPageDefs, getGpForTab, positionLabel, qualifiesForPlayerStats, rowHasStatsForTab } from "../../domain/players/playerStatsUtils";
 import { normalizeTab, valueForStat } from "./playerStatValues";
@@ -95,15 +96,13 @@ function positionCategory(value) {
   return null;
 }
 
-function toComparable(v) {
-  if (v === null || v === undefined) return null;
-  if (typeof v === "number" && Number.isFinite(v)) return v;
-
-  const n = Number(String(v).trim());
-  if (Number.isFinite(n)) return n;
-
-  const s = String(v).trim();
-  return s ? s.toLowerCase() : null;
+function toComparable(value) {
+  if (value == null) return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const text = String(value).trim();
+  if (!text) return null;
+  const number = Number(text);
+  return Number.isFinite(number) ? number : text.toLowerCase();
 }
 
 function categoryForTab(tab) {
@@ -604,31 +603,7 @@ export default function PlayerStats() {
       return comparable;
     };
 
-    const labels = new Array(sortedRows.length);
-    let currentRank = 0;
-    let previous = Symbol("rank");
-
-    if (bestFirst) {
-      for (let index = 0; index < sortedRows.length; index += 1) {
-        const key = labelForRow(sortedRows[index]);
-        if (index === 0 || key !== previous) {
-          currentRank += 1;
-          previous = key;
-        }
-        labels[index] = String(currentRank);
-      }
-    } else {
-      for (let index = sortedRows.length - 1; index >= 0; index -= 1) {
-        const key = labelForRow(sortedRows[index]);
-        if (index === sortedRows.length - 1 || key !== previous) {
-          currentRank += 1;
-          previous = key;
-        }
-        labels[index] = String(currentRank);
-      }
-    }
-
-    return labels;
+    return competitionRankLabels(sortedRows.map(labelForRow), bestFirst);
   }, [sortedRows, sortKey, sortDir, tab]);
 
   function clickSort(nextKey) {

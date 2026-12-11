@@ -1,3 +1,5 @@
+import { competitionRankLabels } from "../../utils/competitionRanks.js";
+
 export function getVal(row, key) {
   if (!row) return null;
 
@@ -41,17 +43,9 @@ export function orderTeamStatRows(rows, key, direction) {
     return String(a.value).localeCompare(String(b.value)) * multiplier;
   });
 
-  const firstMissing = sorted.findIndex(({ value }) => value == null);
-  const count = firstMissing < 0 ? sorted.length : firstMissing;
-  const rankLabels = Array(sorted.length).fill("");
   const bestFirst = key === "teamName" || direction === (LOWER_IS_BETTER.has(key) ? "asc" : "desc");
-  for (let first = 0; first < count;) {
-    let end = first + 1;
-    while (end < count && sorted[end].value === sorted[first].value) end++;
-    // Competition ranks skip all occupied places. In either sort direction the
-    // first visible row of a tied group carries its rank.
-    rankLabels[first] = bestFirst ? first + 1 : count - end + 1;
-    first = end;
-  }
-  return { sortedRows: sorted.map(({ row }) => row), rankLabels };
+  return {
+    sortedRows: sorted.map(({ row }) => row),
+    rankLabels: competitionRankLabels(sorted.map(({ value }) => value), bestFirst),
+  };
 }

@@ -540,6 +540,20 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await page.waitForURL(/dir=asc/);
       await verifyTeamStatRanks();
 
+      await page.goto(base + "player-stats?season=2026&tab=Passing&qual=1");
+      const playerRankTable = page.locator(".playerStatsTable");
+      await playerRankTable.getByRole("columnheader", { name: "RNK", exact: true }).waitFor();
+      await playerRankTable.getByTitle("Passing TD", { exact: true }).click();
+      await page.waitForURL(/sort=passTd.*dir=desc/);
+      const playerRanks = await playerRankTable.locator("tbody tr").evaluateAll((rows) => rows.map((row) => ({
+        stat: row.querySelector('td[data-label="Passing TD"]').textContent.trim(),
+        rank: row.querySelector('td[data-label="RNK"]').textContent.trim(),
+      })));
+      check("player stats show a rank once per TD total and skip tied places",
+        playerRanks.map(({ rank }) => rank), playerRanks.map(({ stat }, index) =>
+          stat && (index === 0 || playerRanks[index - 1].stat !== stat) ? String(index + 1) : ""));
+      check("real player stats contain ties", playerRanks.some(({ stat, rank }) => stat && !rank), true);
+
       await page.setViewportSize({ width: 1024, height: 768 });
       const verifyCompactFilters = async (path, heading, buttonName) => {
         await page.goto(base + path);
