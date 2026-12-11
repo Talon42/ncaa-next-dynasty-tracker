@@ -66,6 +66,16 @@
   --teamstats-team-width: 280px;
 }
 
+.teamStatsTable col.teamStatsRankWidth { width: 48px; }
+
+.teamStatsTable .teamStatsRank {
+  min-width: 48px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.teamStatsTable td.teamStatsRank { color: var(--muted); }
+
 .teamStatsTable col.teamColWidth { width: var(--teamstats-team-width); }
 
 .teamStatsTable .teamCol {

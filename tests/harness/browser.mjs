@@ -517,6 +517,29 @@ export async function testBrowser(report, fixtures, scenario = "full") {
           (await page.locator(".sidebar .dynastyStatusCard").innerText()).includes("Preseason"), true);
       }
 
+      await page.goto(base + "team-stats?season=2026");
+      const teamStatTable = page.locator(".teamStatsTable");
+      await teamStatTable.getByRole("columnheader", { name: "RNK", exact: true }).waitFor();
+      const passingTdColumn = teamStatTable.getByTitle("Passing TD", { exact: true });
+      await passingTdColumn.click();
+      await page.waitForURL(/sort=tspt.*dir=desc/);
+      const readTeamStatRanks = () => teamStatTable.locator("tbody tr").evaluateAll((rows) => rows.map((row) => {
+        const value = row.querySelector('td[data-label="Passing TD"]').textContent.trim();
+        return { value: value ? Number(value) : null, rank: row.querySelector('td[data-label="RNK"]').textContent.trim() };
+      }));
+      const verifyTeamStatRanks = async () => {
+        const stats = await readTeamStatRanks();
+        check("real team stat ranks leave repeated ties blank and skip their places",
+          stats.map(({ rank }) => rank), stats.map(({ value }, index) =>
+            value != null && (index === 0 || stats[index - 1].value !== value)
+              ? String(1 + stats.filter((other) => other.value != null && other.value > value).length) : ""));
+        check("real passing TD totals contain ties", stats.some(({ rank }) => !rank), true);
+      };
+      await verifyTeamStatRanks();
+      await passingTdColumn.click();
+      await page.waitForURL(/dir=asc/);
+      await verifyTeamStatRanks();
+
       await page.setViewportSize({ width: 1024, height: 768 });
       const verifyCompactFilters = async (path, heading, buttonName) => {
         await page.goto(base + path);

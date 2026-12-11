@@ -8,7 +8,7 @@ import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from
 import { getConferenceName } from "../../domain/games/conferences";
 import { hasSeasonGameResult, isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { loadDynastyGames } from "../../services/dynastyGames";
-import { getVal } from "./teamStatValues";
+import { orderTeamStatRows } from "./teamStatValues";
 import { deriveTeamPerGameStats } from "./teamStatCalculations";
 import TeamStatsTable from "./TeamStatsTable";
 
@@ -67,17 +67,6 @@ const STAT_DEFS = [
 ];
 
 const TAB_ORDER = ["Offense", "Defense", "Efficiency"];
-
-function toComparable(v) {
-  if (v === null || v === undefined) return null;
-  if (typeof v === "number" && Number.isFinite(v)) return v;
-
-  const n = Number(String(v).trim());
-  if (Number.isFinite(n)) return n;
-
-  const s = String(v).trim();
-  return s ? s.toLowerCase() : null;
-}
 
 function round1(n) {
   if (!Number.isFinite(n)) return null;
@@ -408,33 +397,10 @@ export default function TeamStats() {
     return mergedRows.filter((r) => r.confName === confFilter);
   }, [mergedRows, confFilter]);
 
-  const sortedRows = useMemo(() => {
-    const dir = sortDir === "desc" ? -1 : 1;
-    const key = sortKey;
-
-    const arr = [...filteredRows];
-
-    arr.sort((a, b) => {
-      const av = key === "teamName" ? a.teamName : getVal(a, key);
-      const bv = key === "teamName" ? b.teamName : getVal(b, key);
-
-      const ca = toComparable(av);
-      const cb = toComparable(bv);
-
-      // nulls to bottom
-      if (ca === null && cb === null) return 0;
-      if (ca === null) return 1;
-      if (cb === null) return -1;
-
-      if (typeof ca === "number" && typeof cb === "number") {
-        return (ca - cb) * dir;
-      }
-
-      return String(ca).localeCompare(String(cb)) * dir;
-    });
-
-    return arr;
-  }, [filteredRows, sortKey, sortDir]);
+  const { sortedRows, rankLabels } = useMemo(
+    () => orderTeamStatRows(filteredRows, sortKey, sortDir),
+    [filteredRows, sortKey, sortDir],
+  );
 
   // deterministic toggle: click same header toggles asc/desc
   function clickSort(nextKey) {
@@ -534,7 +500,7 @@ export default function TeamStats() {
 	        <TeamStatsTable
            colsForTab={colsForTab} isOffenseTab={isOffenseTab} isDefenseTab={isDefenseTab}
            isEfficiencyTab={isEfficiencyTab} clickSort={clickSort} sortIndicator={sortIndicator}
-           sortedRows={sortedRows}
+           sortedRows={sortedRows} rankLabels={rankLabels}
          />
       )}
     </div>

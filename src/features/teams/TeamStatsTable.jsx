@@ -35,13 +35,14 @@ function TeamCell({ name, logoUrl, rank }) {
 
 export default function TeamStatsTable({
   colsForTab, isOffenseTab, isDefenseTab, isEfficiencyTab, clickSort,
-  sortIndicator, sortedRows,
+  sortIndicator, sortedRows, rankLabels,
 }) {
   return (
     <div>
       <div className="tableWrap statsTableWrap" tabIndex={0}>
          <table className="table statsTable teamStatsTable">
          <colgroup>
+           <col className="teamStatsRankWidth" />
            <col className="teamColWidth" />
            {colsForTab.map((c) => (
              <col key={`col-${c.key}`} className="statColWidth" />
@@ -50,7 +51,7 @@ export default function TeamStatsTable({
          <thead>
             {isOffenseTab ? (
               <tr className="teamStatsGroupRow teamStatsGroupRowFull">
-                <th></th>
+                <th colSpan={2}></th>
                 <th colSpan={2} className="tableGroupHeader tableGroupDivider">TOTAL</th>
                 <th colSpan={3} className="tableGroupHeader tableGroupDivider">PASSING</th>
                 <th colSpan={3} className="tableGroupHeader tableGroupDivider">RUSHING</th>
@@ -59,7 +60,7 @@ export default function TeamStatsTable({
             ) : isDefenseTab ? (
               <>
                 <tr className="teamStatsGroupRow teamStatsGroupRowFull">
-                  <th></th>
+                  <th colSpan={2}></th>
                   <th colSpan={2} className="tableGroupHeader tableGroupDivider">TOTAL</th>
                   <th colSpan={3} className="tableGroupHeader tableGroupDivider">PASSING</th>
                   <th colSpan={2} className="tableGroupHeader tableGroupDivider">RUSHING</th>
@@ -69,7 +70,7 @@ export default function TeamStatsTable({
               </>
             ) : isEfficiencyTab ? (
               <tr className="teamStatsGroupRow teamStatsGroupRowFull">
-                <th></th>
+                <th colSpan={2}></th>
                 <th colSpan={6} className="tableGroupHeader tableGroupDivider">CONVERSIONS</th>
                 <th colSpan={3} className="tableGroupHeader tableGroupDivider">RED ZONE OFFENSE</th>
                 <th colSpan={3} className="tableGroupHeader tableGroupDivider">RED ZONE DEFENSE</th>
@@ -77,6 +78,7 @@ export default function TeamStatsTable({
               </tr>
             ) : null}
            <tr>
+             <th scope="col" className="teamStatsRank" title="Rank for the selected sort. Teams tied on a stat share a rank.">RNK</th>
              <th
                className="teamCol"
                onClick={() => clickSort("teamName")}
@@ -133,8 +135,9 @@ export default function TeamStatsTable({
            </tr>
          </thead>
          <tbody>
-           {sortedRows.map((r) => (
+           {sortedRows.map((r, index) => (
              <tr key={r.tgid}>
+               <td className="teamStatsRank" data-label="RNK">{rankLabels[index]}</td>
                <td className="teamCol" data-label="Team">
                  <Link
                    to={`/team/${r.tgid}`}
