@@ -216,10 +216,12 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await pane("Team stats").getByText("28.6", { exact: true }).waitFor();
       const injured = pane("Injuries").getByRole("listitem").filter({ hasText: "JJ Buchanan" });
       await injured.getByText("1 wk", { exact: true }).waitFor();
-      const nextOpponents = pane("Upcoming schedule").locator("ul").first().getByRole("listitem");
-      check("the remaining schedule starts after the featured next matchup",
+      const upcomingSchedule = pane("Upcoming schedule");
+      const nextOpponents = upcomingSchedule.getByRole("listitem");
+      check("all six remaining games are visible after the featured next matchup",
         await nextOpponents.getByRole("link").allTextContents(),
-        ["Indiana", "Week 8", "Rutgers", "Week 9", "Michigan State", "Week 10", "Oregon", "Week 11"]);
+        ["Indiana", "Week 8", "Rutgers", "Week 9", "Michigan State", "Week 10", "Oregon", "Week 11", "UCLA", "Week 12", "Ohio State", "Week 13"]);
+      check("the team schedule has no disclosure", await upcomingSchedule.locator("details").count(), 0);
       const coverRegion = home.getByRole("region", { name: "Athalon Sports · USC" });
       check("team dashboard precedes the magazine in the reading order",
         await coverRegion.evaluate((cover) => cover.previousElementSibling?.classList.contains("dynastyHomeTeam")), true);
@@ -234,6 +236,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const featuredScore = home.getByRole("table", { name: "Featured game scoring by quarter" });
       await featuredScore.getByRole("row", { name: "Washington 3 0 9 0 12" }).waitFor();
       await featuredScore.getByRole("row", { name: "USC 7 14 7 14 42" }).waitFor();
+      await coverRegion.getByText("#2 · HB · SR", { exact: true }).waitFor();
       await home.locator(".dynastyHomeCoverStats").getByText("565", { exact: true }).waitFor();
       await home.locator(".dynastyHomeCoverStats").getByText("2026 season totals", { exact: true }).waitFor();
       const apPoll = home.getByRole("region", { name: "AP Top 25" });
@@ -253,12 +256,18 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         await home.getByRole("combobox", { name: "Ranking poll" }).count(), 0);
       const injuryRow = injuries.locator("li").filter({ hasText: "Jadan Baugh" });
       await injuryRow.getByText(/wks?|No return date/).waitFor();
-      const league = home.getByRole("region", { name: /Around the league/ });
+      const league = home.getByRole("region", { name: "Top 25 around the league", exact: true });
+      check("the league title has no visible subtitle", await league.getByText("Based on the latest Coaches Poll for this season.").count(), 0);
       const finals = league.getByRole("region", { name: /Final scores/ });
       const schedule = league.getByRole("region", { name: /Upcoming games/ });
       const preview = (group) => group.locator("ul").first().locator("li");
       check("wide layout previews six finals", await preview(finals).count(), 6);
       check("wide layout previews six upcoming games", await preview(schedule).count(), 6);
+      const firstMarks = finals.locator(".dynastyHomeScoreCard").first().locator(".dynastyHomeScoreMark");
+      check("both teams keep a reserved logo slot", await firstMarks.count(), 2);
+      // The harness blocks external images; a failed logo must leave a readable mark.
+      await firstMarks.first().locator("img").evaluate((img) => { img.loading = "eager"; });
+      await firstMarks.first().locator(".dynastyHomeScoreInitials").waitFor({ state: "visible" });
       await page.setViewportSize({ width: 810, height: 1080 });
       await preview(finals).nth(5).waitFor({ state: "detached" });
       check("tablet layout previews four finals", await preview(finals).count(), 4);

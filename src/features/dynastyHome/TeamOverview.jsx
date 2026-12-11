@@ -56,11 +56,7 @@ function TeamUpcoming({ games, teamId, data, year }) {
   return <div className="dynastyHomeTeamPane">
     <h4>Upcoming schedule</h4>
     <p className="dynastyHomeTeamMeta">After the next matchup</p>
-    {games.length ? <ul>{games.slice(0, 4).map(render)}</ul> : <p className="kicker">No further games on the schedule.</p>}
-    {games.length > 4 && <details className="dynastyHomeDetails dynastyHomeTeamMore">
-      <summary>Show {games.length - 4} more games</summary>
-      <ul>{games.slice(4).map(render)}</ul>
-    </details>}
+    {games.length ? <ul>{games.map(render)}</ul> : <p className="kicker">No further games on the schedule.</p>}
   </div>;
 }
 

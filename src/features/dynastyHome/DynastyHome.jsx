@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import MatchupCard from "../../components/football/MatchupCard";
 import PageHeader from "../../components/PageHeader";
 import { db, getImportedSeasonYears } from "../../database/db";
-import { positionLabel } from "../../domain/players/playerStatsUtils";
+import { CLASS_LABELS, POSITION_LABELS, positionLabel } from "../../domain/players/playerStatsUtils";
 import { hasSeasonGameResult, isAssignedMatchup } from "../../domain/games/gameResults";
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { loadTeamLogos } from "../../services/logoService";
@@ -90,7 +90,7 @@ function useEditionData(dynastyId, year, revision, currentTeamIds) {
   return result?.dynastyId === dynastyId && result?.year === year ? result : null;
 }
 
-function useFeaturedSeasonStats(cover, data) {
+function useFeaturedSeasonPlayer(cover, data) {
   const [verified, setVerified] = useState(null);
   const row = cover?.featuredPlayerId != null && data?.stats?.players.get(Number(cover.featuredPlayerId));
   const playerUid = row && row.playerUid;
@@ -106,8 +106,8 @@ function useFeaturedSeasonStats(cover, data) {
     return () => { active = false; };
   }, [playerUid, dynastyId]);
   if (!row || String(row.tgid) !== cover.teamId || verified?.playerUid !== playerUid ||
-      verified?.dynastyId !== dynastyId || verified.name !== cover.featuredPlayer) return [];
-  return featuredSeasonStats(cover, row);
+      verified?.dynastyId !== dynastyId || verified.name !== cover.featuredPlayer) return null;
+  return row;
 }
 
 const displayName = (names, id) => names.get(String(id)) || `Team ${id}`;
@@ -125,7 +125,13 @@ function TeamMark({ teamId, logos, className }) {
 
 function MagazineCover({ cover, data, year }) {
   const { names, logos } = data;
-  const playerStats = useFeaturedSeasonStats(cover, data);
+  const featured = useFeaturedSeasonPlayer(cover, data);
+  const playerStats = featuredSeasonStats(cover, featured);
+  const playerDetails = featured ? [
+    Number.isInteger(featured.jersey) && featured.jersey >= 0 && featured.jersey <= 99 ? `#${featured.jersey}` : null,
+    POSITION_LABELS[featured.position],
+    CLASS_LABELS[featured.classYear],
+  ].filter(Boolean).join(" · ") : "";
   const team = cover && names.get(cover.teamId);
   const game = cover?.game;
   const sides = game ? [
@@ -140,7 +146,10 @@ function MagazineCover({ cover, data, year }) {
         {cover ? <>
           <h3>{cover.headline}</h3>
           {cover.summary && <p>{cover.summary}</p>}
-          {cover.featuredPlayer && <div className="dynastyHomeCoverFeature">Featured player <strong>{cover.featuredPlayer}</strong></div>}
+          {cover.featuredPlayer && <div className="dynastyHomeCoverFeature">
+            <span>Featured player</span><strong>{cover.featuredPlayer}</strong>
+            {playerDetails && <span className="dynastyHomeCoverPlayerDetails">{playerDetails}</span>}
+          </div>}
           {!!playerStats.length && <div className="dynastyHomeCoverStats">
             <div className="dynastyHomeKicker">{year} season totals</div>
             <dl>{playerStats.map(({ stat, label, value }) =>
@@ -226,11 +235,11 @@ function LeagueUpdates({ games, matchups, data, finalsWeek, week, year, isPresea
   const hiddenCount = Math.max(0, games.length - visibleCount) + Math.max(0, matchups.length - visibleCount);
   const visible = (items) => expanded ? items : items.slice(0, visibleCount);
   const scheduleUrl = `/schedule?season=${year}${isPreseason ? "" : `&week=${week}`}`;
-  return <section className="dynastyHomeLeague" aria-labelledby="dynasty-home-league">
+  return <section className="dynastyHomeLeague" aria-labelledby="dynasty-home-league"
+    aria-description="Rankings use the latest Coaches Poll for this season.">
     <div className="dynastyHomeLeagueHeader">
       <div>
-        <h2 id="dynasty-home-league">Around the league <span>Top 25</span></h2>
-        <p className="dynastyHomeLeagueNote kicker">Based on the latest Coaches Poll for this season.</p>
+        <h2 id="dynasty-home-league">Top 25 around the league</h2>
       </div>
       <div className="dynastyHomeLeagueActions">
         {(hiddenCount > 0 || expanded) && <button type="button" className="dynastyHomeMoreGames"
