@@ -40,7 +40,7 @@ function GameMatchup({ game, teamId, data, year, editionWeek, final = false, sho
   const winner = Number(game.awayScore) > Number(game.homeScore) ? "away" :
     Number(game.homeScore) > Number(game.awayScore) ? "home" : null;
   return <div>
-    <ul className="dynastyHomeGameTeams" aria-label={final ? "Final score" : "Matchup"}>
+    <ul className="dynastyHomeGameTeams" aria-label={final ? "Final score" : "Matchup"} data-final={final || undefined}>
       {sides.map(([side, id]) =>
         <li key={id} data-user-team={id === teamId}>
           <MatchupTeamLink tgid={id} name={nameOf(data, id)} seasonYear={year} className="dynastyHomeGameTeam">
@@ -67,10 +67,10 @@ function PlayersToWatch({ data, teamId, opponent, year }) {
         const players = stats?.matchupPlayers.get(id) ?? [];
         return <div key={id}>
           <h6><TeamLogo data={data} id={id} /><ProfileLink className="playerIdentityPrimary" title={nameOf(data, id)} to={`/team/${id}?season=${year}`}>{nameOf(data, id)}</ProfileLink></h6>
-          {players.length ? <ul>{players.map(({ playerUid, overall, stat, ...roster }) => {
+          {players.length ? <ul>{players.map(({ playerUid, overall, stat, unit, ...roster }) => {
             const player = stats.names.get(playerUid) || "Unnamed player";
             const details = [...playerRosterLine(roster), stat && `${number(stat.value)} ${stat.label.toLowerCase()}`].filter(Boolean).join(" · ");
-            return <li key={playerUid}>
+            return <li key={playerUid} data-unit={unit}>
               <div className="playerIdentityText">
                 <DashboardPlayerLink playerUid={playerUid} name={player} year={year} />
                 <small className="playerIdentitySecondary" title={stat ? `Season totals: ${details}` : details}>{details}</small>
@@ -84,7 +84,7 @@ function PlayersToWatch({ data, teamId, opponent, year }) {
   </section>;
 }
 
-export default function TeamGamePreview({ last, next, teamId, data, year, editionWeek, compact = false, showNextWeek = false, showEmpty = true, lastLabel = "Last game", nextLabel = "Next game preview" }) {
+export default function TeamGamePreview({ last, next, teamId, data, year, editionWeek, compact = false, spotlight = false, showNextWeek = false, showEmpty = true, lastLabel = "Last game", nextLabel = "Next game preview" }) {
   const opponent = next ? String(String(next.homeTgid) === teamId ? next.awayTgid : next.homeTgid) : null;
   return <div className={`dynastyHomeGamePreview${!showEmpty && (!last || !next) ? " dynastyHomeGamePreviewSingle" : ""}`} data-result-only={!showEmpty && last && !next ? "" : undefined}>
     {(last || showEmpty) && <section className="dynastyHomeGameTile" aria-label={lastLabel}>
@@ -95,9 +95,9 @@ export default function TeamGamePreview({ last, next, teamId, data, year, editio
     </section>}
     {(next || showEmpty) && <section className="dynastyHomeGameTile" aria-label={nextLabel}>
       <GameHeader title={nextLabel} game={next} names={data.names} compact={compact} showWeek={showNextWeek} />
-      <div className={next && !compact ? "dynastyHomeNextBody" : undefined}>
+      <div className={next && !compact && !spotlight ? "dynastyHomeNextBody" : undefined}>
         <GameMatchup game={next} teamId={teamId} data={data} year={year} editionWeek={editionWeek} showWeek={showNextWeek} compact={compact} />
-        {next && !compact && <PlayersToWatch data={data} teamId={teamId} opponent={opponent} year={year} />}
+        {next && !compact && !spotlight && <PlayersToWatch data={data} teamId={teamId} opponent={opponent} year={year} />}
       </div>
     </section>}
   </div>;

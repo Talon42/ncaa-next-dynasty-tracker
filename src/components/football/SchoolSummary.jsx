@@ -1,4 +1,5 @@
 import StarGlyphs from "./StarGlyphs";
+import { schoolVenue } from "../../domain/games/schoolVenue";
 import { prestigeStars } from "../../domain/games/schoolProfile";
 
 const glyphs = {
@@ -15,8 +16,9 @@ function SchoolGlyph({ name }) {
   </svg>;
 }
 
-export default function SchoolSummary({ team, coach }) {
+export default function SchoolSummary({ team, coach, schoolName, spotlight = false }) {
   const profile = team?.schoolProfile;
+  const venue = schoolVenue(team, schoolName);
   const location = [profile?.city, profile?.state].filter(Boolean).join(", ");
   const prestige = [
     ["Program prestige", team?.tmpr],
@@ -28,27 +30,31 @@ export default function SchoolSummary({ team, coach }) {
     ["Stadium rank", profile?.stadiumRank == null ? null : `#${profile.stadiumRank}`, "rank"],
   ].filter(([, value]) => value != null);
 
-  if (!profile && !prestige.length) return null;
-  return <section className="schoolSummary" aria-label="School summary">
+  if (!profile && !prestige.length && !venue) return null;
+  return <section className={`schoolSummary${spotlight ? " schoolSummarySpotlight" : ""}`} aria-label="School summary">
     <div className="schoolSummaryVenue">
       <span className="schoolSummaryVenueMark"><SchoolGlyph name="stadium" /></span>
       <div>
-        <h4>{profile?.stadiumName || "School profile"}</h4>
+        {spotlight && <span className="schoolSummaryEyebrow">Home field</span>}
+        <h4 title={venue?.reference ? "Published home venue; no stadium was stored for this season" : undefined}>
+          {venue?.name || "School profile"}
+        </h4>
         {location && <span className="schoolSummaryLocation playerIdentitySecondary"><SchoolGlyph name="location" />{location}</span>}
       </div>
     </div>
-    {!!metrics.length && <div className="schoolSummaryGroup">
+    {!!metrics.length && <div className="schoolSummaryGroup schoolSummaryFacts">
       {metrics.map(([label, value, glyph]) => <dl key={label}>
-        <dt><SchoolGlyph name={glyph} />{label}</dt>
+        <dt>{spotlight ? <span className="schoolSummaryFactMark"><SchoolGlyph name={glyph} /></span>
+          : <SchoolGlyph name={glyph} />}{label}</dt>
         <dd>{value}</dd>
       </dl>)}
     </div>}
-    {!!prestige.length && <div className="schoolSummaryGroup">
+    {!!prestige.length && <div className="schoolSummaryGroup schoolSummaryPrestige">
       {prestige.map(([label, value]) => <dl key={label}>
         <dt>{label}</dt>
         <dd><StarGlyphs count={value} ariaLabel={`${label} ${value} out of 6`} title={`${value}/6`} /></dd>
       </dl>)}
     </div>}
-    {!profile && <p className="kicker">Refresh this season’s save for stadium, attendance, and academic details.</p>}
+    {!profile && <p className="kicker">Refresh this season’s save for attendance and academic details.</p>}
   </section>;
 }

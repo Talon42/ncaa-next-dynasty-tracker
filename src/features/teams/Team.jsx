@@ -265,7 +265,7 @@ useEffect(() => {
         .map((team) => [String(team.tgid), String(team.cgid ?? "")]));
       const finals = teamGamesAll.filter((game) => Number(game.seasonYear) === rankSeason && hasSeasonGameResult(game));
       setSchoolDetails({
-        teamId: teamTgid, selection: seasonYear, team: rankRow, coach: coachRow, year: rankSeason,
+        teamId: teamTgid, selection: seasonYear, team: rankRow, schoolName: rankRow?.tdna || latestTeamRow?.tdna, coach: coachRow, year: rankSeason,
         record: summarizeTeamRecord(finals, teamTgid, conferences),
       });
 
@@ -431,7 +431,7 @@ useEffect(() => {
         </div>}
       />
 
-      {details && <SchoolSummary team={details.team} coach={details.coach} />}
+      {details && <SchoolSummary team={details.team} coach={details.coach} schoolName={details.schoolName} />}
 
       <div className="teamProfileScheduleControls">
         <h3>Schedule / Results</h3>

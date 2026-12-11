@@ -23,6 +23,13 @@ export function schoolPostseasonGames(games, teamId, editionWeek) {
   return { last, next, remaining };
 }
 
+export function schoolScheduleGames(games, teamId, editionWeek, isPreseason) {
+  return games.filter((game) => !game.isExhibition && Number.isInteger(game.week) && isAssignedMatchup(game) &&
+    [game.homeTgid, game.awayTgid].some((id) => String(id) === String(teamId)))
+    .sort((first, second) => first.week - second.week || Number(first.sgnm) - Number(second.sgnm))
+    .map((game) => ({ game, finished: !isPreseason && game.week <= editionWeek && hasSeasonGameResult(game) }));
+}
+
 export function schoolCommitmentHighlights(archive, week, teamId) {
   return Object.entries(archive?.commitmentWeeks ?? {})
     .filter(([item]) => week == null || Number(item) <= week)

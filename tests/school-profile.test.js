@@ -21,3 +21,14 @@ test("ambiguous stadiums and missing or out-of-range ratings stay unavailable", 
   assert.equal(prestigeStars(6), 6);
   assert.equal(prestigeStars(0), null);
 });
+
+test("venue lookup prefers the selected save over the published home field", async () => {
+  const { schoolVenue } = await import("../src/domain/games/schoolVenue.js");
+  assert.deepEqual(schoolVenue({ tdna: "Akron", schoolProfile: { stadiumName: "Rubber Bowl" } }),
+    { name: "Rubber Bowl", reference: false });
+  assert.deepEqual(schoolVenue({ tdna: "Akron", schoolProfile: { stadiumName: "" } }),
+    { name: "InfoCision Stadium – Summa Health Field", reference: true });
+  assert.deepEqual(schoolVenue(undefined, "Michigan"), { name: "Michigan Stadium", reference: true });
+  assert.deepEqual(schoolVenue({ tdna: "NC A&T State" }), { name: "Truist Stadium", reference: true });
+  assert.equal(schoolVenue({ tdna: "Custom University", tgid: "51" }), null);
+});

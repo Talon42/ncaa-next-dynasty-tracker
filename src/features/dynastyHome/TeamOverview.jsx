@@ -2,18 +2,18 @@ import { useEffect, useState } from "react";
 import CardActionLink from "../../components/CardActionLink";
 import ProfileLink from "../../components/football/ProfileLink";
 import DashboardPlayerLink from "./DashboardPlayerLink";
-import GameTiming from "../../components/football/GameTiming";
 import TeamGamePreview from "./TeamGamePreview";
+import SchoolSchedule from "./SchoolSchedule";
+import SchoolSpotlight from "./SchoolSpotlight";
 import SchoolRecruitingFocus, { useSchoolRecruiting } from "./SchoolRecruitingFocus";
-import { schoolDashboardPhase, schoolPostseasonGames } from "./schoolDashboardPhase";
+import { schoolDashboardPhase, schoolPostseasonGames, schoolScheduleGames } from "./schoolDashboardPhase";
 import SchoolSummary from "../../components/football/SchoolSummary";
-import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
 import { injuryDurationLabel } from "../../domain/players/injuryDuration";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
-import { pickTeamPrimaryColor } from "../../services/teamColorService";
+import { pickTeamPrimaryColor, pickTeamRatingAccentColor } from "../../services/teamColorService";
+import { summarizeTeamRecord } from "../../domain/games/gameFinalRecords";
 
 const displayName = (names, id) => names.get(String(id)) || `Team ${id}`;
-const gameKey = (game) => `${game.week}:${game.sgnm}:${game.homeTgid}:${game.awayTgid}`;
 
 function TeamLeaders({ leaders = [], names, year }) {
   const leadersWithStats = leaders.filter(({ players }) => players.length);
@@ -52,30 +52,6 @@ function TeamStatSummary({ metrics = [], year }) {
   </div>;
 }
 
-function TeamUpcoming({ games, teamId, data, year }) {
-  const render = (game) => {
-    const home = String(game.homeTgid) === teamId;
-    const opponent = String(home ? game.awayTgid : game.homeTgid);
-    const label = getSpecialGameLabel(game, data.names);
-    const team = displayName(data.names, opponent);
-    return <li key={gameKey(game)}>
-      <div>
-        <div className="dynastyHomeTeamOpponent">
-          {data.logos.get(opponent) && <img src={data.logos.get(opponent)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
-          <span className="dynastyHomeOpponentVenue">{home ? "vs." : "at"}</span>
-          <ProfileLink className="playerIdentityPrimary" title={team} to={`/team/${opponent}?season=${year}`}>{team}</ProfileLink>
-        </div>
-        {label && <small className="dynastyHomeGameEvent">{label}</small>}
-        <GameTiming kickoffMinutes={game.kickoffMinutes} />
-      </div>
-    </li>;
-  };
-  return <div className="dynastyHomeTeamPane dynastyHomeTeamSchedule">
-    <h4>Upcoming schedule</h4>
-    {games.length ? <ul>{games.map(render)}</ul> : <p className="kicker">No further games on the schedule.</p>}
-  </div>;
-}
-
 function TeamInjuries({ snapshot: current, teamId, year, injuryProfiles }) {
   const full = Array.isArray(current?.additionalPlayers);
   const players = current ? [...current.players, ...(current.additionalPlayers ?? [])].filter((player) => String(player.teamId) === teamId) : [];
@@ -109,56 +85,85 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
   const [theme, setTheme] = useState(null);
   useEffect(() => {
     let active = true;
-    if (teamName) pickTeamPrimaryColor(teamName).then(
-      (color) => active && setTheme({ teamName, color }),
+    if (teamName) Promise.all([pickTeamPrimaryColor(teamName), !compact && pickTeamRatingAccentColor(teamName)]).then(
+      ([color, accent]) => active && setTheme({ teamName, color, accent }),
       () => {},
     );
     return () => { active = false; };
-  }, [teamName]);
-  const color = theme?.teamName === teamName ? theme.color : null;
+  }, [teamName, compact]);
+  const palette = theme?.teamName === teamName ? theme : null;
+  const style = {
+    "--dynasty-home-team-color": palette?.color ?? undefined,
+    "--school-spotlight-accent": palette?.accent || undefined,
+  };
 
-  return <section className={`dynastyHomeTeam${compact ? " dynastyHomeTeamCompact" : " mySchoolDashboard"}`} aria-labelledby="dynasty-home-team"
-    style={color ? { "--dynasty-home-team-color": color } : undefined}>
-    <div className="mySchoolSectionHeading">
+  return <section className={`dynastyHomeTeam${compact ? " dynastyHomeTeamCompact" : " mySchoolDashboard"}`} aria-labelledby={compact ? "dynasty-home-team" : undefined} aria-label={compact ? undefined : "My School dashboard"}
+    style={style}>
+    {compact && <div className="mySchoolSectionHeading">
       <h2 className="dynastyHomeKicker" id="dynasty-home-team">{teams.length > 1 ? "Your dynasty teams" : "Your dynasty team"}</h2>
-      {compact && !!teams.length && <CardActionLink to={mySchoolHref}>My School</CardActionLink>}
-    </div>
+      {!!teams.length && <CardActionLink to={mySchoolHref}>My School</CardActionLink>}
+    </div>}
     {!teams.length && <p className="kicker">No user-controlled team found this season.</p>}
     {teams.map(({ teamId, current, last, upcoming, record }) => {
       const postseason = phase === "postseason" ? schoolPostseasonGames(data.games, teamId, editionWeek) : null;
+      const note = !recruitingFocus && !postseason && (isPreseason || !current.length)
+        ? isPreseason ? "Preseason" : "No game this week" : null;
+      const team = data.teams.find((row) => String(row.tgid) === teamId);
+      const lastGame = postseason ? postseason.last : last;
+      const nextGame = postseason ? postseason.next : upcoming[0];
+      const lastLabel = postseason ? "Postseason result" : "Last game";
+      const nextLabel = postseason ? "Next postseason game" : "Next game preview";
+      const showNextWeek = postseason ? nextGame?.week !== editionWeek : !current.length;
+      const gamePreview = (last, next, props) => <TeamGamePreview last={last} next={next} teamId={teamId} data={data}
+        year={year} editionWeek={editionWeek} compact={compact} lastLabel={lastLabel} nextLabel={nextLabel}
+        showNextWeek={showNextWeek} {...props} />;
+      const recruitingPanel = recruitingFocus && <SchoolRecruitingFocus teamId={teamId} year={year} week={recruitingWeek}
+        archive={recruitingArchive} data={data} recruiting={recruiting} compact={compact} />;
+      const postseasonPanel = (preview) => <section className="schoolPostseasonFocus" aria-label="Postseason path">
+        <div className="schoolPhaseHeading">
+          <h4>Postseason path</h4>
+          {!compact && <CardActionLink to={`/postseason?season=${year}&tab=bowls`}>Postseason</CardActionLink>}
+        </div>
+        {preview || <p className="kicker">No postseason matchup was assigned for this school.</p>}
+      </section>;
+      const schedule = compact ? [] : schoolScheduleGames(data.games, teamId, editionWeek, isPreseason);
+      const { conference, conferenceRecord } = compact ? {} : summarizeTeamRecord(
+        schedule.filter(({ finished }) => finished).map(({ game }) => game), teamId, data.conferences);
+      const upcomingMatchup = !recruitingFocus && (postseason?.next ?? upcoming[0]);
       return (
         <article className="dynastyHomeTeamRow" key={teamId}>
-          <div className="dynastyHomeTeamIntro">
-            <div className="dynastyHomeIdentity">
-              {data.logos.get(teamId) && <img src={data.logos.get(teamId)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
-              <h3><ProfileLink to={`/team/${teamId}?season=${year}`}>{displayName(data.names, teamId)}</ProfileLink></h3>
-              <span className="dynastyHomeRecord" aria-label={`Record ${record}`}>{record}</span>
-            </div>
-            {!recruitingFocus && !postseason && (isPreseason || !current.length) && <span className="kicker">{isPreseason ? "Preseason" : "No game this week"}</span>}
-          </div>
-          {!compact && <SchoolSummary team={data.teams.find((team) => String(team.tgid) === teamId)}
-            coach={data.controlledCoaches.get(teamId)} />}
-          {recruitingFocus ? <SchoolRecruitingFocus teamId={teamId} year={year} week={recruitingWeek}
-            archive={recruitingArchive} data={data} recruiting={recruiting} compact={compact} /> : postseason ? (
-            <section className="schoolPostseasonFocus" aria-label="Postseason path">
-              <div className="schoolPhaseHeading">
-                <h4>Postseason path</h4>
-                {!compact && <CardActionLink to={`/postseason?season=${year}&tab=bowls`}>Postseason</CardActionLink>}
+          {compact ? <>
+            <div className="dynastyHomeTeamIntro">
+              <div className="dynastyHomeIdentity">
+                {data.logos.get(teamId) && <img src={data.logos.get(teamId)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
+                <h3><ProfileLink to={`/team/${teamId}?season=${year}`}>{displayName(data.names, teamId)}</ProfileLink></h3>
+                <span className="dynastyHomeRecord" aria-label={`Record ${record}`}>{record}</span>
               </div>
-              {postseason.last || postseason.next ? <TeamGamePreview last={postseason.last} next={postseason.next}
-                teamId={teamId} data={data} year={year} editionWeek={editionWeek} compact={compact}
-                showNextWeek={postseason.next?.week !== editionWeek} showEmpty={false}
-                lastLabel="Postseason result" nextLabel="Next postseason game" /> : (
-                <p className="kicker">No postseason matchup was assigned for this school.</p>
-              )}
-            </section>
-          ) : <TeamGamePreview last={last} next={upcoming[0]} teamId={teamId} data={data} year={year} compact={compact}
-            editionWeek={editionWeek} showNextWeek={!current.length} />}
-          {!compact && <div className={`dynastyHomeTeamPanels${recruitingFocus || postseason ? " schoolPhaseTeamPanels" : ""}`}>
+              {note && <span className="kicker">{note}</span>}
+            </div>
+            {recruitingFocus ? recruitingPanel : postseason ? postseasonPanel(
+              (lastGame || nextGame) && gamePreview(lastGame, nextGame, { showEmpty: false }))
+              : gamePreview(lastGame, nextGame)}
+          </> : <>
+            <SchoolSpotlight key={`${year}:${editionWeek}:${recruitingWeek ?? ""}`}
+              teamId={teamId} school={team?.tdna || displayName(data.names, teamId)} logo={data.logos.get(teamId)}
+              year={year} record={record} conference={conference} conferenceRecord={conferenceRecord} note={note}>
+              {last ? gamePreview(last, null, { showEmpty: false, spotlight: true, lastLabel: "Last game" }) :
+                <p className="kicker schoolSpotlightEmpty">No completed game yet.</p>}
+            </SchoolSpotlight>
+            <SchoolSummary team={team} coach={data.controlledCoaches.get(teamId)}
+              schoolName={team?.tdna || displayName(data.names, teamId)} spotlight />
+            <div className="schoolSpotlightDetails">
+              <SchoolSchedule schedule={schedule} teamId={teamId} data={data} year={year} />
+              {recruitingFocus ? recruitingPanel : upcomingMatchup && gamePreview(null, upcomingMatchup, {
+                showEmpty: false, nextLabel: "Next game preview",
+              })}
+            </div>
+          </>}
+          {!compact && <div className="dynastyHomeTeamPanels schoolPhaseTeamPanels">
             <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} year={year} />
             <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
             <TeamInjuries snapshot={snapshot} teamId={teamId} year={year} injuryProfiles={injuryProfiles} />
-            {(!recruitingFocus && !postseason || postseason?.remaining.length > 0) && <TeamUpcoming games={postseason?.remaining ?? upcoming.slice(1)} teamId={teamId} data={data} year={year} />}
           </div>}
         </article>
       );

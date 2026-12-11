@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   schoolDashboardPhase,
   schoolPostseasonGames,
+  schoolScheduleGames,
   schoolCommitmentHighlights,
   seniorHeavyPositions,
 } from "../src/features/dynastyHome/schoolDashboardPhase.js";
@@ -33,4 +34,13 @@ test("the recruiting outlook uses only the school’s commitments through the se
     { tgid: "1", position: 0, classYear: 3 },
     { tgid: "1", position: 0, classYear: 2 },
   ], "1")[0]?.senior, 1);
+});
+
+test("school schedule keeps played and upcoming games together without leaking future scores", () => {
+  const weekZero = { ...regular, week: 0 };
+  const exhibition = { ...bowl, week: 24, isExhibition: true };
+  const away = { ...regular, week: 7, homeTgid: "3", awayTgid: "4" };
+  assert.deepEqual(schoolScheduleGames([away, bowl, exhibition, regular], "1", 6, false),
+    [{ game: regular, finished: true }, { game: bowl, finished: false }]);
+  assert.deepEqual(schoolScheduleGames([weekZero], "1", 0, true), [{ game: weekZero, finished: false }]);
 });

@@ -29,3 +29,74 @@
 .schoolSummary dd { margin-top: 4px; font-size: .9rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .schoolSummary dd .starGlyphs { font-size: .83rem; }
 .schoolSummary > p { flex-basis: 100%; }
+
+.schoolSummarySpotlight {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) auto minmax(340px, 1.35fr);
+  align-items: center;
+  margin-block-start: var(--space-12);
+  padding: var(--space-16) var(--space-24);
+  min-height: 88px;
+  gap: var(--space-12) var(--space-24);
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--school-spotlight-base) 48%, #142538), #0e1824 75%);
+  color: #f8f9fb;
+  border-color: color-mix(in srgb, var(--border), var(--school-spotlight-base) 45%);
+}
+.schoolSummarySpotlight .schoolSummaryVenue h4 { font-size: 1.18rem; }
+.schoolSummaryEyebrow {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--school-spotlight-accent);
+  text-transform: uppercase;
+  font-size: .66rem;
+  letter-spacing: .13em;
+  font-weight: 700;
+}
+.schoolSummarySpotlight .schoolSummaryVenueMark { width: 43px; height: 43px; }
+.schoolSummarySpotlight .schoolSummaryVenueMark .schoolSummaryGlyph { width: 23px; height: 23px; }
+.schoolSummarySpotlight .schoolSummaryGroup { gap: var(--space-12) var(--space-24); }
+.schoolSummarySpotlight dd { font-size: 1.02rem; }
+.schoolSummarySpotlight .schoolSummaryFacts dl {
+  position: relative;
+  padding-inline-start: 40px;
+}
+.schoolSummaryFactMark {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border: 1px solid #a5c3e857;
+  background: #0b1521;
+}
+.schoolSummarySpotlight :is(.schoolSummaryFactMark, .schoolSummaryVenueMark) .schoolSummaryGlyph {
+  color: var(--school-spotlight-accent);
+}
+.schoolSummarySpotlight .schoolSummaryVenueMark { border-color: #a5c3e857; background: #0b1521; }
+.schoolSummarySpotlight .schoolSummaryPrestige {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-inline-start: 1px solid #a5c3e839;
+  padding-inline-start: var(--space-8);
+}
+.schoolSummarySpotlight .schoolSummaryPrestige :is(dt, dd) { justify-content: center; text-align: center; }
+.schoolSummarySpotlight dd .starGlyphs { color: var(--school-spotlight-accent); font-size: 1.19rem; letter-spacing: .045em; }
+.schoolSummarySpotlight > p { grid-column: 1 / -1; }
+@container dynasty-home (width < 1050px) {
+  .schoolSummarySpotlight { grid-template-columns: minmax(160px, 1fr) auto; }
+  .schoolSummarySpotlight .schoolSummaryPrestige {
+    grid-column: 1 / -1;
+    border-inline-start: 0;
+    border-block-start: 1px solid #a5c3e839;
+    padding: var(--space-8) 0 0;
+  }
+}
+@container dynasty-home (width < 555px) {
+  .schoolSummarySpotlight { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-12); }
+}
