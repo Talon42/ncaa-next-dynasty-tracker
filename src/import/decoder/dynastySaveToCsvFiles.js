@@ -4,6 +4,7 @@ import { decodeTableWithLayout } from "./decodeWithLayout.js";
 import { extractDb08ChunksFromDynastySave } from "./extractDynastyDb.js";
 import { parseDb08TableDirectory, sliceDb08TableBytes } from "./db08.js";
 import { getScheduledPostseasonEvents } from "../../domain/games/postseasonMeta.js";
+import { buildSchoolProfiles } from "../../domain/games/schoolProfile.js";
 import { isSeniorBowlTeam } from "../../domain/games/gameResults.js";
 
 export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
@@ -80,7 +81,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   const extras = new Map();
   const files = [];
   for (const tableName of Object.keys(layout.tables)) {
-    if (["SEAI", "MOIN", "MCOV", "INJY", "WQTS", "PLAC", "TRAN"].includes(tableName)) continue;
+    if (["SEAI", "MOIN", "MCOV", "INJY", "WQTS", "PLAC", "STAD", "TRAN"].includes(tableName)) continue;
     // MRCT is reset while DB2 carries the active offseason recruiting board.
     // Its transitional rows reuse recruit IDs, so they are not a valid season
     // recruit snapshot for import.
@@ -93,6 +94,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
     if (["TEAM", "PLAY", "PRLU"].includes(tableName)) extras.set(tableName, rows);
     files.push(toCsv(tableName, rows, layout.tables[tableName], extraColumns));
   }
+  progress.schoolProfiles = buildSchoolProfiles(extras.get("TEAM") ?? [], optional("STAD"));
   Object.assign(progress, buildDynastyHomeExtras({
     covers: optional("MCOV"), injuries: optional("INJY"), quarters: optional("WQTS"), accomplishments: optional("PLAC"),
     schedule: scheduleRows, bowls: bowlRows, teams: extras.get("TEAM") ?? [],

@@ -226,6 +226,19 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         await upcomingGame.locator(".dynastyHomeGameEvent").count(), 0);
       await upcomingGame.locator('time[datetime="15:30"]').waitFor();
       check("next game omits unavailable broadcast coverage", await upcomingGame.getByLabel("Broadcast not listed").count(), 0);
+      check("Home leaves the detailed team panes to My School", await team.locator(".dynastyHomeTeamPane").count(), 0);
+      await team.getByRole("link", { name: "My School", exact: true }).click();
+      await page.waitForURL("**/my-school?**");
+      await home.getByRole("heading", { name: "My School", exact: true }).waitFor();
+      check("My School preserves the edition selector", await editionSelect.inputValue(), "6");
+      check("My School omits national coverage", await home.getByRole("heading", { name: "Top 25 around the league" }).count(), 0);
+      const school = home.getByRole("region", { name: "School summary" });
+      await school.getByText("Michigan Stadium", { exact: true }).waitFor();
+      await school.getByText("Ann Arbor, MI", { exact: true }).waitFor();
+      await school.getByText("112,402", { exact: true }).waitFor();
+      await school.getByText("#10", { exact: true }).waitFor();
+      await school.getByLabel("Academic prestige 6 out of 6").waitFor();
+      await page.locator(".sidebar .dynastyStatusCard").getByLabel("Program prestige 5 out of 6").waitFor();
       await playersToWatch.getByRole("link", { name: "John Henry Daley", exact: true }).waitFor();
       await playersToWatch.getByRole("link", { name: "Jeremiah Cooper", exact: true }).waitFor();
       await playersToWatch.getByRole("link", { name: "Andrew Marsh", exact: true }).waitFor();
@@ -262,8 +275,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await nextOpponents.filter({ hasText: "Michigan State" }).getByText("Battle for the Paul Bunyan Trophy", { exact: true }).waitFor();
       await nextOpponents.filter({ hasText: "Rutgers" }).locator('time[datetime="18:00"]').waitFor();
       check("the team schedule has no disclosure", await upcomingSchedule.locator("details").count(), 0);
+      await page.goBack();
       const coverRegion = home.getByRole("region", { name: "Athalon Sports · USC" });
-      check("team dashboard precedes the magazine in the reading order",
+      await coverRegion.waitFor();
+      check("team preview precedes the magazine in the reading order",
         await coverRegion.evaluate((cover) => cover.previousElementSibling?.classList.contains("dynastyHomeTeam")), true);
       const injuries = home.getByRole("region", { name: "Notable injuries", exact: true });
       check("the notable-injuries title omits threshold and time subheaders",

@@ -1,0 +1,47 @@
+.dynastyStatusIdentity > .starGlyphs { font-size: .68rem; line-height: 1.1; }
+
+.mySchoolSectionHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.mySchoolSectionHeading > .dynastyHomeTeamLink { margin: 0; }
+.dynastyHomeTeamCompact .dynastyHomeGamePreview {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dynastyHomeTeamCompact .dynastyHomeGameTile { padding: 9px 11px; }
+.dynastyHomeTeamCompact .dynastyHomeGameTeams li { padding-block: 5px; }
+.dynastyHomeTeamCompact .dynastyHomeGameTeam img { width: 20px; height: 20px; }
+.dynastyHomeTeamCompact .dynastyHomeGameTeams strong { font-size: 1.06rem; }
+
+@container dynasty-home (width >= 850px) {
+  .dynastyHomeTeamCompact .dynastyHomeTeamRow {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(160px, .65fr) minmax(0, 2.35fr);
+    gap: 14px;
+  }
+  .dynastyHomeTeamCompact .dynastyHomeGamePreview { margin: 0; }
+}
+@container dynasty-home (width < 490px) {
+  .dynastyHomeTeamCompact .dynastyHomeGamePreview { grid-template-columns: minmax(0, 1fr); }
+}
+
+.mySchoolSummary {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+.mySchoolVenue { flex: 1 1 225px; min-width: 0; }
+.mySchoolVenue h4 { margin: 0 0 3px; font-size: .98rem; }
+.mySchoolSummary :is(dl, dd, p) { margin: 0; }
+.mySchoolSummary dt { color: var(--text-secondary); font-size: .75rem; }
+.mySchoolSummary dd { margin-top: 4px; font-size: .9rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.mySchoolSummary dd .starGlyphs { font-size: .83rem; }
+.mySchoolSummary > p { flex-basis: 100%; }

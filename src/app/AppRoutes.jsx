@@ -52,7 +52,7 @@ export default function AppRoutes({
   const rootQuery = new URLSearchParams(pageLocation.search);
   const legacySchedule = ["season", "week", "conf", "view"].some((key) => rootQuery.has(key));
   const isWidePage = [
-    "/", "/schedule", "/teams", "/team-stats", "/player-stats", "/team-rosters", "/recruiting",
+    "/", "/my-school", "/schedule", "/teams", "/team-stats", "/player-stats", "/team-rosters", "/recruiting",
     "/coaches", "/postseason", "/player-awards",
   ].includes(pathname) || pathname.startsWith("/coach/") || pathname.startsWith("/player/") || pathname.startsWith("/award/");
 
@@ -77,6 +77,7 @@ export default function AppRoutes({
           <Routes key={importRevision} location={pageLocation}>
             <Route path="/" element={legacySchedule ? <Navigate to={{ pathname: "/schedule", search: pageLocation.search }} replace /> :
               <DynastyHome key={activeId} dynasty={activeDynasty} />} />
+            <Route path="/my-school" element={<DynastyHome key={activeId} dynasty={activeDynasty} schoolOnly />} />
             <Route path="/schedule" element={<Schedule />} />
             <Route path="/teams" element={<TeamsIndex />} />
             <Route path="/team/:tgid" element={<Team />} />

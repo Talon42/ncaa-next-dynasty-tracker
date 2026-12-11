@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 const dynastyHomeItem = { key: "dynasty-home", label: "Dynasty Home", path: "/", icon: "home" };
+const mySchoolItem = { key: "my-school", label: "My School", path: "/my-school", icon: "shield" };
 
 export const navigationGroups = [
   {
@@ -101,6 +102,7 @@ export default function NavigationLinks({ pathname, navigate }) {
   return (
     <nav className="sideNav" aria-label="Primary navigation">
       <NavigationItem item={dynastyHomeItem} pathname={pathname} navigate={navigate} />
+      <NavigationItem item={mySchoolItem} pathname={pathname} navigate={navigate} />
       {navigationGroups.map((group) => (
         <section className="sideNavGroup" key={group.label} aria-label={group.label}>
           <div className="sideNavGroupTitle">{group.label}</div>
@@ -120,6 +122,7 @@ export function CompactNavigation({ pathname, navigate, openGroup, setOpenGroup 
         aria-label="Dynasty Home" title="Dynasty Home" onClick={() => setOpenGroup(null)}><NavIcon name="home" className="compactActionIcon" /></Link>
       {navigationGroups.map((group, index) => {
         const expanded = openGroup === group.label;
+        const items = group.label === "Personnel" ? [mySchoolItem, ...group.items] : group.items;
         return (
           <div className="compactCategory" key={group.label}>
             <button
@@ -144,7 +147,7 @@ export function CompactNavigation({ pathname, navigate, openGroup, setOpenGroup 
             </button>
             {expanded && (
               <div className="compactCategoryMenu sideNav" id={`compact-menu-${index}`} role="menu" ref={(element) => { menuRefs[index] = element; }}>
-                {group.items.map((item) => <NavigationItem key={item.key} item={item} pathname={pathname} navigate={navigate} menuItem onNavigate={() => setOpenGroup(null)} />)}
+                {items.map((item) => <NavigationItem key={item.key} item={item} pathname={pathname} navigate={navigate} menuItem onNavigate={() => setOpenGroup(null)} />)}
               </div>
             )}
           </div>

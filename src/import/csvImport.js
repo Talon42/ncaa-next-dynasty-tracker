@@ -1390,6 +1390,16 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       }
       if (kickoffUpdates.length) await db.games.bulkUpdate(kickoffUpdates);
       if (boxUpdates.length) await db.games.bulkUpdate(boxUpdates);
+      if (plan?.archivedComplete && !plan.stale && progress?.schoolProfiles) {
+        const savedTeams = await db.teamSeasons.where({ dynastyId, seasonYear: year }).toArray();
+        const schoolUpdates = savedTeams.flatMap((team) => {
+          const schoolProfile = progress.schoolProfiles[team.tgid];
+          return !team.schoolProfile && schoolProfile ? [{
+            key: [dynastyId, year, team.tgid], changes: { schoolProfile },
+          }] : [];
+        });
+        if (schoolUpdates.length) await db.teamSeasons.bulkUpdate(schoolUpdates);
+      }
       const magazineEditions = mergeMagazineEditions(current.magazineEditions, year, progress?.magazineCovers, { preserve: true });
       const dynastyPolls = plan?.stale ? current.dynastyPolls : mergePollSnapshot(current.dynastyPolls, year, progress);
       const injuryEditions = mergeInjuryEditions(current.injuryEditions, year, progress, current.injurySnapshot,
@@ -1576,6 +1586,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     tcrk: toNumberOrNull(r.TCRK ?? r.tcrk),
     ocap: toNumberOrNull(r.OCAP ?? r.ocap),
     dcap: toNumberOrNull(r.DCAP ?? r.dcap),
+    ...(progress?.schoolProfiles?.[normId(r.TGID)] ? { schoolProfile: progress.schoolProfiles[normId(r.TGID)] } : {}),
   }));
 
   const teams = teamSeasons.map((t) => ({ dynastyId, tgid: t.tgid }));

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import GameTiming from "../../components/football/GameTiming";
 import TeamGamePreview from "./TeamGamePreview";
+import SchoolSummary from "./SchoolSummary";
 import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
 import { injuryDurationLabel } from "../../domain/players/injuryDuration";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
@@ -94,7 +95,7 @@ function TeamInjuries({ snapshot: current, teamId }) {
   </div>;
 }
 
-export default function TeamOverview({ teams, data, year, isPreseason, snapshot }) {
+export default function TeamOverview({ teams, data, year, isPreseason, snapshot, compact = false, mySchoolHref }) {
   const teamName = teams.length === 1 ? data.names.get(teams[0].teamId) : null;
   const [theme, setTheme] = useState(null);
   useEffect(() => {
@@ -107,9 +108,12 @@ export default function TeamOverview({ teams, data, year, isPreseason, snapshot 
   }, [teamName]);
   const color = theme?.teamName === teamName ? theme.color : null;
 
-  return <section className="dynastyHomeTeam" aria-labelledby="dynasty-home-team"
+  return <section className={`dynastyHomeTeam${compact ? " dynastyHomeTeamCompact" : " mySchoolDashboard"}`} aria-labelledby="dynasty-home-team"
     style={color ? { "--dynasty-home-team-color": color } : undefined}>
-    <h2 className="dynastyHomeKicker" id="dynasty-home-team">{teams.length > 1 ? "Your dynasty teams" : "Your dynasty team"}</h2>
+    <div className="mySchoolSectionHeading">
+      <h2 className="dynastyHomeKicker" id="dynasty-home-team">{teams.length > 1 ? "Your dynasty teams" : "Your dynasty team"}</h2>
+      {compact && !!teams.length && <Link className="dynastyHomeTeamLink" to={mySchoolHref}>My School <span aria-hidden="true">↗</span></Link>}
+    </div>
     {!teams.length && <p className="kicker">No user-controlled team found this season.</p>}
     {teams.map(({ teamId, current, last, upcoming, record }) => (
       <article className="dynastyHomeTeamRow" key={teamId}>
@@ -121,13 +125,15 @@ export default function TeamOverview({ teams, data, year, isPreseason, snapshot 
           </div>
           {(isPreseason || !current.length) && <span className="kicker">{isPreseason ? "Preseason" : "No game this week"}</span>}
         </div>
-        <TeamGamePreview last={last} next={upcoming[0]} teamId={teamId} data={data} year={year} />
-        <div className="dynastyHomeTeamPanels">
+        {!compact && <SchoolSummary team={data.teams.find((team) => String(team.tgid) === teamId)}
+          coach={data.controlledCoaches.get(teamId)} />}
+        <TeamGamePreview last={last} next={upcoming[0]} teamId={teamId} data={data} year={year} compact={compact} />
+        {!compact && <div className="dynastyHomeTeamPanels">
           <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} year={year} />
           <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
           <TeamInjuries snapshot={snapshot} teamId={teamId} />
           <TeamUpcoming games={upcoming.slice(1)} teamId={teamId} data={data} year={year} />
-        </div>
+        </div>}
       </article>
     ))}
   </section>;

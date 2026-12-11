@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import StarGlyphs from "../components/football/StarGlyphs";
+import { prestigeStars } from "../domain/games/schoolProfile";
 import { db } from "../database/db";
 import { hasSeasonGameResult } from "../domain/games/gameResults";
 import { loadTeamLogo } from "../services/logoService";
@@ -17,6 +19,7 @@ export default function DynastyStatusCard({ dynasty, compact = false, presentati
   const [logo, setLogo] = useState("");
   const [color, setColor] = useState("");
   const [record, setRecord] = useState("—");
+  const [programPrestige, setProgramPrestige] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -24,7 +27,7 @@ export default function DynastyStatusCard({ dynasty, compact = false, presentati
       const current = savedStatus(dynasty);
       if (!dynasty || !current) {
         if (alive) {
-          setStatus(null); setTeamName(""); setLogo(""); setColor(""); setRecord("—");
+          setStatus(null); setTeamName(""); setLogo(""); setColor(""); setRecord("—"); setProgramPrestige(null);
         }
         return;
       }
@@ -61,6 +64,7 @@ export default function DynastyStatusCard({ dynasty, compact = false, presentati
       if (!alive) return;
       setStatus(current);
       setTeamName(name);
+      setProgramPrestige(prestigeStars(singleTeam?.tmpr));
       setLogo(teamLogo?.url || "");
       setColor(primary || "");
       setRecord(current.record?.replace("-", "–") || (userIds.length ? `${wins}–${losses}` : "—"));
@@ -68,12 +72,14 @@ export default function DynastyStatusCard({ dynasty, compact = false, presentati
     load().catch(() => {
       if (alive) {
         setStatus(savedStatus(dynasty)); setTeamName("Team details unavailable");
-        setLogo(""); setColor(""); setRecord("—");
+        setLogo(""); setColor(""); setRecord("—"); setProgramPrestige(null);
       }
     });
     return () => { alive = false; };
   }, [dynasty]);
 
+  const stars = programPrestige && <StarGlyphs count={programPrestige} ariaLabel={`Program prestige ${programPrestige} out of 6`}
+    title={`Program prestige: ${programPrestige}/6`} />;
   return (
     <section className={`dynastyStatusCard${compact ? " compact" : ""}${presentation === "toolbar" ? " dynastyStatusToolbar" : ""}`} style={color ? { "--dynasty-primary": color } : undefined}
       aria-label={dynasty ? "Current dynasty status" : "Dynasty status"}>
@@ -84,6 +90,7 @@ export default function DynastyStatusCard({ dynasty, compact = false, presentati
             {presentation === "toolbar" ? (
               <>
                 <strong title={teamName}>{teamName || "Loading team…"}</strong>
+                {stars}
                 <span className="dynastyStatusToolbarDetails" title={status?.label || "Awaiting first import"}>
                   <span>{status?.seasonYear ?? "Dynasty"}</span><span aria-hidden="true"> · </span><span>{status?.label || "Awaiting first import"}</span>
                 </span>
@@ -92,6 +99,7 @@ export default function DynastyStatusCard({ dynasty, compact = false, presentati
               <>
                 <span className="dynastyStatusSeason">{status?.seasonYear ?? "Dynasty"}</span>
                 <strong title={teamName}>{teamName || "Loading team…"}</strong>
+                {stars}
                 <span title={status?.label || "Awaiting first import"}>{status?.label || "Awaiting first import"}</span>
               </>
             )}

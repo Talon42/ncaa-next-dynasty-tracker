@@ -81,7 +81,7 @@ function PlayersToWatch({ data, teamId, opponent, year }) {
   </section>;
 }
 
-export default function TeamGamePreview({ last, next, teamId, data, year }) {
+export default function TeamGamePreview({ last, next, teamId, data, year, compact = false }) {
   const opponent = next ? String(String(next.homeTgid) === teamId ? next.awayTgid : next.homeTgid) : null;
   return <div className="dynastyHomeGamePreview">
     <section className="dynastyHomeGameTile" aria-label="Last game">
@@ -92,9 +92,9 @@ export default function TeamGamePreview({ last, next, teamId, data, year }) {
     </section>
     <section className="dynastyHomeGameTile" aria-label="Next game preview">
       <GameHeader title="Next game preview" game={next} names={data.names} />
-      <div className={next ? "dynastyHomeNextBody" : undefined}>
+      <div className={next && !compact ? "dynastyHomeNextBody" : undefined}>
         <GameMatchup game={next} teamId={teamId} data={data} year={year} />
-        {next && <PlayersToWatch data={data} teamId={teamId} opponent={opponent} year={year} />}
+        {next && !compact && <PlayersToWatch data={data} teamId={teamId} opponent={opponent} year={year} />}
       </div>
     </section>
   </div>;
