@@ -14,7 +14,7 @@ function normalizeSeasonValue(value) {
   return Number.isFinite(n) && n > 0 ? Math.trunc(n) : null;
 }
 
-export default function Award() {
+export default function Award({ inModal = false } = {}) {
   const params = useParams();
   const awardName = useMemo(() => {
     const raw = String(params.awardName ?? "").trim();
@@ -243,14 +243,14 @@ export default function Award() {
       </h2>
 
       <div className="tableWrap" tabIndex={0} style={{ marginTop: 10 }}>
-        <table className="table awardDetailTable">
+        <table className={`table awardDetailTable${inModal ? " awardDetailTablePopup" : ""}`}>
           <thead>
             <tr>
-              <th style={{ width: 90 }}>YEAR</th>
-              <th style={{ width: 240 }}>AWARD</th>
-              <th style={{ width: 320 }}>NAME</th>
-              <th style={{ width: 80 }}>YR</th>
-              <th style={{ width: 80 }}>POS</th>
+              <th style={{ width: inModal ? "8%" : 90 }}>YEAR</th>
+              <th style={{ width: inModal ? "21%" : 240 }}>AWARD</th>
+              <th style={{ width: inModal ? "23%" : 320 }}>NAME</th>
+              <th style={{ width: inModal ? "8%" : 80 }}>YR</th>
+              <th style={{ width: inModal ? "8%" : 80 }}>POS</th>
               <th>Season Stats</th>
             </tr>
           </thead>
@@ -295,10 +295,10 @@ export default function Award() {
                   </td>
                   <td>{x.cls || ""}</td>
                   <td>{x.pos || ""}</td>
-                  <td>
+                  <td className="awardDetailSeasonStats">
                     {x.summary.length ? (
                       x.summary.map((s, idx) => (
-                        <span key={`${s.label}-${idx}`}>
+                        <span className="awardDetailStat" key={`${s.label}-${idx}`}>
                           <span className="tableStatLabel">{s.label}</span>{" "}
                           <span>{s.value}</span>
                           {idx < x.summary.length - 1 ? <span>{" · "}</span> : null}

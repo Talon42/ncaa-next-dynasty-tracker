@@ -192,6 +192,14 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const editionSelect = home.getByRole("combobox", { name: "Edition" });
       await home.getByRole("heading", { name: "Battle for the Big Ten", exact: true }).waitFor();
       check("home defaults to the loaded edition", await editionSelect.inputValue(), "6");
+      const sidebarNavigation = page.locator(".sidebar").getByRole("navigation", { name: "Primary navigation" });
+      const sidebarRowGap = async (first, next) => {
+        const a = await sidebarNavigation.getByRole("link", { name: first, exact: true }).boundingBox();
+        const b = await sidebarNavigation.getByRole("link", { name: next, exact: true }).boundingBox();
+        return Math.round(b.y - a.y - a.height);
+      };
+      check("Dynasty Home and My School use the standard sidebar row gap",
+        await sidebarRowGap("Dynasty Home", "My School"), await sidebarRowGap("Schedule / Results", "Conference Standings"));
       const team = home.getByRole("region", { name: "Your dynasty team" });
       const teamHomeLink = team.getByRole("heading", { name: "Michigan", exact: true }).getByRole("link");
       await teamHomeLink.waitFor();
@@ -241,6 +249,11 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await nestedScore.getByRole("table", { name: "Line score" }).waitFor();
       check("a score opened from a team popup replaces it in the same dialog",
         await page.locator("dialog[open]").count(), 1);
+      await nestedScore.getByRole("button", { name: "Back", exact: true }).click();
+      await teamProfile.getByRole("heading", { name: /^Michigan Wolverines/, level: 2 }).waitFor();
+      check("Back restores focus inside the previous detail", await teamScore.evaluate((button) => document.activeElement === button), true);
+      await teamScore.click();
+      await nestedScore.getByRole("table", { name: "Line score" }).waitFor();
       await page.keyboard.press("Escape");
       await nestedScore.waitFor({ state: "hidden" });
       check("closing a nested detail restores the Home edition and original focus",

@@ -101,8 +101,10 @@ function NavigationItem({ item, pathname, navigate, onNavigate, menuItem = false
 export default function NavigationLinks({ pathname, navigate }) {
   return (
     <nav className="sideNav" aria-label="Primary navigation">
-      <NavigationItem item={dynastyHomeItem} pathname={pathname} navigate={navigate} />
-      <NavigationItem item={mySchoolItem} pathname={pathname} navigate={navigate} />
+      <div className="sideNavGroup">
+        <NavigationItem item={dynastyHomeItem} pathname={pathname} navigate={navigate} />
+        <NavigationItem item={mySchoolItem} pathname={pathname} navigate={navigate} />
+      </div>
       {navigationGroups.map((group) => (
         <section className="sideNavGroup" key={group.label} aria-label={group.label}>
           <div className="sideNavGroupTitle">{group.label}</div>

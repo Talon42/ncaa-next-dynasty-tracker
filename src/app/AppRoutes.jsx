@@ -1,4 +1,4 @@
-import { matchRoutes, Navigate, Route, Routes } from "react-router-dom";
+import { matchRoutes, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import BackBreadcrumb from "./BackBreadcrumb";
 import ProfilePageModal from "../components/modals/ProfilePageModal";
 import { RouteDetailActive } from "../components/football/ProfileLink";
@@ -33,7 +33,7 @@ const detailRoutes = [
 
 function renderDetails(dynastyId, inModal, currentSeasonYear) {
   return detailRoutes.map(({ path, View }) => (
-    <Route key={path} path={path} element={<View {...(View === GameBoxScore ? { dynastyId, inModal } : View === Team ? { inModal, currentSeasonYear } : {})} />} />
+    <Route key={path} path={path} element={<View {...(View === GameBoxScore ? { dynastyId, inModal } : View === Team ? { inModal, currentSeasonYear } : View === Award ? { inModal } : {})} />} />
   ));
 }
 
@@ -65,9 +65,18 @@ export default function AppRoutes({
   location, pageLocation, backgroundLocation, dynasty,
 }) {
   const { dynasties, activeId, activeDynasty, importRevision, showNewDynasty, setShowNewDynasty } = dynasty;
+  const navigate = useNavigate();
   const pathname = pageLocation.pathname;
   const currentSeasonYear = activeDynasty?.loadedSaveStatus?.seasonYear ?? activeDynasty?.currentYear;
   const detail = backgroundLocation ? matchRoutes(detailRoutes, location)?.[0]?.route : null;
+  const trail = detail ? location.state?.detailTrail ?? [] : [];
+  const previous = trail.at(-1);
+  const backTitle = previous && matchRoutes(detailRoutes, previous)?.[0]?.route.title;
+  function backToDetail() {
+    const { pathname, search, hash, key, state } = previous;
+    navigate({ pathname, search, hash }, { replace: true,
+      state: { ...state, detailFrameKey: key, backgroundLocation, detailTrail: trail.slice(0, -1) } });
+  }
   // Keep links saved before Dynasty Home took over the root route working.
   const rootQuery = new URLSearchParams(pageLocation.search);
   const legacySchedule = ["season", "week", "conf", "view"].some((key) => rootQuery.has(key));
@@ -118,9 +127,11 @@ export default function AppRoutes({
           </div>
         )}
         {detail && (
-          <ProfilePageModal title={detail.title} size={detail.size} closeLabel={detail.closeLabel} contentKey={location.key}>
-            <Routes location={location}>{renderDetails(activeId, true, currentSeasonYear)}</Routes>
-          </ProfilePageModal>
+          <ProfilePageModal title={detail.title} size={detail.size} closeLabel={detail.closeLabel}
+            onBack={previous ? backToDetail : undefined} backTitle={backTitle ? `Back to ${backTitle.toLowerCase()}` : undefined}
+            layers={[...trail, { ...location, key: location.state?.detailFrameKey || location.key }].map((frame) => ({
+              key: frame.key, content: <Routes location={frame}>{renderDetails(activeId, true, currentSeasonYear)}</Routes>,
+            }))} />
         )}
       </main>
     </RouteDetailActive.Provider>

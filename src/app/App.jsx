@@ -35,6 +35,8 @@ export default function App() {
     // returns directly to the dashboard and widening does not reopen a popup.
     const state = { ...location.state };
     delete state.backgroundLocation;
+    delete state.detailTrail;
+    delete state.detailFrameKey;
     navigate(
       { pathname: location.pathname, search: location.search, hash: location.hash },
       { replace: true, state },

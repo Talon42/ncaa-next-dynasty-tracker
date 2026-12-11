@@ -1,7 +1,27 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
-export default function ProfilePageModal({ children, title, size = "expanded", closeLabel = "Close profile", onClose, contentKey }) {
+function ModalLayer({ active, nested, children }) {
+  const ref = useRef(null);
+  const scroll = useRef([0, 0]);
+  const lastFocus = useRef(null);
+  useLayoutEffect(() => {
+    if (!active) return;
+    const content = ref.current;
+    content.scrollTo(...scroll.current);
+    if (lastFocus.current?.isConnected) lastFocus.current.focus({ preventScroll: true });
+    else if (nested) content.closest("dialog")?.querySelector(".profilePageModalBack")?.focus({ preventScroll: true });
+  }, [active, nested]);
+
+  return <div className="profilePageModalContent" ref={ref} hidden={!active} tabIndex={-1}
+    onScroll={(event) => {
+      if (active) scroll.current = [event.currentTarget.scrollLeft, event.currentTarget.scrollTop];
+    }} onFocusCapture={(event) => {
+      if (event.target !== event.currentTarget) lastFocus.current = event.target;
+    }}>{children}</div>;
+}
+
+export default function ProfilePageModal({ children, title, size = "expanded", closeLabel = "Close profile", onClose, onBack, backTitle, layers }) {
   const dialog = useRef(null);
   const navigate = useNavigate();
 
@@ -35,7 +55,10 @@ export default function ProfilePageModal({ children, title, size = "expanded", c
       <div className="profilePageModalToolbar">
         <button type="button" className="modalIconClose profilePageModalClose" onClick={close} aria-label={closeLabel} />
       </div>
-      <div className="profilePageModalContent" key={contentKey}>{children}</div>
+      {onBack && <button type="button" className="profilePageModalBack" title={backTitle} onClick={onBack}><span aria-hidden="true">←</span> Back</button>}
+      {layers ? layers.map(({ key, content }, index) => (
+        <ModalLayer key={key} active={index === layers.length - 1} nested={layers.length > 1}>{content}</ModalLayer>
+      )) : <div className="profilePageModalContent">{children}</div>}
     </dialog>
   );
 }
