@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeSchoolCommitmentBoards, schoolCommitmentSource, trackedSchoolCommitments } from "../src/features/dynastyHome/schoolCommitments.js";
+import { mergeSchoolCommitmentBoards, schoolCommitmentSource, trackedSchoolCommitments } from "../src/features/dynastyHome/schoolCommitmentData.js";
 
 test("a school edition uses a full board only when the saved board isn't from its future", () => {
   const offseason = { week: 3 };

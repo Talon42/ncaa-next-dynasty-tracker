@@ -7,7 +7,7 @@ import { isValidRecruitRating } from "../../domain/recruiting/recruitRatings";
 import { dynastySeasonToRecruitingClassYear } from "../../domain/recruiting/recruitingClassYear";
 import RecruitProfile from "../recruiting/RecruitProfile";
 import { buildRecruitingBoards } from "../recruiting/recruitingViewModel";
-import { mergeSchoolCommitmentBoards, trackedSchoolCommitments } from "./schoolCommitments";
+import { mergeSchoolCommitmentBoards, trackedSchoolCommitments } from "./schoolCommitmentData.js";
 
 const EMPTY_HOMETOWNS = { cityByIndex: new Map(), stateById: new Map() };
 const PREVIEW_COUNT = 6;
