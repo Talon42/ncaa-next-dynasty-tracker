@@ -204,7 +204,11 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("only the winning score gets the chevron",
         await lastGame.locator(".winnerCaret").evaluateAll((carets) => carets.map((caret) => caret.parentElement.textContent.trim())), ["28"]);
       await upcomingGame.getByRole("link", { name: "Penn State", exact: true }).waitFor();
-      await upcomingGame.getByRole("link", { name: "Week 7", exact: true }).waitFor();
+      await lastGame.getByText("Battle for the Little Brown Jug", { exact: true }).waitFor();
+      check("game cards omit generic week and final captions",
+        await team.getByText(/^Week \d+$|^Final$/).count(), 0);
+      check("a routine matchup has no event caption",
+        await upcomingGame.locator(".dynastyHomeGameEvent").count(), 0);
       await upcomingGame.locator('time[datetime="15:30"]').waitFor();
       await upcomingGame.getByLabel("Broadcast not listed").waitFor();
       await playersToWatch.getByRole("link", { name: "John Henry Daley", exact: true }).waitFor();
@@ -239,7 +243,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const nextOpponents = upcomingSchedule.getByRole("listitem");
       check("all six remaining games are visible after the featured next matchup",
         await nextOpponents.getByRole("link").allTextContents(),
-        ["Indiana", "Week 8", "Rutgers", "Week 9", "Michigan State", "Week 10", "Oregon", "Week 11", "UCLA", "Week 12", "Ohio State", "Week 13"]);
+        ["Indiana", "Rutgers", "Michigan State", "Oregon", "UCLA", "Ohio State"]);
+      await nextOpponents.filter({ hasText: "Michigan State" }).getByText("Battle for the Paul Bunyan Trophy", { exact: true }).waitFor();
       await nextOpponents.filter({ hasText: "Rutgers" }).locator('time[datetime="18:00"]').waitFor();
       check("the team schedule has no disclosure", await upcomingSchedule.locator("details").count(), 0);
       const coverRegion = home.getByRole("region", { name: "Athalon Sports · USC" });
@@ -317,7 +322,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await editionSelect.selectOption("2");
       const opener = home.getByRole("region", { name: "Athalon Sports · Louisville" });
       await opener.getByRole("heading", { name: "Big First Win" }).waitFor();
-      await opener.getByText("Featured game · Week 1 · Final", { exact: true }).waitFor();
+      check("an ordinary magazine matchup omits the generic caption",
+        await opener.locator(".dynastyHomeCoverGame .dynastyHomeKicker").count(), 0);
       await opener.getByText("Ole Miss", { exact: true }).waitFor();
       await opener.getByText("39", { exact: true }).waitFor();
       await editionSelect.selectOption("4");

@@ -23,6 +23,7 @@ export default function MatchupCard({ matchup, compact = false, seasonYear }) {
           {r.bowlName}
         </div>
       )}
+      {compact && r.eventLabel && <div className="dynastyHomeGameEvent">{r.eventLabel}</div>}
       {["away", "home"].map((side) => (
         <Fragment key={side}>
           <div className="matchupRow">

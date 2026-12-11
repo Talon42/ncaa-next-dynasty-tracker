@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import GameTiming from "../../components/football/GameTiming";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
+import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
 
 const nameOf = (data, id) => data.names.get(id) || `Team ${id}`;
@@ -11,10 +12,11 @@ function TeamLogo({ data, id }) {
   return url ? <img src={url} alt="" onError={(event) => { event.currentTarget.hidden = true; }} /> : null;
 }
 
-function GameHeader({ title, game, year }) {
+function GameHeader({ title, game, names }) {
+  const label = getSpecialGameLabel(game, names);
   return <div className="dynastyHomeGameTitle">
     <h4>{title}</h4>
-    {game && <Link className="dynastyHomeGameWeek" to={`/schedule?season=${year}&week=${game.week}`}>Week {game.week}</Link>}
+    {label && <span className="dynastyHomeGameEvent">{label}</span>}
   </div>;
 }
 
@@ -41,8 +43,7 @@ function GameMatchup({ game, teamId, data, year, final = false }) {
       )}
     </ul>
     <div className="dynastyHomeGameStatus">
-      {final && <><span className="dynastyHomeGameOutcome" data-outcome={outcome}>{outcome}</span><span>Final</span></>}
-      {!final && game.bowlName && <span>{game.bowlName}</span>}
+      {final && <span className="dynastyHomeGameOutcome" data-outcome={outcome}>{outcome}</span>}
       <GameTiming kickoffMinutes={game.kickoffMinutes} />
     </div>
   </div>;
@@ -75,11 +76,11 @@ export default function TeamGamePreview({ last, next, teamId, data, year }) {
   const opponent = next ? String(String(next.homeTgid) === teamId ? next.awayTgid : next.homeTgid) : null;
   return <div className="dynastyHomeGamePreview">
     <section className="dynastyHomeGameTile" aria-label="Last game">
-      <GameHeader title="Last game" game={last} year={year} />
+      <GameHeader title="Last game" game={last} names={data.names} />
       <GameMatchup game={last} teamId={teamId} data={data} year={year} final />
     </section>
     <section className="dynastyHomeGameTile" aria-label="Next game preview">
-      <GameHeader title="Next game preview" game={next} year={year} />
+      <GameHeader title="Next game preview" game={next} names={data.names} />
       <div className={next ? "dynastyHomeNextBody" : undefined}>
         <GameMatchup game={next} teamId={teamId} data={data} year={year} />
         {next && <PlayersToWatch data={data} teamId={teamId} opponent={opponent} year={year} />}

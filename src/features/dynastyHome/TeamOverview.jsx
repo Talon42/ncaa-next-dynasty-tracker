@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import GameTiming from "../../components/football/GameTiming";
 import TeamGamePreview from "./TeamGamePreview";
+import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
 import { pickTeamPrimaryColor } from "../../services/teamColorService";
 
@@ -48,18 +49,19 @@ function TeamUpcoming({ games, teamId, data, year }) {
   const render = (game) => {
     const home = String(game.homeTgid) === teamId;
     const opponent = String(home ? game.awayTgid : game.homeTgid);
+    const label = getSpecialGameLabel(game, data.names);
     return <li key={gameKey(game)}>
       <div>
         <div className="dynastyHomeTeamOpponent">
           {data.logos.get(opponent) && <img src={data.logos.get(opponent)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
           <span>{home ? "vs." : "at"} <Link to={`/team/${opponent}?season=${year}`}>{displayName(data.names, opponent)}</Link></span>
         </div>
+        {label && <small className="dynastyHomeGameEvent">{label}</small>}
         <GameTiming kickoffMinutes={game.kickoffMinutes} />
       </div>
-      <Link className="dynastyHomeTeamScheduleWeek" to={`/schedule?season=${year}&week=${game.week}`}>Week {game.week}</Link>
     </li>;
   };
-  return <div className="dynastyHomeTeamPane">
+  return <div className="dynastyHomeTeamPane dynastyHomeTeamSchedule">
     <h4>Upcoming schedule</h4>
     {games.length ? <ul>{games.map(render)}</ul> : <p className="kicker">No further games on the schedule.</p>}
   </div>;

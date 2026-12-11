@@ -5,6 +5,7 @@ import PageHeader from "../../components/PageHeader";
 import { db, getImportedSeasonYears } from "../../database/db";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
 import { countCompletedGamesByTeam, hasSeasonGameResult, isAssignedMatchup } from "../../domain/games/gameResults";
+import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
 import { isNationalChampionshipBowl } from "../../domain/games/postseasonMeta";
 import { formatKickoffTime } from "../../domain/games/kickoffTime";
 import { buildMagazineTeamAliases, getMagazineContext, magazineAwardNames } from "./magazineContext";
@@ -154,6 +155,9 @@ function MagazineCover({ cover, data, year }) {
   const team = cover && names.get(cover.teamId);
   const { game, award, record } = getMagazineContext(cover, data);
   const championship = game?.final && isNationalChampionshipBowl(game.label);
+  const gameLabel = game && getSpecialGameLabel({
+    bowlName: game.label, homeTgid: game.homeTeamId, awayTgid: game.awayTeamId,
+  }, names);
   const kickoff = game && formatKickoffTime(game.kickoffMinutes);
   const sides = game ? [
     { id: game.awayTeamId, side: "away", final: game.awayScore },
@@ -182,7 +186,7 @@ function MagazineCover({ cover, data, year }) {
         </> : <p className="kicker">No magazine cover was saved for this week.</p>}
       </div>
       {game && <div className="dynastyHomeCoverGame">
-        <div className="dynastyHomeKicker">{championship ? "National Championship" : game.label || "Featured game"} · Week {game.week} · {game.final ? "Final" : "Preview"}</div>
+        {gameLabel && <div className="dynastyHomeKicker">{gameLabel}</div>}
         {championship ? <CoverBoxScore periods={game.periods ?? []} sides={sides} names={names} logos={logos} championship />
           : <div className="dynastyHomeCoverTeams">{sides.map(({ id, final }) =>
           <div key={id}><TeamMark teamId={id} logos={logos} /><span>{displayName(names, id)}</span>
@@ -214,6 +218,7 @@ function LeagueMatchup({ game, data, year }) {
     awayRank: data.pollRanks.get(String(game.awayTgid)), homeRank: data.pollRanks.get(String(game.homeTgid)),
     awayScore: final ? game.awayScore : null, homeScore: final ? game.homeScore : null,
     kickoffMinutes: game.kickoffMinutes,
+    eventLabel: getSpecialGameLabel(game, data.names),
     winner: !final || game.awayScore === game.homeScore ? null : game.awayScore > game.homeScore ? "away" : "home",
   };
   return <MatchupCard matchup={matchup} compact seasonYear={year} />;
@@ -229,8 +234,8 @@ function ExpandableRows({ items, label, render, visibleCount = 5 }) {
   </>;
 }
 
-function LeagueMatchupGroup({ games, data, year, title }) {
-  return <section className="dynastyHomeMatchupGroup" aria-label={title}>
+function LeagueMatchupGroup({ games, data, year, title, week }) {
+  return <section className="dynastyHomeMatchupGroup" aria-label={title} aria-description={weekLabel(week)}>
     <h3 className="dynastyHomeKicker">{title}</h3>
     <ul className="dynastyHomeMatchups">{games.map((game) =>
       <li key={`${game.week}:${game.homeTgid}:${game.awayTgid}`}><LeagueMatchup game={game} data={data} year={year} /></li>
@@ -276,8 +281,8 @@ function LeagueUpdates({ games, matchups, data, finalsWeek, week, year, isPresea
     </div>
     <div className="dynastyHomeLeagueGroups" id="dynasty-home-league-games" ref={groups}
       style={{ "--dynasty-home-score-columns": columns }}>
-      {hasFinals && <LeagueMatchupGroup games={visible(games)} data={data} year={year} title={`Final scores · Week ${finalsWeek}`} />}
-      {hasUpcoming && <LeagueMatchupGroup games={visible(matchups)} data={data} year={year} title={`Upcoming games · Week ${week}`} />}
+      {hasFinals && <LeagueMatchupGroup games={visible(games)} data={data} year={year} title="Final scores" week={finalsWeek} />}
+      {hasUpcoming && <LeagueMatchupGroup games={visible(matchups)} data={data} year={year} title="Upcoming games" week={week} />}
       {!hasFinals && !hasUpcoming && <p className="dynastyHomeLeagueNote kicker">{isPreseason ? "Regular-season play has not started in this edition." :
         (data.pollRanks.size ? "No Top 25 matchups are available for this week." : "No Coaches Poll is available for this season.")}</p>}
     </div>
