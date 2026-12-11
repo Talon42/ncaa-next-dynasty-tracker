@@ -27,13 +27,13 @@ function HistoricalHolder({ holder, historicalLogos }) {
   </div>;
 }
 
-function DynastyHolder({ holder, names, teams, logos, career }) {
+function DynastyHolder({ holder, names, teams, logos, career, showSchool }) {
   const school = teams.get(holder.teamId);
   const opponent = teams.get(holder.opponentId);
   return <div className="playerRecordHolder">
     <RecordHolder holder={holder} names={names} />
     <div className="kicker playerRecordDetails">
-      <RecordSchool name={school} teamId={holder.teamId} year={holder.seasonYear} logos={logos} />
+      {showSchool && <RecordSchool name={school} teamId={holder.teamId} year={holder.seasonYear} logos={logos} />}
       {opponent && <span className="playerRecordOpponent">vs. <RecordSchool name={opponent}
         teamId={holder.opponentId} year={holder.seasonYear} logos={logos} /></span>}
       <span>{career ? "Through " : ""}{holder.seasonYear}{holder.game && ` · Week ${holder.game.week}`}</span>
@@ -138,7 +138,7 @@ export default function PlayerRecords({ dynasty }) {
                 <strong>{recordMetricLabel(row.metric)}</strong>
                 {(row.state === "historical" || row.state === "tied") && row.historicalHolders.map((holder, i) =>
                   <HistoricalHolder key={i} holder={holder} historicalLogos={historicalLogos} />)}
-                {row.holders.map((holder) => <DynastyHolder key={holder.identity} holder={holder} names={names} teams={teamNames} logos={logos}
+                {row.holders.map((holder) => <DynastyHolder key={holder.identity} holder={holder} names={names} teams={teamNames} logos={logos} showSchool={scope !== "school"}
                   career={scope === "fbsCareer" || (scope === "school" && period === "schoolCareer")} />)}
                 {!row.comparable && <span className="playerRecordOrigin">Historical reference</span>}
               </td>
