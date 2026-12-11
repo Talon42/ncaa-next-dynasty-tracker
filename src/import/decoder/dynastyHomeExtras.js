@@ -1,3 +1,5 @@
+import { findMagazineChampionshipFinal } from "../../domain/games/magazineChampionship.js";
+import { isNationalChampionshipBowl } from "../../domain/games/postseasonMeta.js";
 import { calcTeamIdFromPgid } from "../../domain/players/playerRosterIds.js";
 import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "../../domain/recruiting/prlu.js";
 
@@ -5,7 +7,7 @@ const slot = (row) => `${row.SEWN}:${row.SGNM}`;
 const nameOf = (player) => [player?.FirstName, player?.LastName].filter(Boolean).join(" ");
 const norm = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, teams, players, ratings }) {
+export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, bowls, teams, players, ratings }) {
   const playerById = new Map(players.filter((p) => p.PTYP !== 3).map((p) => [p.PGID, p]));
   const teamById = new Map(teams.map((team) => [String(team.TGID), team]));
   const teamIdOf = (player) => String(player.TGID || calcTeamIdFromPgid(player.PGID));
@@ -25,7 +27,7 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, t
     const teamId = teamIdOf(player);
     const team = teamById.get(teamId);
     if (!team || !name) return [];
-    return [{ sourcePlayerId: id, name, teamId, teamName: team.TDNA || team.TMNA, position: player.PPOS, overall, weeksRemaining: length < 254 ? Math.ceil(length / 20) : null }];
+    return [{ sourcePlayerId: id, name, teamId, teamName: team.TDNA || team.TMNA, position: player.PPOS, jersey: player.PJEN, classYear: player.PYER, overall, weeksRemaining: length < 254 ? Math.ceil(length / 20) : null }];
   }).sort((a, b) => (b.overall ?? -1) - (a.overall ?? -1) || a.name.localeCompare(b.name));
 
   const periodsByGame = new Map();
@@ -34,6 +36,14 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, t
     if (!periodsByGame.has(key)) periodsByGame.set(key, []);
     periodsByGame.get(key).push(row);
   }
+  const titleSlots = new Map((bowls ?? []).filter((row) => isNationalChampionshipBowl(row.BNME))
+    .map((row) => [slot(row), row.BNME]));
+  const titleGames = schedule.flatMap((row) => {
+    const bowlName = titleSlots.get(slot(row));
+    return bowlName && (row.GSTA === 1 || row.GSTA === 2) ? [{
+      week: row.SEWN, homeTgid: row.GHTG, awayTgid: row.GATG, homeScore: row.GHSC, awayScore: row.GASC, bowlName, row,
+    }] : [];
+  });
   const magazineCovers = covers?.flatMap(({ SEWN: week, TGID, PGID, MHTX, MCTX }) => {
     const headline = MHTX.trim();
     if (!headline) return [];
@@ -58,10 +68,12 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, t
         norm(value).length >= 3 && normalizedSummary.includes(` ${norm(value)} `));
       return opponentNamed && scores.some(([lo, hi]) => lo === Math.min(row.GASC, row.GHSC) && hi === Math.max(row.GASC, row.GHSC));
     }) : [];
-    const row = matches.length === 1 ? matches[0] : null;
+    const championship = findMagazineChampionshipFinal({ teamId, week, summary }, titleGames);
+    const row = championship?.row ?? (matches.length === 1 ? matches[0] : null);
     const game = row && {
       week: row.SEWN, awayTeamId: String(row.GATG), homeTeamId: String(row.GHTG),
       awayScore: row.GASC, homeScore: row.GHSC,
+      ...(championship && { label: "National Championship" }),
       periods: validatedPeriods(periodsByGame.get(slot(row)), row),
     };
     return [{ week, teamId, headline, summary, ...(featuredPlayer && { featuredPlayer, featuredPlayerId: PGID }), ...(game && { game }) }];

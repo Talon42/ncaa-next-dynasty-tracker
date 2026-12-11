@@ -64,3 +64,16 @@ test("a preview requires a unique schedule match and does not reuse another week
   assert.equal(context([unrelated, { ...matchup, week: 7 }]).game, undefined);
   assert.equal(context([unrelated], { ...cover, headline: "Up in the polls", summary: "Utah moves up after a win." }).game, undefined);
 });
+
+test("legacy champion editions identify a final without inventing missing quarter scores", () => {
+  const cover = { week: 23, teamId: "70", headline: "Numero Uno!", featuredPlayer: "Whitt Newbauer",
+    summary: "The Newbauer-led Buckeyes are your 2028 National Champions." };
+  const title = { week: 22, awayTgid: "70", homeTgid: "51", awayScore: 27, homeScore: 17, bowlName: "Nat Championship" };
+  const context = (story, games) => getMagazineContext(story, { games, teamAliases: new Map(), awardNames: [] });
+  assert.deepEqual(context(cover, [title]).game, {
+    week: 22, awayTeamId: "70", homeTeamId: "51", awayScore: 27, homeScore: 17,
+    label: "National Championship", final: true,
+  });
+  assert.equal(context(cover, [{ ...title, homeScore: 28 }]).game, undefined);
+  assert.equal(context(cover, [{ ...title, week: 24 }]).game, undefined);
+});

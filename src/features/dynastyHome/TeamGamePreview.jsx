@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import GameTiming from "../../components/football/GameTiming";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
-import { positionLabel } from "../../domain/players/playerStatsUtils";
+import { playerRosterLine } from "../../domain/players/playerStatsUtils";
 
 const nameOf = (data, id) => data.names.get(id) || `Team ${id}`;
 const number = (value) => value.toLocaleString("en-US");
@@ -57,10 +57,10 @@ function PlayersToWatch({ data, teamId, opponent, year }) {
         const players = stats?.matchupPlayers.get(id) ?? [];
         return <div key={id}>
           <h6><TeamLogo data={data} id={id} />{nameOf(data, id)}</h6>
-          {players.length ? <ul>{players.map(({ playerUid, position, overall, stat, unit }) =>
+          {players.length ? <ul>{players.map(({ playerUid, overall, stat, ...roster }) =>
             <li key={playerUid}>
               <div><Link to={`/player/${playerUid}?season=${year}`}>{stats.names.get(playerUid) || "Unnamed player"}</Link>
-                <small>{[unit === "offense" ? "Offense" : "Defense", positionLabel(position), stat && `${number(stat.value)} ${stat.label.toLowerCase()}`].filter(Boolean).join(" · ")}</small>
+                <small>{[...playerRosterLine(roster), stat && `${number(stat.value)} ${stat.label.toLowerCase()}`].filter(Boolean).join(" · ")}</small>
               </div>
               <strong aria-label={`${overall} overall`}>{overall}</strong>
             </li>

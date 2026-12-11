@@ -1,3 +1,4 @@
+import { declaresNationalChampion, findMagazineChampionshipFinal } from "../../domain/games/magazineChampionship.js";
 import { hasSeasonGameResult, isAssignedMatchup } from "../../domain/games/gameResults.js";
 import { isNationalChampionshipBowl } from "../../domain/games/postseasonMeta.js";
 import { formatTeamRecord } from "./weeklyEdition.js";
@@ -52,8 +53,18 @@ export function getMagazineContext(cover, { games, teamAliases, awardNames }) {
   if (saved && saved.week <= week) {
     const linked = unique(aroundEdition.filter((game) => game.week === saved.week &&
       String(game.awayTgid) === saved.awayTeamId && String(game.homeTgid) === saved.homeTeamId));
-    return { award, game: { ...saved, final: true, label: linked?.bowlName } };
+    return { award, game: { ...saved, final: true, label: saved.label ?? linked?.bowlName } };
   }
+
+  const championship = findMagazineChampionshipFinal(cover, teamGames);
+  if (championship) {
+    return { award, game: {
+      week: championship.week, awayTeamId: String(championship.awayTgid), homeTeamId: String(championship.homeTgid),
+      awayScore: championship.awayScore, homeScore: championship.homeScore, label: "National Championship", final: true,
+    } };
+  }
+
+  if (declaresNationalChampion(cover.summary)) return { award };
 
   // Prefer explicit opponent or bowl clues. A generic reference to the team alone
   // should not turn a poll, award, or season outlook into a random game.

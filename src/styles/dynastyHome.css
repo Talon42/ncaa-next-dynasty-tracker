@@ -97,8 +97,8 @@
 .dynastyHomeGameTeams [data-user-team="true"] { font-weight: 700; }
 .dynastyHomeGameTeams strong { font-size: 1.35rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .dynastyHomeGameStatus { margin-top: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: .75rem; color: var(--muted); }
-.dynastyHomeTeamFinalScore { min-width: calc(3ch + 8px); position: relative; padding-inline-end: 8px; text-align: right; }
-.dynastyHomeTeamFinalScore .winnerCaret { border-width: 4px 5px 4px 0; }
+.dynastyHomeTeamFinalScore { min-width: calc(3ch + .62em); position: relative; padding-inline-end: .62em; text-align: right; }
+.dynastyHomeTeamFinalScore .winnerCaret { border-width: .37em .42em .37em 0; }
 .dynastyHomeGameTiming {
   display: flex;
   align-items: center;
@@ -165,6 +165,8 @@
 .dynastyHomeTeamPane li > div, .dynastyHomeTeamPane li a { overflow-wrap: anywhere; }
 .dynastyHomeTeamPane li small { display: block; color: var(--muted); }
 .dynastyHomeTeamPane li strong { font-variant-numeric: tabular-nums; }
+.dynastyHomePlayerLeaderValue { text-align: end; }
+.dynastyHomePlayerLeaderValue small { white-space: nowrap; }
 .dynastyHomeTeamStatValue { display: flex; gap: 6px; align-items: center; }
 .dynastyHomeTeamStatValue span { min-width: 4ch; text-align: right; color: var(--muted); font-size: .75rem; }
 .dynastyHomeTeamOpponent { display: flex; align-items: center; gap: 5px; }
@@ -319,6 +321,10 @@
 .dynastyHomeCoverGame table { margin-top: 6px; border-collapse: collapse; font-size: .82rem; }
 .dynastyHomeCoverGame th, .dynastyHomeCoverGame td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--border); }
 .dynastyHomeCoverGame th:first-child { text-align: left; padding-left: 0; }
+.dynastyHomeCoverGame .dynastyHomeChampionshipBox { width: 100%; font-variant-numeric: tabular-nums; }
+.dynastyHomeChampionshipBox th span { display: flex; align-items: center; gap: 6px; }
+.dynastyHomeChampionshipBox img { width: 24px; height: 24px; flex: 0 0 auto; object-fit: contain; }
+.dynastyHomeChampionshipBox td:last-child { color: var(--text); font-size: 1rem; font-weight: 750; }
 .dynastyHomeLeagueNote { margin: 3px 0 0; }
 .dynastyHomeInjuries h2 span {
   color: var(--muted); font-size: .7rem; font-weight: 600; margin-left: 8px; white-space: nowrap;

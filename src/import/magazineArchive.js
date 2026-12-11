@@ -42,6 +42,22 @@ export function nextInjurySnapshot(previous, year, progress) {
     ...(Array.isArray(progress.additionalInjuries) && { additionalPlayers: progress.additionalInjuries }) };
 }
 
+// INJY is the full list of active injuries at the time the save was made.
+// Keep actual weekly snapshots rather than projecting when a player recovered.
+export function mergeInjuryEditions(archive, year, progress, previous, { preserve = false } = {}) {
+  if (!["season", "preseason"].includes(progress?.dynastyPhase?.name) ||
+      !Number.isInteger(progress.week) || progress.week < 0 || !Array.isArray(progress.notableInjuries)) return archive;
+  let result = archive;
+  if (previous && Number.isInteger(previous.week) && !archive?.[previous.seasonYear]?.[previous.week]) {
+    result = { ...result, [previous.seasonYear]: { ...result?.[previous.seasonYear], [previous.week]: previous } };
+  }
+  const recorded = result?.[year]?.[progress.week];
+  if (recorded && preserve) return result;
+  const incoming = nextInjurySnapshot(null, year, progress);
+  if (JSON.stringify(incoming) === JSON.stringify(recorded)) return result;
+  return { ...result, [year]: { ...result?.[year], [progress.week]: incoming } };
+}
+
 export function mergePollSnapshot(archive, year, progress) {
   if (!progress?.dynastyPolls || archive?.[year]?.week > progress.week) return archive;
   const incoming = { week: progress.week, ...progress.dynastyPolls };

@@ -8,7 +8,7 @@ import { getConferenceName } from "../../domain/games/conferences";
 import { countCompletedGamesByTeam, isSeniorBowlTeam } from "../../domain/games/gameResults";
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../../utils/seasonFilter";
-import { POSITION_LABELS, getPlayerStatsPageDefs, getGpForTab, positionLabel, rowHasStatsForTab } from "../../domain/players/playerStatsUtils";
+import { POSITION_LABELS, getPlayerStatsPageDefs, getGpForTab, positionLabel, qualifiesForPlayerStats, rowHasStatsForTab } from "../../domain/players/playerStatsUtils";
 import { normalizeTab, valueForStat } from "./playerStatValues";
 import PlayerStatsTable from "./PlayerStatsTable";
 import CompactFilterMenu, { useCompactFilters } from "../../components/filters/CompactFilterMenu";
@@ -535,32 +535,9 @@ export default function PlayerStats() {
   const tabRows = useMemo(() => {
     if (!colsForTab.length) return filteredRows;
 
-    const applyQualifier =
-      qualifiersEnabled && (tab === "Passing" || tab === "Rushing" || tab === "Receiving");
-
-    return filteredRows.filter((row) => {
-      if (!rowHasStatsForTab(row, colsForTab, normalizeTab(tab))) return false;
-      if (!applyQualifier) return true;
-
-      const tgid = String(row.tgid ?? "");
-      const teamGames = teamGamesByTgid.get(tgid) ?? 0;
-      if (!Number.isFinite(teamGames) || teamGames <= 0) return false;
-
-      if (tab === "Passing") {
-        const att = Number(row.passAtt ?? 0);
-        return Number.isFinite(att) && att / teamGames >= 14;
-      }
-      if (tab === "Rushing") {
-        const att = Number(row.rushAtt ?? 0);
-        return Number.isFinite(att) && att / teamGames >= 10;
-      }
-      if (tab === "Receiving") {
-        const rec = Number(row.recvCat ?? 0);
-        return Number.isFinite(rec) && rec / teamGames >= 1;
-      }
-
-      return true;
-    });
+    return filteredRows.filter((row) =>
+      rowHasStatsForTab(row, colsForTab, normalizeTab(tab)) &&
+      (!qualifiersEnabled || qualifiesForPlayerStats(row, tab, teamGamesByTgid.get(String(row.tgid ?? "")))));
   }, [filteredRows, colsForTab, tab, qualifiersEnabled, teamGamesByTgid]);
 
   const sortedRows = useMemo(() => {

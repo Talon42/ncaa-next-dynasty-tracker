@@ -477,3 +477,23 @@ export function getPlayerStatsPageDefs(tab) {
   const allowed = tab === "Kicking" ? kickingKeys : tab === "Punting" ? puntingKeys : returnsKeys;
   return all.filter((d) => allowed.has(d.key));
 }
+
+
+// Player Stats and Dynasty Home use the same minimums for qualified totals.
+const STAT_QUALIFIERS = { Passing: ["passAtt", 14], Rushing: ["rushAtt", 10], Receiving: ["recvCat", 1] };
+export function qualifiesForPlayerStats(row, group, teamGames) {
+  const qualifier = STAT_QUALIFIERS[group];
+  if (!qualifier) return true;
+  if (!Number.isFinite(teamGames) || teamGames <= 0) return false;
+  const [field, minimum] = qualifier;
+  const volume = Number(row[field] ?? 0);
+  return Number.isFinite(volume) && volume / teamGames >= minimum;
+}
+
+export function playerRosterLine({ jersey, position, classYear }) {
+  return [
+    Number.isInteger(jersey) && jersey >= 0 && jersey <= 99 ? `#${jersey}` : null,
+    POSITION_LABELS[position],
+    CLASS_LABELS[classYear],
+  ].filter(Boolean);
+}

@@ -211,18 +211,25 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await playersToWatch.getByRole("link", { name: "Jeremiah Cooper", exact: true }).waitFor();
       await playersToWatch.getByRole("link", { name: "Andrew Marsh", exact: true }).waitFor();
       await playersToWatch.getByRole("link", { name: "Benjamin Brahmer", exact: true }).waitFor();
-      check("each team has one offensive and one defensive player in the preview", await playersToWatch.getByRole("listitem").locator("small").allTextContents().then((lines) => lines.map((line) => line.split(" · ")[0])), ["Offense", "Defense", "Offense", "Defense"]);
+      check("one offensive and one defensive watch player per team show verified jersey, position, and year",
+        await playersToWatch.getByRole("listitem").locator("small").allTextContents()
+          .then((lines) => lines.map((line) => line.split(" · ").slice(0, 3).join(" · "))),
+        ["#3 · WR · SO", "#99 · RE · SR", "#18 · TE · SR", "#4 · FS · SR"]);
       await playersToWatch.getByLabel("93 overall").waitFor();
       const pane = (label) => team.locator(".dynastyHomeTeamPane").filter({ has: page.getByRole("heading", { name: label, exact: true }) });
       const passing = pane("Player leaders").getByRole("listitem").filter({ hasText: "Passing yards" });
       await passing.getByRole("link", { name: "Bryce Underwood" }).waitFor();
       await passing.getByText("1,403", { exact: true }).waitFor();
+      await passing.getByLabel(/^Rank \d+ among qualified players$/).waitFor();
+      check("player leaders omit the season totals subtitle",
+        await pane("Player leaders").getByText("Season totals", { exact: true }).count(), 0);
       const totalYards = pane("Team stats").getByRole("listitem").filter({ hasText: "Total yards" });
       await totalYards.getByText("414.6", { exact: true }).waitFor();
       await totalYards.getByLabel("FBS rank 53").waitFor();
       await pane("Team stats").getByText("28.6", { exact: true }).waitFor();
       const injured = pane("Injuries").getByRole("listitem").filter({ hasText: "JJ Buchanan" });
       await injured.getByText("1 wk", { exact: true }).waitFor();
+      await injured.getByText("#6 · WR · SO · 87 OVR", { exact: true }).waitFor();
       const upcomingSchedule = pane("Upcoming schedule");
       const nextOpponents = upcomingSchedule.getByRole("listitem");
       check("all six remaining games are visible after the featured next matchup",
@@ -233,7 +240,9 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const coverRegion = home.getByRole("region", { name: "Athalon Sports · USC" });
       check("team dashboard precedes the magazine in the reading order",
         await coverRegion.evaluate((cover) => cover.previousElementSibling?.classList.contains("dynastyHomeTeam")), true);
-      const injuries = home.getByRole("region", { name: /Notable injuries/ });
+      const injuries = home.getByRole("region", { name: "Notable injuries", exact: true });
+      check("the notable-injuries title omits threshold and time subheaders",
+        await injuries.locator(":scope > .kicker").count(), 0);
       await injuries.getByText("Jadan Baugh", { exact: true }).waitFor();
       check("injury report shows decoded overall", await injuries.getByLabel("96 overall").count(), 1);
       const showInjuries = injuries.getByText(/^Show \d+ more players$/);
@@ -313,7 +322,9 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await lastGame.getByText("40", { exact: true }).waitFor();
       await editionSelect.selectOption("5");
       await home.getByRole("heading", { name: "Needing Every Minute", exact: true }).waitFor();
-      await injuries.getByText("Jadan Baugh", { exact: true }).waitFor();
+      await injuries.getByText("No injury report was saved for this edition.", { exact: true }).waitFor();
+      check("current injuries do not leak into an unsaved historical edition",
+        await injuries.getByText("Jadan Baugh", { exact: true }).count(), 0);
       await page.reload();
       await home.getByRole("heading", { name: "Needing Every Minute", exact: true }).waitFor();
       await league.getByRole("link", { name: "Schedule / Results", exact: true }).click();

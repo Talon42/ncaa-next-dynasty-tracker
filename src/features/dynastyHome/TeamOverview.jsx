@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import GameTiming from "../../components/football/GameTiming";
 import TeamGamePreview from "./TeamGamePreview";
-import { positionLabel } from "../../domain/players/playerStatsUtils";
+import { playerRosterLine } from "../../domain/players/playerStatsUtils";
 import { pickTeamPrimaryColor } from "../../services/teamColorService";
 
 const displayName = (names, id) => names.get(String(id)) || `Team ${id}`;
@@ -12,14 +12,18 @@ function TeamLeaders({ leaders = [], names, year }) {
   const leadersWithStats = leaders.filter(({ players }) => players.length);
   return <div className="dynastyHomeTeamPane">
     <h4>Player leaders</h4>
-    <p className="dynastyHomeTeamMeta">Season totals</p>
     {leadersWithStats.length ? <ul>{leadersWithStats.map(({ key, title, players: [player] }) =>
       <li key={key}>
         <div>
           <small>{title}</small>
           <Link to={`/player/${player.playerUid}?season=${year}`}>{names.get(player.playerUid) || "Unnamed player"}</Link>
         </div>
-        <strong>{player.value.toLocaleString("en-US")}</strong>
+        <div className="dynastyHomePlayerLeaderValue">
+          <strong>{player.value.toLocaleString("en-US")}</strong>
+          {player.rank != null
+            ? <small aria-label={`Rank ${player.rank} among qualified players`}>#{player.rank}</small>
+            : <small title="Does not meet the Player Stats qualification minimum">Not qualified</small>}
+        </div>
       </li>
     )}</ul> : <p className="kicker">No player stats yet.</p>}
   </div>;
@@ -64,26 +68,24 @@ function TeamUpcoming({ games, teamId, data, year }) {
   </div>;
 }
 
-function TeamInjuries({ snapshot, teamId, year }) {
-  const current = snapshot?.seasonYear === year ? snapshot : null;
+function TeamInjuries({ snapshot: current, teamId }) {
   const full = Array.isArray(current?.additionalPlayers);
   const players = current ? [...current.players, ...(current.additionalPlayers ?? [])].filter((player) => String(player.teamId) === teamId) : [];
   const render = (player) => <li key={player.sourcePlayerId ?? player.name}>
-    <div><span>{player.name}</span><small>{[positionLabel(player.position),
+    <div><span>{player.name}</span><small>{[...playerRosterLine(player),
       player.overall != null && `${player.overall} OVR`].filter(Boolean).join(" · ")}</small></div>
     <span className="dynastyHomeInjuryDuration">{Number.isInteger(player.weeksRemaining)
       ? `${player.weeksRemaining} ${player.weeksRemaining === 1 ? "wk" : "wks"}` : "No return date"}</span>
   </li>;
   return <div className="dynastyHomeTeamPane">
     <h4>Injuries</h4>
-    {current && <p className="dynastyHomeTeamMeta">{current.week === 0 ? "Preseason" : `Week ${current.week}`} · Estimated return</p>}
     {players.length > 0 && <ul>{players.slice(0, 4).map(render)}</ul>}
     {players.length > 4 && <details className="dynastyHomeDetails dynastyHomeTeamMore">
       <summary>Show {players.length - 4} more players</summary>
       <ul>{players.slice(4).map(render)}</ul>
     </details>}
     {full && !players.length && <p className="kicker">No injured players on the report.</p>}
-    {!full && <p className="kicker">{current ? "Refresh Dynasty for the full report." : "No injury report is available for this season."}</p>}
+    {!full && <p className="kicker">{current ? "Refresh Dynasty for the full report." : "No injury report was saved for this edition."}</p>}
   </div>;
 }
 
@@ -118,7 +120,7 @@ export default function TeamOverview({ teams, data, year, isPreseason, snapshot 
         <div className="dynastyHomeTeamPanels">
           <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} year={year} />
           <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
-          <TeamInjuries snapshot={snapshot} teamId={teamId} year={year} />
+          <TeamInjuries snapshot={snapshot} teamId={teamId} />
           <TeamUpcoming games={upcoming.slice(1)} teamId={teamId} data={data} year={year} />
         </div>
       </article>

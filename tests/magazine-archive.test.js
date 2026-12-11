@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { dynastySaveBytesToCsvFiles } from "../src/import/decoder/dynastySaveToCsvFiles.js";
-import { mergeMagazineEditions, mergePollSnapshot, nextInjurySnapshot } from "../src/import/magazineArchive.js";
+import { mergeInjuryEditions, mergeMagazineEditions, mergePollSnapshot, nextInjurySnapshot } from "../src/import/magazineArchive.js";
 
 const layout = JSON.parse(readFileSync(new URL("../src/import/decoder/layouts/ncaa_next_required_layout.json", import.meta.url), "utf8"));
 function decodeProgress(name) {
@@ -69,7 +69,7 @@ test("Week 6 INJY joins current roster players and applies decoded 85+ OVR", () 
     [["Jadan Baugh", 96], ["Trinidad Chambliss", 95]]);
   assert.ok(current.notableInjuries.some(({ overall }) => overall === 85));
   assert.deepEqual(current.additionalInjuries.find(({ name }) => name === "Guerby Lambert"),
-    { sourcePlayerId: 5820, name: "Guerby Lambert", teamId: "68", teamName: "Notre Dame", position: 5, overall: 84, weeksRemaining: 3 });
+    { sourcePlayerId: 5820, name: "Guerby Lambert", teamId: "68", teamName: "Notre Dame", position: 5, jersey: 76, classYear: 2, overall: 84, weeksRemaining: 3 });
   assert.ok(current.additionalInjuries.every(({ overall }) => overall == null || overall < 85));
   const snapshot = nextInjurySnapshot(undefined, 2026, current);
   assert.equal(snapshot.additionalPlayers.length, current.additionalInjuries.length);
@@ -101,4 +101,35 @@ test("AP and Bowl rankings are separate save fields, guarded from stale replacem
   assert.equal(postseason.dynastyPolls.bowl.length, 25);
   const archive = mergePollSnapshot(undefined, 2026, postseason);
   assert.equal(mergePollSnapshot(archive, 2026, midseason), archive);
+});
+
+test("weekly injury archives retain returning players, protect newer copies, and never infer skipped weeks", () => {
+  const week1 = decodeProgress("02_week1");
+  const week6 = decodeProgress("03_week6");
+  const week1Snapshot = nextInjurySnapshot(undefined, 2026, week1);
+  const archive = mergeInjuryEditions(undefined, 2026, week6, week1Snapshot);
+  assert.equal(archive[2026][1], week1Snapshot);
+  assert.equal(archive[2026][5], undefined);
+  assert.equal(archive[2026][6].players.find(({ name }) => name === "Dezz Ricks").weeksRemaining, 1);
+  assert.equal(archive[2026][1].players.find(({ name }) => name === "Dezz Ricks").weeksRemaining, 6);
+  const empty = { ...week1, notableInjuries: [], additionalInjuries: [] };
+  assert.equal(mergeInjuryEditions(archive, 2026, empty, null, { preserve: true }), archive);
+  assert.deepEqual(mergeInjuryEditions(archive, 2026, empty)[2026][1].players, []);
+  assert.equal(mergeInjuryEditions(archive, 2026, { ...empty, dynastyPhase: { name: "offseason" } }), archive);
+  const preseason = mergeInjuryEditions(archive, 2027, decodeProgress("09_newpreseason"));
+  assert.equal(preseason[2026], archive[2026]);
+  assert.equal(preseason[2027][0].seasonYear, 2027);
+});
+
+test("a player-led national champion headline gets the title game's verified quarter scores", () => {
+  const covers = decode("11_endseason");
+  assert.equal(covers.find(({ week }) => week === 22).game, undefined);
+  const cover = covers.find(({ week }) => week === 23);
+  assert.equal(cover.featuredPlayer, "Sam Leavitt");
+  assert.deepEqual(cover.game, {
+    week: 22, awayTeamId: "30", homeTeamId: "45", awayScore: 28, homeScore: 34,
+    label: "National Championship",
+    periods: [{ period: 1, away: 0, home: 7 }, { period: 2, away: 14, home: 6 },
+      { period: 3, away: 14, home: 0 }, { period: 4, away: 0, home: 15 }, { period: 5, away: 0, home: 6 }],
+  });
 });

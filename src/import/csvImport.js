@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import { mergeMagazineEditions, mergePollSnapshot, nextInjurySnapshot } from "./magazineArchive.js";
+import { mergeInjuryEditions, mergeMagazineEditions, mergePollSnapshot, nextInjurySnapshot } from "./magazineArchive.js";
 import { db, getDynasty } from "../database/db";
 import { ensureCoachQuotesForSeason } from "../services/coachQuotes";
 import { upsertTeamLogosFromSeasonTeams } from "../services/logoService";
@@ -8,7 +8,7 @@ import { rebuildLatestSnapshotsForDynasty } from "../database/latestSnapshots";
 import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "../domain/recruiting/prlu";
 import { decodeRecruitRating, mergeMissingRecruitRatings, RECRUIT_RATING_FIELDS } from "../domain/recruiting/recruitRatings";
 import { getDynastyImportPlan, getDynastySaveYear } from "./dynastyProgress";
-import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonGameResult, isSeniorBowlPlayerId, isSeniorBowlTeam, withBowlMetadata } from "../domain/games/gameResults";
+import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonGameResult, isAssignedMatchup, isSeniorBowlPlayerId, isSeniorBowlTeam, withBowlMetadata } from "../domain/games/gameResults";
 import { kickoffMinutesFromSave } from "../domain/games/kickoffTime";
 import { buildSeasonBowlNameMap, getCfpRound, getScheduledPostseasonEvents } from "../domain/games/postseasonMeta";
 import { calcTeamIdFromPgid } from "../domain/players/playerRosterIds";
@@ -1341,14 +1341,43 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   if (!Number.isFinite(year)) throw new Error("Season year must be a number.");
   const recruitingClassArchive = await importRecruitingClassRankings(dynasty, byType, year, progress);
   const recordPhaseWithoutSeasonWrites = async () => {
+    // A complete season is protected from reimport, but older databases may
+    // lack kickoff metadata. Only fill missing values on identical game slots.
+    const kickoffUpdates = [];
+    if (plan?.archivedComplete && !plan.stale && byType.SCHD) {
+      const slot = ({ week, sgnm, homeTgid, awayTgid }) => `${week}:${sgnm}:${homeTgid}:${awayTgid}`;
+      const missing = new Map(plan.archivedGames.filter((game) => game.kickoffMinutes === undefined &&
+        isAssignedMatchup(game) && !game.isExhibition).map((game) => [slot(game), game]));
+      if (missing.size) {
+        const incoming = new Map();
+        await parseCsvFileStream(byType.SCHD, {
+          label: "SCHD", requiredColumns: ["SEWN", "SGNM", "GHTG", "GATG"],
+          onRow: (row) => {
+            const key = slot({ week: toNumberOrNull(row.SEWN), sgnm: toNumberOrNull(row.SGNM),
+              homeTgid: normId(row.GHTG), awayTgid: normId(row.GATG) });
+            if (!missing.has(key)) return;
+            const minutes = kickoffMinutesFromSave(getRowValue(row, "GTOD"));
+            incoming.set(key, incoming.has(key) ? null : minutes);
+          },
+        });
+        for (const [key, minutes] of incoming) {
+          if (minutes == null) continue;
+          const { week, homeTgid, awayTgid } = missing.get(key);
+          kickoffUpdates.push({ key: [dynastyId, year, week, homeTgid, awayTgid], changes: { kickoffMinutes: minutes } });
+        }
+      }
+    }
     await db.transaction("rw", db.dynasties, db.coaches, db.teamSeasons, db.games, async () => {
       const current = await db.dynasties.get(dynastyId);
       if (!current || current.startYear !== dynasty.startYear || current.archiveRevision !== dynasty.archiveRevision ||
           current.lastDynastyImport?.id !== dynasty.lastDynastyImport?.id) {
         throw new Error("The archive changed during import. Click Refresh Dynasty again to review the save.");
       }
+      if (kickoffUpdates.length) await db.games.bulkUpdate(kickoffUpdates);
       const magazineEditions = mergeMagazineEditions(current.magazineEditions, year, progress?.magazineCovers, { preserve: true });
       const dynastyPolls = plan?.stale ? current.dynastyPolls : mergePollSnapshot(current.dynastyPolls, year, progress);
+      const injuryEditions = mergeInjuryEditions(current.injuryEditions, year, progress, current.injurySnapshot,
+        { preserve: Boolean(plan?.stale || plan?.historical) });
       if (progress?.dynastyPhase) {
         const isCurrentSave = current.currentYear == null || year >= Number(current.currentYear) ||
           year >= Number(current.lastDynastyImport?.seasonYear);
@@ -1359,6 +1388,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         ]) : [[], [], []];
         await db.dynasties.update(dynastyId, {
           ...(magazineEditions !== current.magazineEditions ? { magazineEditions } : {}),
+          ...(injuryEditions !== current.injuryEditions ? { injuryEditions } : {}),
           ...(dynastyPolls !== current.dynastyPolls ? { dynastyPolls } : {}),
           ...(isCurrentSave ? {
             dynastyPhase: { ...progress.dynastyPhase, importedAt: new Date().toISOString() },
@@ -1991,6 +2021,9 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       const dynastyPatch = { archiveRevision };
       const magazineEditions = mergeMagazineEditions(d.magazineEditions, year, progress?.magazineCovers);
       if (magazineEditions !== d.magazineEditions) dynastyPatch.magazineEditions = magazineEditions;
+      const injuryEditions = mergeInjuryEditions(d.injuryEditions, year, progress, d.injurySnapshot,
+        { preserve: Boolean(plan?.historical) });
+      if (injuryEditions !== d.injuryEditions) dynastyPatch.injuryEditions = injuryEditions;
       const dynastyPolls = mergePollSnapshot(d.dynastyPolls, year, progress);
       if (dynastyPolls !== d.dynastyPolls) dynastyPatch.dynastyPolls = dynastyPolls;
       if (progress?.dynastyPhase && !plan?.historical) {

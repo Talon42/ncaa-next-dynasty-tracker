@@ -1,3 +1,5 @@
+import { qualifiesForPlayerStats } from "../../domain/players/playerStatsUtils.js";
+
 export const BOWL_POLL_FIRST_WEEK = 11;
 
 export const LEADER_CATEGORIES = [
@@ -22,6 +24,29 @@ export function topSeasonPlayers(rows, allowedTeams, limit = 3) {
     }
   }
   return leaders;
+}
+
+// Positive totals are required for leader cards. Players tied on a total share
+// a rank; non-qualifying team leaders retain their total but get no rank.
+const groupByStat = { passYds: "Passing", rushYds: "Rushing", recvYds: "Receiving" };
+export function rankedTeamLeaders(rows, allowedTeams, controlledTeams, teamGames) {
+  const byTeam = new Map([...controlledTeams].map((id) => [id, []]));
+  for (const row of rows) byTeam.get(String(row.tgid))?.push(row);
+  const teamLeaders = new Map([...byTeam].map(([id, players]) =>
+    [id, topSeasonPlayers(players, new Set([id]), 1)]));
+  const teamRows = new Map([...byTeam.values()].flat().map((row) => [row.pgid, row]));
+  for (const { key } of LEADER_CATEGORIES) {
+    const eligible = (row) => qualifiesForPlayerStats(row, groupByStat[key], teamGames.get(String(row.tgid)));
+    const qualified = rows.filter((row) => row.playerUid && allowedTeams.has(String(row.tgid)) &&
+      Number.isFinite(row[key]) && row[key] > 0 && eligible(row)).map((row) => row[key]).sort((a, b) => b - a);
+    const ranks = new Map();
+    qualified.forEach((value, index) => { if (!ranks.has(value)) ranks.set(value, index + 1); });
+    for (const categories of teamLeaders.values()) {
+      const player = categories.find((category) => category.key === key).players[0];
+      if (player) player.rank = eligible(teamRows.get(player.pgid)) ? ranks.get(player.value) ?? null : null;
+    }
+  }
+  return teamLeaders;
 }
 
 const storyStats = {
@@ -91,6 +116,7 @@ export function topRatedMatchupPlayers(rows, matchupTeams) {
       const row = best[unit];
       return row ? [{
         playerUid: row.playerUid, position: row.position, overall: row.povr, unit,
+        jersey: row.jersey ?? null, classYear: row.classYear ?? null,
         stat: featuredSeasonStats(null, row).find(({ value }) => value > 0),
       }] : [];
     }));

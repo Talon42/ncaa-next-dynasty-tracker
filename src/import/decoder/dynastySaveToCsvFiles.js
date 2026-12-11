@@ -95,7 +95,7 @@ export function dynastySaveBytesToCsvFiles({ saveBytes, layout }) {
   }
   Object.assign(progress, buildDynastyHomeExtras({
     covers: optional("MCOV"), injuries: optional("INJY"), quarters: optional("WQTS"),
-    schedule: scheduleRows, teams: extras.get("TEAM") ?? [],
+    schedule: scheduleRows, bowls: bowlRows, teams: extras.get("TEAM") ?? [],
     players: extras.get("PLAY") ?? [], ratings: extras.get("PRLU") ?? [],
   }));
   if (classRankingFile) files.push(classRankingFile);
