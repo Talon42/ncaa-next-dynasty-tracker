@@ -10,8 +10,8 @@ export function decodeInjuryDuration(length) {
 }
 
 export function injuryDurationLabel({ weeksRemaining, returnStatus, quartersRemaining }) {
-  if (Number.isInteger(weeksRemaining)) return `${weeksRemaining} ${weeksRemaining === 1 ? "wk" : "wks"}`;
-  if (Number.isInteger(quartersRemaining)) return `${quartersRemaining} ${quartersRemaining === 1 ? "qtr" : "qtrs"}`;
+  if (Number.isInteger(weeksRemaining)) return `${weeksRemaining} ${weeksRemaining === 1 ? "Week" : "Weeks"}`;
+  if (Number.isInteger(quartersRemaining)) return `${quartersRemaining} ${quartersRemaining === 1 ? "Quarter" : "Quarters"}`;
   if (returnStatus === "game") return "Out for Game";
   if (returnStatus === "willReturn") return "Will Return";
   // Existing snapshots wrote an explicit null only for the 254/255 codes.

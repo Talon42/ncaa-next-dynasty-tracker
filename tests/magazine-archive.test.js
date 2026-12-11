@@ -141,8 +141,8 @@ test("a player-led national champion headline gets the title game's verified qua
 test("Ant's injury duration boundaries and legacy archive labels stay distinct", () => {
   const label = (code) => injuryDurationLabel(decodeInjuryDuration(code));
   assert.deepEqual([1, 10, 11, 13, 14, 15, 34, 35, 253, 254, 255, 256].map(label),
-    ["Will Return", "Will Return", "1 qtr", "3 qtrs", "Out for Game", "1 wk", "1 wk", "2 wks",
-      "12 wks", "Out for Season", "Out for Season", "No return date"]);
+    ["Will Return", "Will Return", "1 Quarter", "3 Quarters", "Out for Game", "1 Week", "1 Week", "2 Weeks",
+      "12 Weeks", "Out for Season", "Out for Season", "No return date"]);
   assert.equal(injuryDurationLabel({ weeksRemaining: null }), "Out for Season");
   assert.equal(injuryDurationLabel({}), "No return date");
 });

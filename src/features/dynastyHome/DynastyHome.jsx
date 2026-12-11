@@ -379,14 +379,18 @@ function SeasonLeaders({ data, year }) {
     {categories.length ? <div className="dynastyHomeLeaderGrid">
       {categories.map(({ key, title, players }) => <div key={key}>
         <h3 className="dynastyHomeKicker">{title}</h3>
-        <ol>{players.map(({ playerUid, teamId, value }) => {
+        <ol>{players.map(({ playerUid, teamId, pgid, value }) => {
           const player = data.stats.names.get(playerUid) || "Unnamed player";
           const team = displayName(data.names, teamId);
+          const roster = playerRosterLine(data.stats.players.get(Number(pgid)) ?? {}).join(" · ");
           return <li key={playerUid}>
             <TeamMark teamId={teamId} logos={data.logos} />
             <div className="playerIdentityText">
               <DashboardPlayerLink playerUid={playerUid} name={player} year={year} />
-              <ProfileLink className="playerIdentitySecondary" title={team} to={`/team/${teamId}?season=${year}`}>{team}</ProfileLink>
+              <span className="playerIdentitySecondary dynastyHomeLeaderDetails">
+                {roster && <><span className="dynastyHomeLeaderRoster">{roster}</span>{" · "}</>}
+                <ProfileLink title={team} to={`/team/${teamId}?season=${year}`}>{team}</ProfileLink>
+              </span>
             </div>
             <strong>{value.toLocaleString("en-US")}</strong>
           </li>;

@@ -5,9 +5,10 @@ import TeamCell from "../../components/football/TeamCell";
 import { db } from "../../database/db";
 import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
 import { hasCompletedMatchup } from "../../domain/games/gameResults";
+import { createPostseasonLogoResolver, getCfpRound, isNationalChampionshipBowl } from "../../domain/games/postseasonMeta";
 import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
 import { loadDynastyGames } from "../../services/dynastyGames";
-import { loadTeamLogos } from "../../services/logoService";
+import { loadPostseasonLogoMap, loadTeamLogos } from "../../services/logoService";
 
 const OpenBoxScore = createContext(null);
 
@@ -77,10 +78,11 @@ function GameBoxScore({ selection, dynastyId, onClose }) {
       loadDynastyGames(dynastyId, year),
       db.teamSeasons.where({ dynastyId, seasonYear: year }).toArray(),
       loadTeamLogos(dynastyId).catch(() => []),
-    ]).then(([games, teams, logos]) => {
-      if (active) setDetails({ games, teams, logos });
+      loadPostseasonLogoMap().catch(() => new Map()),
+    ]).then(([games, teams, logos, postseasonLogos]) => {
+      if (active) setDetails({ games, teams, logos, postseasonLogos });
     }).catch(() => {
-      if (active) setDetails({ games: [], teams: [], logos: [] });
+      if (active) setDetails({ games: [], teams: [], logos: [], postseasonLogos: new Map() });
     });
     return () => { active = false; };
   }, [dynastyId, year]);
@@ -101,11 +103,23 @@ function GameBoxScore({ selection, dynastyId, onClose }) {
   const conferences = new Map((details?.teams ?? []).map((team) => [String(team.tgid), String(team.cgid ?? "")]));
   const records = details ? gameFinalRecords(game, details.games, conferences) : {};
   const standouts = game.boxScore?.standouts ?? [];
-  const event = getSpecialGameLabel(game, schoolNames) || card.eventLabel || getSpecialGameLabel(game, teams);
+  const postseasonName = game.bowlName || card.bowlName ||
+    (getCfpRound({ bowlName: card.eventLabel, week: game.week }) ? card.eventLabel : "");
+  const eventGame = postseasonName ? { ...game, bowlName: postseasonName } : game;
+  const event = getSpecialGameLabel(eventGame, schoolNames) || card.eventLabel || getSpecialGameLabel(eventGame, teams);
+  const playoffRound = getCfpRound({ bowlName: postseasonName, week: game.week });
+  const resolveEventLogo = createPostseasonLogoResolver(details?.postseasonLogos ?? new Map());
+  const eventLogo = resolveEventLogo(isNationalChampionshipBowl(postseasonName) ? "National Championship" : postseasonName) ||
+    card.bowlLogoUrl || (playoffRound ? resolveEventLogo("CFB Playoff") : "");
   return <ProfilePageModal title="Game box score" size="box-score" closeLabel="Close box score" onClose={onClose}>
     <div className="gameBoxScore">
-      <p className="kicker">{year} · Week {game.week}</p>
-      <h2>{teams.get(away)} at {teams.get(home)}</h2>
+      <h2 className="profileScreenReaderOnly">{teams.get(away)} at {teams.get(home)}</h2>
+      <div className="gameBoxScoreMeta">
+        <p className="kicker">{year} · Week {game.week}</p>
+        {eventLogo && <img key={eventLogo} className="gameBoxScoreEventLogo" src={eventLogo}
+          alt="" title={event || undefined} referrerPolicy="no-referrer"
+          onError={(error) => { error.currentTarget.hidden = true; }} />}
+      </div>
       <LineScore game={game} teams={teams} records={records} logos={logos} />
       {(event || game.kickoffMinutes != null) && <GameTiming kickoffMinutes={game.kickoffMinutes} eventLabel={event} showKickoffLabel />}
       {!details && <p className="kicker" role="status">Loading archived game details…</p>}

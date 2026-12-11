@@ -400,6 +400,8 @@
 .dynastyHomeLeaderGrid h3 { margin-block-end: 3px; }
 .dynastyHomeLeaderGrid li { grid-template-columns: 15px minmax(0, 1fr) max-content; padding-block: 6px; }
 .dynastyHomeLeaderGrid li > div { grid-column: 2; min-width: 0; }
+.dynastyHomeLeaderGrid .dynastyHomeLeaderDetails { white-space: normal; overflow-wrap: anywhere; }
+.dynastyHomeLeaderRoster { white-space: nowrap; }
 .dynastyHomeLeaderGrid li strong, .dynastyHomePoll li strong { font-variant-numeric: tabular-nums; }
 .dynastyHomeLeaderGrid img, .dynastyHomePoll img { width: 15px; height: 15px; object-fit: contain; }
 .dynastyHomePoll li { grid-template-columns: 3.5ch 15px minmax(0, 1fr); break-inside: avoid; }

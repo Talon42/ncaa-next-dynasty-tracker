@@ -264,6 +264,9 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const rivalryTiming = rivalryModal.locator(".dynastyHomeGameTiming");
       await rivalryTiming.getByText("Battle for the Little Brown Jug", { exact: true }).waitFor();
       await rivalryTiming.getByText("Kickoff · 3:30 PM", { exact: true }).waitFor();
+      check("a rivalry box score does not show a postseason logo", await rivalryModal.locator(".gameBoxScoreEventLogo").count(), 0);
+      check("the matchup label is kept for screen readers without a visible heading",
+        await rivalryModal.locator("h2").evaluate((heading) => heading.classList.contains("profileScreenReaderOnly")), true);
       const standoutPanel = rivalryModal.getByRole("region", { name: "Player standouts", exact: true });
       await standoutPanel.getByText("Andrew Marsh", { exact: true }).waitFor();
       await standoutPanel.getByText("Grant Washington", { exact: true }).waitFor();
@@ -364,7 +367,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         await playersToWatch.getByText("OVR · Season stats", { exact: true }).count(), 0);
       await pane("Team stats").getByText("28.6", { exact: true }).waitFor();
       const injured = pane("Injuries").getByRole("listitem").filter({ hasText: "JJ Buchanan" });
-      await injured.getByText("1 wk", { exact: true }).waitFor();
+      await injured.getByText("1 Week", { exact: true }).waitFor();
       await injured.getByText("#6 · WR · SO · 87 OVR", { exact: true }).waitFor();
       const upcomingSchedule = pane("Upcoming schedule");
       const nextOpponents = upcomingSchedule.getByRole("listitem");
@@ -418,10 +421,14 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         Array.from({ length: 25 }, (_, index) => `#${index + 1}`));
       await home.getByRole("region", { name: "Season leaders" }).getByRole("heading", { name: "Passing yards" }).waitFor();
       check("ranked team-season leader list is capped at three", await home.locator(".dynastyHomeLeaderGrid ol").first().locator("li").count(), 3);
+      const passingLeader = home.locator(".dynastyHomeLeaderGrid ol").first().locator("li").first();
+      await passingLeader.getByRole("link", { name: "Noah Kim", exact: true }).waitFor();
+      check("season leaders show jersey, position, and class", /^#\d+ · QB · (FR|SO|JR|SR)\+?$/.test(
+        await passingLeader.locator(".dynastyHomeLeaderRoster").innerText()), true);
       check("before Week 11 the AP tile does not offer an unreleased bowl poll",
         await home.getByRole("combobox", { name: "Ranking poll" }).count(), 0);
       const injuryRow = injuries.locator("li").filter({ hasText: "Jadan Baugh" });
-      await injuryRow.getByText("1 wk", { exact: true }).waitFor();
+      await injuryRow.getByText("1 Week", { exact: true }).waitFor();
       const league = home.getByRole("region", { name: "Top 25 around the league", exact: true });
       check("the league title has no visible subtitle", await league.getByText("Based on the latest Coaches Poll for this season.").count(), 0);
       const finals = league.getByRole("region", { name: /Final scores/ });

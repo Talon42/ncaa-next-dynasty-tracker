@@ -28,8 +28,16 @@
   --profile-modal-gutter: 32px;
 }
 .gameBoxScore { padding: clamp(6px, 2vw, 18px); }
-.gameBoxScore > .kicker { margin: 0 0 5px; }
-.gameBoxScore h2 { margin: 0 0 14px; }
+.gameBoxScoreMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 8px;
+}
+.gameBoxScoreMeta .kicker { margin: 0; }
+.gameBoxScoreEventLogo { display: block; inline-size: auto; block-size: 40px; max-inline-size: min(84px, 30%); object-fit: contain; }
+.gameBoxScoreEventLogo[hidden] { display: none; }
 .gameBoxScoreTableWrap { overflow-x: auto; }
 .gameBoxScoreTable { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .gameBoxScoreTable :is(th, td) { padding: 8px 7px; text-align: right; border-bottom: 1px solid var(--border); }
