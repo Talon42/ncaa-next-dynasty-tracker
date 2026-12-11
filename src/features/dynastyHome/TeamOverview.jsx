@@ -4,7 +4,7 @@ import ProfileLink from "../../components/football/ProfileLink";
 import DashboardPlayerLink from "./DashboardPlayerLink";
 import GameTiming from "../../components/football/GameTiming";
 import TeamGamePreview from "./TeamGamePreview";
-import SchoolSummary from "./SchoolSummary";
+import SchoolSummary from "../../components/football/SchoolSummary";
 import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
 import { injuryDurationLabel } from "../../domain/players/injuryDuration";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";

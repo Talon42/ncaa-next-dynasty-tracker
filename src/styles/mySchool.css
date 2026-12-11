@@ -51,21 +51,3 @@
 @container dynasty-home (width < 490px) {
   .dynastyHomeTeamCompact .dynastyHomeGamePreview { grid-template-columns: minmax(0, 1fr); }
 }
-
-.mySchoolSummary {
-  margin-top: 14px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-}
-.mySchoolVenue { flex: 1 1 225px; min-width: 0; }
-.mySchoolVenue h4 { margin: 0 0 3px; font-size: .98rem; }
-.mySchoolSummary :is(dl, dd, p) { margin: 0; }
-.mySchoolSummary dt { color: var(--text-secondary); font-size: .75rem; }
-.mySchoolSummary dd { margin-top: 4px; font-size: .9rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-.mySchoolSummary dd .starGlyphs { font-size: .83rem; }
-.mySchoolSummary > p { flex-basis: 100%; }

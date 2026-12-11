@@ -208,6 +208,15 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await teamHomeLink.click();
       const teamProfile = page.getByRole("dialog", { name: "Team profile", exact: true });
       await teamProfile.getByRole("heading", { name: /^Michigan/ }).waitFor();
+      const profileSchool = teamProfile.getByRole("region", { name: "School summary" });
+      for (const detail of ["Michigan Stadium", "Ann Arbor, MI", "112,402", "#10"]) {
+        await profileSchool.getByText(detail, { exact: true }).waitFor();
+      }
+      for (const rating of ["Program prestige 5 out of 6", "Academic prestige 6 out of 6", "Coach prestige 5 out of 6"]) {
+        await profileSchool.getByLabel(rating, { exact: true }).waitFor();
+      }
+      check("team profile venue and attendance glyphs are decorative",
+        await profileSchool.locator("svg[aria-hidden=true]").count(), 4);
       check("team modal uses the shared profile shell", await teamProfile.locator(".profilePageModalContent").count(), 1);
       await page.keyboard.press("Escape");
       await teamProfile.waitFor({ state: "hidden" });

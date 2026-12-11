@@ -1,0 +1,31 @@
+.schoolSummary {
+  margin-block-start: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.teamProfilePage .schoolSummary { margin-block: 14px; }
+.schoolSummaryVenue { display: flex; align-items: center; flex: 1 1 210px; gap: 10px; min-width: 0; }
+.schoolSummaryVenue h4 { margin: 0 0 3px; font-size: .98rem; }
+.schoolSummaryVenueMark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  background: var(--panel-elevated);
+  border: 1px solid var(--border);
+}
+.schoolSummaryVenueMark .schoolSummaryGlyph { width: 19px; height: 19px; }
+.schoolSummaryGlyph { flex: 0 0 auto; width: 14px; height: 14px; color: var(--text-secondary); }
+.schoolSummaryGroup { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px 18px; }
+.schoolSummary :is(dl, dd, p) { margin: 0; }
+.schoolSummary :is(dt, .schoolSummaryLocation) { display: flex; align-items: center; gap: 5px; color: var(--text-secondary); font-size: .75rem; }
+.schoolSummary dd { margin-top: 4px; font-size: .9rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.schoolSummary dd .starGlyphs { font-size: .83rem; }
+.schoolSummary > p { flex-basis: 100%; }

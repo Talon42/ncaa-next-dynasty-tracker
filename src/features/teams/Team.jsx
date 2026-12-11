@@ -6,6 +6,7 @@ import { db, getActiveDynastyId } from "../../database/db";
 import { readSeasonFilter, writeSeasonFilter } from "../../utils/seasonFilter";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../../services/logoService";
 import { hasSeasonGameResult, identifyBowlGames, isAssignedMatchup, isSeniorBowlTeam } from "../../domain/games/gameResults";
+import SchoolSummary from "../../components/football/SchoolSummary";
 import HeaderLogo from "../../components/football/HeaderLogo";
 import { createPostseasonLogoResolver } from "../../domain/games/postseasonMeta";
 import { TeamSeasonResults, TeamResultsTable } from "./TeamResults";
@@ -54,36 +55,6 @@ async function fetchTeamGamesAllSeasons(dynastyId, teamTgid) {
   return match;
 }
 
-/**
- * Prestige: show ONLY filled stars (no empties)
- * TMPR is expected 1..6
- */
-function PrestigeStars({ value }) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return null;
-
-  const clamped = Math.max(1, Math.min(6, Math.trunc(n)));
-  if (clamped <= 0) return null;
-
-  return (
-    <div
-      style={{
-        textAlign: "center",
-        marginTop: -6,
-        marginBottom: 10,
-        fontSize: "2rem",
-        letterSpacing: 2,
-        opacity: 0.95,
-        userSelect: "none",
-      }}
-      title={`Prestige: ${clamped}/6`}
-      aria-label={`Prestige ${clamped} out of 6`}
-    >
-      {"★".repeat(clamped)}
-    </div>
-  );
-}
-
 export default function Team() {
   const { tgid } = useParams();
   const location = useLocation();
@@ -102,8 +73,7 @@ export default function Team() {
   const [teamRank, setTeamRank] = useState(null);
   const [postseasonLogoMap, setPostseasonLogoMap] = useState(new Map());
 
-  // ✅ NEW: latest-season prestige (TMPR)
-  const [teamPrestige, setTeamPrestige] = useState(null);
+  const [schoolDetails, setSchoolDetails] = useState(null);
 
   // When a specific season is selected
   const [rows, setRows] = useState([]);
@@ -221,12 +191,13 @@ useEffect(() => {
       setSeasonSections([]);
       setTeamName("");
       setTeamLogo(FALLBACK_LOGO);
-      setTeamPrestige(null);
+      setSchoolDetails(null);
       setTeamRank(null);
       setSeasonRecordByYear(new Map());
       return;
     }
 
+    let active = true;
     (async () => {
       const latestYear = availableSeasons[0];
       const [teamSeasonsAll, teamLogoRows, overrideRows] = await Promise.all([
@@ -248,6 +219,7 @@ useEffect(() => {
           ? await db.coaches.where("[dynastyId+seasonYear]").equals([dynastyId, coachYear]).toArray()
           : [];
 
+      if (!active) return;
       const baseLogoByTgid = new Map(teamLogoRows.map((r) => [String(r.tgid), r.url]));
       const overrideByTgid = new Map(overrideRows.map((r) => [String(r.tgid), r.url]));
 
@@ -283,9 +255,7 @@ useEffect(() => {
       setCoachName(coachDisplay);
       setCoachId(coachRow ? String(coachRow.ccid ?? "") : "");
 
-      // ✅ NEW: set prestige from latest season team row (TMPR)
-      // Stored as `tmpr` on teamSeasons rows (recommended). If missing, prestige won't show.
-      setTeamPrestige(latestTeamRow?.tmpr ?? null);
+      setSchoolDetails({ teamId: teamTgid, selection: seasonYear, team: rankRow, coach: coachRow });
 
       const computeRecordForSeason = (year) => {
         const teamGames = teamGamesAll
@@ -380,7 +350,8 @@ useEffect(() => {
         setRows(makeRowsForSeason(year));
       }
     })();
-  }, [dynastyId, teamTgid, seasonYear, availableSeasons]);
+    return () => { active = false; };
+  }, [dynastyId, teamTgid, seasonYear, availableSeasons, teamGamesAll, postseasonLogoMap]);
 
   const hasSeasons = availableSeasons.length > 0;
   const seasonOptions = useMemo(() => availableSeasons.map(String), [availableSeasons]);
@@ -476,8 +447,8 @@ useEffect(() => {
         </div>
       ) : null}
 
-      {/* ✅ NEW: prestige under team name (latest season only) */}
-      <PrestigeStars value={teamPrestige} />
+      {schoolDetails?.teamId === teamTgid && schoolDetails.selection === seasonYear &&
+        <SchoolSummary team={schoolDetails.team} coach={schoolDetails.coach} />}
 
       {/* Season filter row */}
       <div className="hrow" style={{ alignItems: "flex-start" }}>
