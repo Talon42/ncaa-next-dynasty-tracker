@@ -10,6 +10,9 @@ const unique = (rows) => rows.length === 1 ? rows[0] : null;
 const futureCue = /\b(?:upcoming|prepares?|preparing|looks? forward|anticipat\w*|set to (?:face|play)|concentrate on|come away with|will (?:face|play|host|travel)|next (?:game|matchup|week)|chance to (?:beat|win)|(?:hopes?|aims?|seeks?) to (?:beat|defeat|win|upset))\b/;
 const contestCue = /\b(?:match\s?up|showdown|battle between|face off|takes? on|rivalry game|vs|versus|title game)\b/;
 const outcomeCue = /\b(?:win|wins|won|loss|loses?|lost|fell|falls?|upset|defeat\w*|beats?|beaten|stuns?|surviv\w*|knocked off|sneaks? past|slips? past|holds? off|comes? out on top|storms? back|put away|outplays?|thrashing|victory|crowned|rolls? past|finishes? off|inches? past|opener|came out on top)\b/;
+// A recent opponent plus retrospective contest wording is stronger evidence
+// than a season descriptor such as "undefeated."
+const postgameCue = /\b(?:after|following) (?:\w+ ){0,4}(?:scare|close call|nail biter|near upset|narrow escape|close game) (?:against|from|with|by|at)\b/;
 const seasonCue = /\b(?:polls?|rankings?|standings|heisman|award race|all american|undefeated|season outlook)\b/;
 
 export function buildMagazineTeamAliases(teams) {
@@ -92,7 +95,7 @@ export function findMagazineMatchup(cover, teamGames, teamAliases, { award } = {
   }
 
   if (!scores.length) {
-    const outcome = outcomeCue.test(text) || /\b(?:edges?|squeezes?|squeaks?|scrapes?|escapes?) (?:by|past|out)\b/.test(text);
+    const outcome = outcomeCue.test(text) || (exactTags.length > 0 && postgameCue.test(text)) || /\b(?:edges?|squeezes?|squeaks?|scrapes?|escapes?) (?:by|past|out)\b/.test(text);
     // A named pairing from the previous week provides temporal evidence even
     // when the editor's prose uses an unfamiliar verb (e.g. "squeezes by").
     // Same-week scores need a clear result rather than a generic game mention.

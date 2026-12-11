@@ -28,7 +28,9 @@ export function getMagazineContext(cover, { games, teamAliases, awardNames }) {
   const match = findMagazineMatchup(cover, teamGames, teamAliases, { award });
   if (match) {
     const { game, final, label } = match;
+    const periods = final ? game.boxScore?.periods : null;
     return { award, game: {
+      ...(periods?.length ? { periods } : {}),
       week: game.week, awayTeamId: String(game.awayTgid), homeTeamId: String(game.homeTgid),
       awayScore: final ? game.awayScore : null, homeScore: final ? game.homeScore : null,
       label: label ?? game.bowlName, kickoffMinutes: game.kickoffMinutes, final,

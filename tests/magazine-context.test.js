@@ -102,6 +102,26 @@ test("a named opponent and unique prior scheduled final cover unfamiliar result 
   assert.equal(context({ ...cover, summary: "Alabama (8-1) squeaks by LSU in rivalry game." }, [game]).game.homeScore, 28);
 });
 
+test("a narrow escape against a named opponent takes precedence over a season descriptor", () => {
+  const cover = { week: 11, teamId: "103", headline: "Sigh of Relief",
+    summary: "Utes remain undefeated after a scare against Arizona State." };
+  const teams = [{ tgid: 103, tdna: "Utah", tmna: "Utes" }, { tgid: 8, tdna: "Arizona State", tmna: "Sun Devils" },
+    { tgid: 7, tdna: "Arizona", tmna: "Wildcats" }];
+  const periods = [{ period: 1, away: 7, home: 7 }, { period: 2, away: 7, home: 0 },
+    { period: 3, away: 7, home: 7 }, { period: 4, away: 7, home: 13 }];
+  const matchup = { week: 10, awayTgid: "103", homeTgid: "8", awayScore: 28, homeScore: 27, boxScore: { periods } };
+  const context = (games, story = cover) => getMagazineContext(story,
+    { games, teamAliases: buildMagazineTeamAliases(teams), awardNames: [] });
+  assert.deepEqual(context([matchup]).game, {
+    week: 10, awayTeamId: "103", homeTeamId: "8", awayScore: 28, homeScore: 27,
+    label: undefined, kickoffMinutes: undefined, final: true, periods,
+  });
+  assert.equal(context([{ ...matchup, week: 11 }]).game?.final, true);
+  assert.equal(context([{ ...matchup, homeTgid: "7" }]).game, undefined);
+  assert.equal(context([matchup, { ...matchup, week: 11 }]).game, undefined);
+  assert.equal(context([matchup], { ...cover, summary: "The undefeated Utes and Arizona State both rise in the rankings." }).game, undefined);
+});
+
 test("a real unscored-caption matchup has archived quarter data and displays as final", () => {
   const result = fromSave("11_endseason")(4).game;
   assert.ok(result.final);
