@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import GameTiming from "../../components/football/GameTiming";
 import TeamGamePreview from "./TeamGamePreview";
 import { positionLabel } from "../../domain/players/playerStatsUtils";
 import { pickTeamPrimaryColor } from "../../services/teamColorService";
@@ -46,9 +47,12 @@ function TeamUpcoming({ games, teamId, data, year }) {
     const home = String(game.homeTgid) === teamId;
     const opponent = String(home ? game.awayTgid : game.homeTgid);
     return <li key={gameKey(game)}>
-      <div className="dynastyHomeTeamOpponent">
-        {data.logos.get(opponent) && <img src={data.logos.get(opponent)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
-        <span>{home ? "vs." : "at"} <Link to={`/team/${opponent}?season=${year}`}>{displayName(data.names, opponent)}</Link></span>
+      <div>
+        <div className="dynastyHomeTeamOpponent">
+          {data.logos.get(opponent) && <img src={data.logos.get(opponent)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
+          <span>{home ? "vs." : "at"} <Link to={`/team/${opponent}?season=${year}`}>{displayName(data.names, opponent)}</Link></span>
+        </div>
+        <GameTiming kickoffMinutes={game.kickoffMinutes} />
       </div>
       <Link className="dynastyHomeTeamScheduleWeek" to={`/schedule?season=${year}&week=${game.week}`}>Week {game.week}</Link>
     </li>;

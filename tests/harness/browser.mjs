@@ -198,8 +198,15 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const playersToWatch = upcomingGame.getByRole("region", { name: "Players to watch" });
       check("Michigan's last game shows its final score", await lastGame.getByRole("listitem").allTextContents(), ["Michigan28", "Minnesota21"]);
       await lastGame.getByText("Win", { exact: true }).waitFor();
+      check("last game uses the saved kickoff clock",
+        await lastGame.locator('time[datetime="15:30"]').innerText(), "3:30 PM");
+      await lastGame.getByLabel("Broadcast not listed").waitFor();
+      check("only the winning score gets the chevron",
+        await lastGame.locator(".winnerCaret").evaluateAll((carets) => carets.map((caret) => caret.parentElement.textContent.trim())), ["28"]);
       await upcomingGame.getByRole("link", { name: "Penn State", exact: true }).waitFor();
       await upcomingGame.getByRole("link", { name: "Week 7", exact: true }).waitFor();
+      await upcomingGame.locator('time[datetime="15:30"]').waitFor();
+      await upcomingGame.getByLabel("Broadcast not listed").waitFor();
       await playersToWatch.getByRole("link", { name: "John Henry Daley", exact: true }).waitFor();
       await playersToWatch.getByRole("link", { name: "Jeremiah Cooper", exact: true }).waitFor();
       await playersToWatch.getByRole("link", { name: "Andrew Marsh", exact: true }).waitFor();
@@ -221,6 +228,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("all six remaining games are visible after the featured next matchup",
         await nextOpponents.getByRole("link").allTextContents(),
         ["Indiana", "Week 8", "Rutgers", "Week 9", "Michigan State", "Week 10", "Oregon", "Week 11", "UCLA", "Week 12", "Ohio State", "Week 13"]);
+      await nextOpponents.filter({ hasText: "Rutgers" }).locator('time[datetime="18:00"]').waitFor();
       check("the team schedule has no disclosure", await upcomingSchedule.locator("details").count(), 0);
       const coverRegion = home.getByRole("region", { name: "Athalon Sports · USC" });
       check("team dashboard precedes the magazine in the reading order",
@@ -263,6 +271,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const preview = (group) => group.locator("ul").first().locator("li");
       check("wide layout previews six finals", await preview(finals).count(), 6);
       check("wide layout previews six upcoming games", await preview(schedule).count(), 6);
+      check("upcoming ranked games display coverage availability", await schedule.getByLabel("Broadcast not listed").count(), 6);
+      await schedule.locator("time").first().waitFor();
       const firstMarks = finals.locator(".dynastyHomeScoreCard").first().locator(".dynastyHomeScoreMark");
       check("both teams keep a reserved logo slot", await firstMarks.count(), 2);
       // The harness blocks external images; a failed logo must leave a readable mark.

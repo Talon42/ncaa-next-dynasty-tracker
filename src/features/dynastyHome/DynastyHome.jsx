@@ -189,6 +189,7 @@ function LeagueMatchup({ game, data, year }) {
     awayLogo: data.logos.get(String(game.awayTgid)), homeLogo: data.logos.get(String(game.homeTgid)),
     awayRank: data.pollRanks.get(String(game.awayTgid)), homeRank: data.pollRanks.get(String(game.homeTgid)),
     awayScore: final ? game.awayScore : null, homeScore: final ? game.homeScore : null,
+    kickoffMinutes: game.kickoffMinutes,
     winner: !final || game.awayScore === game.homeScore ? null : game.awayScore > game.homeScore ? "away" : "home",
   };
   return <MatchupCard matchup={matchup} compact seasonYear={year} />;

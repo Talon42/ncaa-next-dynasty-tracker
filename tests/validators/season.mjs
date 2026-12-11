@@ -111,16 +111,18 @@ export function validateSchedule(context) {
       continue;
     }
     const complete = row.GSTA === "1" || row.GSTA === "2";
+    const kickoff = /^[0-9]+$/.test(row.GTOD ?? "") ? Number(row.GTOD) : -1;
     expected.push({
       week: Number(row.SEWN), sgnm: Number(row.SGNM), homeTgid: row.GHTG, awayTgid: row.GATG,
       homeScore: complete ? Number(row.GHSC) : null, awayScore: complete ? Number(row.GASC) : null,
+      kickoffMinutes: kickoff >= 0 && kickoff <= 1439 ? kickoff : null,
       isExhibition: exhibition, bowlName: bowl || (exhibition ? "Senior Bowl" : null),
     });
   }
   const select = (r) => ({
     week: r.week, sgnm: r.sgnm, homeTgid: r.homeTgid, awayTgid: r.awayTgid,
     homeScore: r.homeScore, awayScore: r.awayScore, isExhibition: Boolean(r.isExhibition),
-    bowlName: r.bowlName ?? null,
+    bowlName: r.bowlName ?? null, kickoffMinutes: r.kickoffMinutes ?? null,
   });
   compareRows(context, "GAME-01", "games",
     actual.filter((r) => r.isExhibition || (r.homeTgid !== "511" && r.awayTgid !== "511")), expected, gameKey, select);

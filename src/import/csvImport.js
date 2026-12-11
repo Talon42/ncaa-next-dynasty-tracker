@@ -9,6 +9,7 @@ import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "../domain/recruiting/prlu
 import { decodeRecruitRating, mergeMissingRecruitRatings, RECRUIT_RATING_FIELDS } from "../domain/recruiting/recruitRatings";
 import { getDynastyImportPlan, getDynastySaveYear } from "./dynastyProgress";
 import { countCompletedGamesByTeam, hasCompletedNationalChampionship, hasSeasonGameResult, isSeniorBowlPlayerId, isSeniorBowlTeam, withBowlMetadata } from "../domain/games/gameResults";
+import { kickoffMinutesFromSave } from "../domain/games/kickoffTime";
 import { buildSeasonBowlNameMap, getCfpRound, getScheduledPostseasonEvents } from "../domain/games/postseasonMeta";
 import { calcTeamIdFromPgid } from "../domain/players/playerRosterIds";
 import { loadRecruitLookups, OFFSEASON_RECRUIT_TABLES, readRecruitInterest, RECRUIT_FIELDS, recruitingTeamId, TRANSFER_FIELDS } from "../domain/recruiting/recruiting";
@@ -1573,6 +1574,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       sgnm: Number.isFinite(stage) ? stage : null,
       homeTgid,
       awayTgid,
+      kickoffMinutes: kickoffMinutesFromSave(getRowValue(r, "GTOD")),
       homeScore: played ? homeScore : null,
       awayScore: played ? awayScore : null,
     }, bowlByKey);

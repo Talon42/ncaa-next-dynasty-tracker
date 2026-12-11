@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import GameTiming from "../../components/football/GameTiming";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
 import { positionLabel } from "../../domain/players/playerStatsUtils";
 
@@ -24,6 +25,8 @@ function GameMatchup({ game, teamId, data, year, final = false }) {
   const ours = Number(home ? game.homeScore : game.awayScore);
   const theirs = Number(home ? game.awayScore : game.homeScore);
   const outcome = ours > theirs ? "Win" : ours < theirs ? "Loss" : "Tie";
+  const winner = Number(game.awayScore) > Number(game.homeScore) ? "away" :
+    Number(game.homeScore) > Number(game.awayScore) ? "home" : null;
   return <div>
     <ul className="dynastyHomeGameTeams" aria-label={final ? "Final score" : "Matchup"}>
       {sides.map(([side, id]) =>
@@ -31,13 +34,16 @@ function GameMatchup({ game, teamId, data, year, final = false }) {
           <MatchupTeamLink tgid={id} name={nameOf(data, id)} seasonYear={year} className="dynastyHomeGameTeam">
             <TeamLogo data={data} id={id} /><span>{nameOf(data, id)}</span>
           </MatchupTeamLink>
-          {final ? <strong>{game[`${side}Score`]}</strong> : <span className="kicker">{side === "away" ? "Away" : "Home"}</span>}
+          {final ? <strong className="dynastyHomeTeamFinalScore">{game[`${side}Score`]}
+            {winner === side && <span className="winnerCaret" aria-hidden="true" />}
+          </strong> : <span className="kicker">{side === "away" ? "Away" : "Home"}</span>}
         </li>
       )}
     </ul>
     <div className="dynastyHomeGameStatus">
-      {final ? <><span className="dynastyHomeGameOutcome" data-outcome={outcome}>{outcome}</span><span>Final</span></>
-        : <span>{game.bowlName || (home ? "Home game" : "Road game")}</span>}
+      {final && <><span className="dynastyHomeGameOutcome" data-outcome={outcome}>{outcome}</span><span>Final</span></>}
+      {!final && game.bowlName && <span>{game.bowlName}</span>}
+      <GameTiming kickoffMinutes={game.kickoffMinutes} />
     </div>
   </div>;
 }

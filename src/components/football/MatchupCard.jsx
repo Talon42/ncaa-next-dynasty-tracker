@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import GameTiming from "./GameTiming";
 import MatchupTeamLink from "./MatchupTeamLink";
 import { SENIOR_BOWL_LOGO_URL } from "../../domain/games/postseasonMeta";
 
@@ -45,6 +46,7 @@ export default function MatchupCard({ matchup, compact = false, seasonYear }) {
           )}
         </Fragment>
       ))}
+      {compact && <GameTiming kickoffMinutes={r.kickoffMinutes} />}
     </div>
   );
 }
