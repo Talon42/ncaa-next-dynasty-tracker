@@ -207,7 +207,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         ["none", "none", true]);
       await teamHomeLink.click();
       const teamProfile = page.getByRole("dialog", { name: "Team profile", exact: true });
-      await teamProfile.getByRole("heading", { name: /^Michigan/ }).waitFor();
+      await teamProfile.getByRole("heading", { name: /^Michigan Wolverines/, level: 2 }).waitFor();
       const profileSchool = teamProfile.getByRole("region", { name: "School summary" });
       for (const detail of ["Michigan Stadium", "Ann Arbor, MI", "112,402", "#10"]) {
         await profileSchool.getByText(detail, { exact: true }).waitFor();
