@@ -30,15 +30,13 @@ function TeamLeaders({ leaders = [], names, year }) {
 }
 
 function TeamStatSummary({ metrics = [], year }) {
-  const ranked = metrics.some(({ rank }) => rank != null);
   return <div className="dynastyHomeTeamPane">
     <h4>Team stats</h4>
-    <p className="dynastyHomeTeamMeta">Per game{ranked ? " · FBS rank" : ""}</p>
     {metrics.length ? <ul>{metrics.map(({ key, label, value, rank }) =>
       <li key={key}>
         <span>{label}</span>
-        <div className="dynastyHomeTeamStatValue"><strong>{value.toFixed(1)}</strong>
-          {rank != null && <span aria-label={`FBS rank ${rank}`}>#{rank}</span>}
+        <div className="dynastyHomeTeamStatValue"><strong title={`${label} per game`}>{value.toFixed(1)}</strong>
+          {rank != null && <span aria-label={`FBS rank ${rank}`} title={`FBS rank ${rank}`}>#{rank}</span>}
         </div>
       </li>
     )}</ul> : <p className="kicker">No completed games yet.</p>}
@@ -63,7 +61,6 @@ function TeamUpcoming({ games, teamId, data, year }) {
   };
   return <div className="dynastyHomeTeamPane">
     <h4>Upcoming schedule</h4>
-    <p className="dynastyHomeTeamMeta">After the next matchup</p>
     {games.length ? <ul>{games.map(render)}</ul> : <p className="kicker">No further games on the schedule.</p>}
   </div>;
 }

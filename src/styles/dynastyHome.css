@@ -116,8 +116,7 @@
 .dynastyHomeGameOutcome[data-outcome="Win"] { color: var(--green, var(--text)); }
 .dynastyHomeNextBody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; margin-top: 4px; }
 .dynastyHomeWatch { min-width: 0; border-inline-start: 1px solid var(--border); padding-inline-start: 12px; }
-.dynastyHomeWatchHeading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
-.dynastyHomeWatchHeading h5 { margin: 0; font-size: .81rem; }
+.dynastyHomeWatch h5 { margin: 0; font-size: .81rem; }
 .dynastyHomeWatchTeams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
 .dynastyHomeWatchTeams > div + div { border-left: 1px solid var(--border); padding-left: 10px; }
 .dynastyHomeWatchTeams h6 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .8rem; }
@@ -150,7 +149,6 @@
 }
 
 .dynastyHomeTeamPane h4 { margin: 0; font-size: .93rem; }
-.dynastyHomeTeamMeta { margin: 3px 0 6px; color: var(--muted); font-size: .75rem; }
 .dynastyHomeTeamPane ul { list-style: none; padding: 0; margin: 0; }
 .dynastyHomeTeamPane li {
   display: grid;

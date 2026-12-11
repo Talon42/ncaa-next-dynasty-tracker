@@ -226,6 +226,11 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const totalYards = pane("Team stats").getByRole("listitem").filter({ hasText: "Total yards" });
       await totalYards.getByText("414.6", { exact: true }).waitFor();
       await totalYards.getByLabel("FBS rank 53").waitFor();
+      await totalYards.getByTitle("Total yards per game", { exact: true }).waitFor();
+      check("team stats and upcoming schedule have no subtitles",
+        await team.getByText(/Per game · FBS rank|After the next matchup/).count(), 0);
+      check("players to watch has no subtitle",
+        await playersToWatch.getByText("OVR · Season stats", { exact: true }).count(), 0);
       await pane("Team stats").getByText("28.6", { exact: true }).waitFor();
       const injured = pane("Injuries").getByRole("listitem").filter({ hasText: "JJ Buchanan" });
       await injured.getByText("1 wk", { exact: true }).waitFor();
@@ -255,7 +260,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await featuredScore.getByRole("row", { name: "USC 7 14 7 14 42" }).waitFor();
       await coverRegion.getByText("#2 · HB · SR", { exact: true }).waitFor();
       await home.locator(".dynastyHomeCoverStats").getByText("565", { exact: true }).waitFor();
-      await home.locator(".dynastyHomeCoverStats").getByText("2026 season totals", { exact: true }).waitFor();
+      await home.locator(".dynastyHomeCoverStats").getByLabel("2026 season totals", { exact: true }).waitFor();
       const apPoll = home.getByRole("region", { name: "AP Top 25" });
       await apPoll.getByRole("link", { name: "Ohio State", exact: true }).waitFor();
       check("all AP ranks are visible without expanding the poll",

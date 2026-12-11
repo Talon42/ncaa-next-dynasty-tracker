@@ -12,7 +12,7 @@ import { loadDynastyGames } from "../../services/dynastyGames";
 import { loadTeamLogos } from "../../services/logoService";
 import TeamOverview from "./TeamOverview";
 import { teamDashboardStats } from "./teamDashboardStats";
-import { activePollForEdition, BOWL_POLL_FIRST_WEEK, featuredSeasonStats, pollForEdition, rankedTeamLeaders, topRatedMatchupPlayers, topSeasonPlayers } from "./homeStats";
+import { activePollForEdition, featuredSeasonStats, pollForEdition, rankedTeamLeaders, topRatedMatchupPlayers, topSeasonPlayers } from "./homeStats";
 import { buildWeeklyEdition, getEditionWeeks } from "./weeklyEdition";
 
 const weekLabel = (week) => week === 0 ? "Preseason" : `Week ${week}`;
@@ -175,8 +175,7 @@ function MagazineCover({ cover, data, year }) {
             <span>Award spotlight</span><Link to={`/award/${encodeURIComponent(award)}`}>{award}</Link>
           </div>}
           {!!playerStats.length && <div className="dynastyHomeCoverStats">
-            <div className="dynastyHomeKicker">{year} season totals</div>
-            <dl>{playerStats.map(({ stat, label, value }) =>
+            <dl aria-label={`${year} season totals`} title={`${year} season totals`}>{playerStats.map(({ stat, label, value }) =>
               <div key={stat}><dt>{label}</dt><dd>{value.toLocaleString("en-US")}</dd></div>
             )}</dl>
           </div>}
@@ -199,9 +198,8 @@ function MagazineCover({ cover, data, year }) {
       {!game && record && team && <div className="dynastyHomeCoverGame dynastyHomeCoverTeamContext">
         <div className="dynastyHomeKicker">Team snapshot</div>
         <div className="dynastyHomeCoverTeams"><div>
-          <TeamMark teamId={cover.teamId} logos={logos} /><span>{team}</span><strong>{record}</strong>
+          <TeamMark teamId={cover.teamId} logos={logos} /><span>{team}</span><strong title={`Record through ${weekLabel(cover.week)}`}>{record}</strong>
         </div></div>
-        <span className="kicker">Record through Week {cover.week}</span>
       </div>}
     </div>
   </section>;
@@ -337,18 +335,14 @@ function PollTile({ snapshot, week, year, data }) {
         <option value="ap">AP Top 25</option><option value="bowl">Bowl rankings</option>
       </select>}
     </div>
-    {rankings.length ? <>
-      <p className="kicker">Latest poll · {year} · {weekLabel(snapshot.week)}</p>
-      <ol className="dynastyHomePollList" role="list">
+    {rankings.length ?
+      <ol className="dynastyHomePollList" role="list" aria-label={`Latest poll · ${year} · ${weekLabel(snapshot.week)}`}
+        title={`Latest poll · ${year} · ${weekLabel(snapshot.week)}`}>
         {rankings.map(({ teamId, rank }) =>
           <li key={teamId}><strong>#{rank}</strong><TeamMark teamId={teamId} logos={data.logos} />
             <Link to={`/team/${teamId}?season=${year}`}>{displayName(data.names, teamId)}</Link></li>
         )}
-      </ol>
-    </> : <p className="kicker">No AP rankings available for this season.</p>}
-    {!bowl.length && <p className="kicker">{week < BOWL_POLL_FIRST_WEEK ?
-      `Bowl rankings appear starting Week ${BOWL_POLL_FIRST_WEEK} in current NEXT builds.` :
-      "No bowl rankings on file for this edition."}</p>}
+      </ol> : <p className="kicker">No AP rankings available for this season.</p>}
   </section>;
 }
 

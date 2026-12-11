@@ -51,7 +51,7 @@ function GameMatchup({ game, teamId, data, year, final = false }) {
 function PlayersToWatch({ data, teamId, opponent, year }) {
   const stats = data.stats;
   return <section className="dynastyHomeWatch" aria-label="Players to watch">
-    <div className="dynastyHomeWatchHeading"><h5>Players to watch</h5><span className="kicker">OVR · Season stats</span></div>
+    <h5>Players to watch</h5>
     <div className="dynastyHomeWatchTeams">
       {[teamId, opponent].map((id) => {
         const players = stats?.matchupPlayers.get(id) ?? [];
@@ -60,7 +60,7 @@ function PlayersToWatch({ data, teamId, opponent, year }) {
           {players.length ? <ul>{players.map(({ playerUid, overall, stat, ...roster }) =>
             <li key={playerUid}>
               <div><Link to={`/player/${playerUid}?season=${year}`}>{stats.names.get(playerUid) || "Unnamed player"}</Link>
-                <small>{[...playerRosterLine(roster), stat && `${number(stat.value)} ${stat.label.toLowerCase()}`].filter(Boolean).join(" · ")}</small>
+                <small title={stat ? "Season totals" : undefined}>{[...playerRosterLine(roster), stat && `${number(stat.value)} ${stat.label.toLowerCase()}`].filter(Boolean).join(" · ")}</small>
               </div>
               <strong aria-label={`${overall} overall`}>{overall}</strong>
             </li>
