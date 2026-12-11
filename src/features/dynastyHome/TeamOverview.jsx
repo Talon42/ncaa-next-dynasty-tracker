@@ -12,7 +12,7 @@ const gameKey = (game) => `${game.week}:${game.sgnm}:${game.homeTgid}:${game.awa
 
 function TeamLeaders({ leaders = [], names, year }) {
   const leadersWithStats = leaders.filter(({ players }) => players.length);
-  return <div className="dynastyHomeTeamPane">
+  return <div className="dynastyHomeTeamPane dynastyHomeTeamPlayerLeaders">
     <h4>Player leaders</h4>
     {leadersWithStats.length ? <ul>{leadersWithStats.map(({ key, title, players: [player] }) => {
       const name = names.get(player.playerUid) || "Unnamed player";

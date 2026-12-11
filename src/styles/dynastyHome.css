@@ -167,7 +167,10 @@
 .dynastyHomeTeamPane li > div, .dynastyHomeTeamPane li a { overflow-wrap: anywhere; }
 .dynastyHomeTeamPane li small { display: block; color: var(--muted); }
 .dynastyHomeTeamPane li strong { font-variant-numeric: tabular-nums; }
-.dynastyHomePlayerLeaderValue { text-align: end; }
+.dynastyHomeTeamPlayerLeaders h4 { margin-block-end: 6px; }
+.dynastyHomeTeamPlayerLeaders li { padding-block: 6px; }
+:is(.dynastyHomeTeamPlayerLeaders, .dynastyHomeLeaderGrid) .playerIdentityText { gap: 3px; }
+.dynastyHomePlayerLeaderValue { display: grid; gap: 3px; text-align: end; }
 .dynastyHomePlayerLeaderValue small { white-space: nowrap; }
 .dynastyHomeTeamStatValue { display: flex; gap: 6px; align-items: center; }
 .dynastyHomeTeamStatValue span { min-width: 4ch; text-align: right; color: var(--muted); font-size: .75rem; }
@@ -410,7 +413,8 @@
 .dynastyHomeDigest { container-type: inline-size; padding: 12px; border: 1px solid var(--border); background: var(--panel); }
 .dynastyHomeDigest h2 { margin: 0; font-size: 1.13rem; }
 .dynastyHomeDigest p { margin: 3px 0 8px; }
-.dynastyHomeLeaderGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dynastyHomeLeaders > h2 { margin-block-end: 8px; }
+.dynastyHomeLeaderGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px 12px; }
 .dynastyHomeLeaderGrid > div { border-top: 1px solid var(--border); padding-top: 6px; min-width: 0; }
 .dynastyHomeLeaderGrid ol, .dynastyHomePollList { list-style: none; margin: 0; padding: 0; }
 .dynastyHomePollList { columns: 150px 2; column-gap: var(--space-16, 16px); }
@@ -422,7 +426,8 @@
   border-bottom: 1px solid var(--border);
   font-size: var(--app-table-cell-font-size);
 }
-.dynastyHomeLeaderGrid li { grid-template-columns: 15px minmax(0, 1fr) max-content; }
+.dynastyHomeLeaderGrid h3 { margin-block-end: 3px; }
+.dynastyHomeLeaderGrid li { grid-template-columns: 15px minmax(0, 1fr) max-content; padding-block: 6px; }
 .dynastyHomeLeaderGrid li > div { grid-column: 2; min-width: 0; }
 .dynastyHomeLeaderGrid li strong, .dynastyHomePoll li strong { font-variant-numeric: tabular-nums; }
 .dynastyHomeLeaderGrid img, .dynastyHomePoll img { width: 15px; height: 15px; object-fit: contain; }
