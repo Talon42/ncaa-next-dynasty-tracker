@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import ProfileLink from "../../components/football/ProfileLink";
 import ProfileTrophyBadge from "../../components/football/ProfileTrophyBadge";
 import {
   actualSeasonLabel,
@@ -53,7 +53,7 @@ export default function CoachHonors({ trophyWins }) {
                 }
 
                 return (
-                  <Link
+                  <ProfileLink
                     key={key}
                     to={to}
                     title={title}
@@ -68,7 +68,7 @@ export default function CoachHonors({ trophyWins }) {
                       seasonLabel={seasonLabel}
                       size={size}
                     />
-                  </Link>
+                  </ProfileLink>
                 );
               };
 

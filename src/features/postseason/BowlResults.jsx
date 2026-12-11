@@ -1,3 +1,4 @@
+import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import PageHeader from "../../components/PageHeader";
 import TeamCell from "../../components/football/TeamCell";
@@ -136,6 +137,7 @@ export default function BowlResults() {
             result:
               game.homeScore != null && game.awayScore != null ? `${leftScore} - ${rightScore}` : "—",
             isExhibition: game.isExhibition,
+            game: { ...game, homeName, awayName, homeLogo: logoFor(game.homeTgid), awayLogo: logoFor(game.awayTgid) },
           };
         })
         .sort((a, b) => {
@@ -232,17 +234,19 @@ export default function BowlResults() {
                       tgid={r.leftTgid}
                       name={r.leftName}
                       isExhibition={r.isExhibition}
+                      seasonYear={r.seasonYear}
                       style={{ color: "inherit", textDecoration: "none", display: "inline-block" }}
                     >
                       <TeamCell name={r.leftName} logoUrl={r.leftLogo} />
                     </MatchupTeamLink>
                   </td>
-                  <td data-label="Result">{r.result}</td>
+                  <td data-label="Result"><GameBoxScoreButton game={r.game}>{r.result}</GameBoxScoreButton></td>
                   <td data-label="Team">
                     <MatchupTeamLink
                       tgid={r.rightTgid}
                       name={r.rightName}
                       isExhibition={r.isExhibition}
+                      seasonYear={r.seasonYear}
                       style={{ color: "inherit", textDecoration: "none", display: "inline-block" }}
                     >
                       <TeamCell name={r.rightName} logoUrl={r.rightLogo} />

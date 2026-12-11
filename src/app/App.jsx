@@ -5,7 +5,6 @@ import useDynasties from "../dynasty/useDynasties";
 import { writePreviousRoute } from "../utils/previousRoute";
 import AppLayout from "./AppLayout";
 import AppRoutes from "./AppRoutes";
-import { GameBoxScoreProvider } from "../features/gameBoxScore/GameBoxScore";
 import useGlobalSearch from "./useGlobalSearch";
 
 // The expanded profile needs room for its close control and readable content.
@@ -53,11 +52,9 @@ export default function App() {
   }, [location.pathname, location.search, backgroundLocation]);
 
   return (
-    <AppLayout location={location} pageLocation={pageLocation} backgroundLocation={backgroundLocation}
+    <AppLayout location={location} pageLocation={pageLocation}
       navigate={navigate} dynasty={dynasty} search={search} dialogs={<DynastyDialogs dynasty={dynasty} />}>
-      <GameBoxScoreProvider dynastyId={dynasty.activeId} routeKey={location.key}>
-        <AppRoutes location={location} pageLocation={pageLocation} backgroundLocation={backgroundLocation} dynasty={dynasty} />
-      </GameBoxScoreProvider>
+      <AppRoutes location={location} pageLocation={pageLocation} backgroundLocation={backgroundLocation} dynasty={dynasty} />
     </AppLayout>
   );
 }

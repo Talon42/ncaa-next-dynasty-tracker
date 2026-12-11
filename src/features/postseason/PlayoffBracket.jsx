@@ -1,5 +1,5 @@
+import ProfileLink from "../../components/football/ProfileLink";
 import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
-import { Link } from "react-router-dom";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
 
 export default function PlayoffBracket({ playoffCols }) {
@@ -46,13 +46,13 @@ export default function PlayoffBracket({ playoffCols }) {
                   {g.bowlLogoUrl ? (
                     <img src={g.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
                   ) : null}
-                  <Link
+                  <ProfileLink
                     to={`/postseason/bowl?name=${encodeURIComponent(g.bowlName)}`}
                     style={{ color: "inherit", textDecoration: "none" }}
                     title="View bowl results"
                   >
                     <span>{g.bowlName}</span>
-                  </Link>
+                  </ProfileLink>
                 </div>
 
                     <div className="matchupRow">

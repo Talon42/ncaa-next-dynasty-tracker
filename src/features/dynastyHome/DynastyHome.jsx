@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import CardActionLink from "../../components/CardActionLink";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import DynastyScoreIdentity, { DynastyTeamRank } from "../../components/football/DynastyScoreIdentity";
 import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
 import GameTiming from "../../components/football/GameTiming";
@@ -185,7 +185,7 @@ function CoverBoxScore({ periods, sides, names, logos, championship, records, ra
       )}<th scope="col">Final</th></tr></thead>
       <tbody>{sides.map(({ id, side, final }) =>
         <tr key={id}>
-          <th scope="row"><MatchupTeamLink tgid={id} name={displayName(names, id)} seasonYear={year} openProfile className="playerIdentityText"><TeamMark teamId={id} logos={logos} />
+          <th scope="row"><MatchupTeamLink tgid={id} name={displayName(names, id)} seasonYear={year} className="playerIdentityText"><TeamMark teamId={id} logos={logos} />
             <DynastyScoreIdentity name={displayName(names, id)} rank={ranks.get(id)} record={records[id]} />
           </MatchupTeamLink></th>
           {periods.map((point) => <td key={point.period}>{point[side]}</td>)}
@@ -227,7 +227,7 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
             {playerDetails && <span className="dynastyHomeCoverPlayerDetails">{playerDetails}</span>}
           </div>}
           {award && <div className="dynastyHomeCoverFeature">
-            <span>Award spotlight</span><Link to={`/award/${encodeURIComponent(award)}`}>{award}</Link>
+            <span>Award spotlight</span><ProfileLink to={`/award/${encodeURIComponent(award)}`}>{award}</ProfileLink>
           </div>}
           {!!playerStats.length && <div className="dynastyHomeCoverStats">
             <dl aria-label={`${year} season totals`} title={`${year} season totals`}>{playerStats.map(({ stat, label, value }) =>
@@ -245,7 +245,7 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
         {game.final ? <CoverBoxScore periods={game.periods ?? []} sides={sides} names={names} logos={logos}
           championship={championship} year={year} ranks={data.pollRanks} records={magazineGameRecords(game, data.games, data.conferences)} />
           : <div className="dynastyHomeCoverTeams">{sides.map(({ id }) =>
-          <div key={id}><TeamMark teamId={id} logos={logos} /><MatchupTeamLink tgid={id} seasonYear={year} name={displayName(names, id)} openProfile className="playerIdentityPrimary">{displayName(names, id)}</MatchupTeamLink>
+          <div key={id}><TeamMark teamId={id} logos={logos} /><MatchupTeamLink tgid={id} seasonYear={year} name={displayName(names, id)} className="playerIdentityPrimary">{displayName(names, id)}</MatchupTeamLink>
             <span className="dynastyHomeCoverSide">{id === game.awayTeamId ? "Away" : "Home"}</span>
           </div>
         )}</div>}
@@ -284,7 +284,7 @@ function LeagueMatchup({ game, data, year }) {
     eventLabel: getSpecialGameLabel(game, data.names),
     winner: !final || game.awayScore === game.homeScore ? null : game.awayScore > game.homeScore ? "away" : "home",
   };
-  return <MatchupCard matchup={matchup} compact seasonYear={year} openTeamProfiles />;
+  return <MatchupCard matchup={matchup} compact seasonYear={year} />;
 }
 
 function ExpandableRows({ items, label, render, visibleCount = 5 }) {

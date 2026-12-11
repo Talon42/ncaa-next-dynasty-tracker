@@ -233,9 +233,17 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("team profile venue and attendance glyphs are decorative",
         await profileSchool.locator("svg[aria-hidden=true]").count(), 4);
       check("team modal uses the shared profile shell", await teamProfile.locator(".profilePageModalContent").count(), 1);
+      check("team popup has no season filter", await teamProfile.getByRole("combobox", { name: "Season" }).count(), 0);
+      await teamProfile.getByRole("link", { name: "Team Page", exact: true }).waitFor();
+      const teamScore = teamProfile.getByRole("button", { name: /Open box score.*Western Michigan/ }).first();
+      await teamScore.click();
+      const nestedScore = page.getByRole("dialog", { name: "Game box score", exact: true });
+      await nestedScore.getByRole("table", { name: "Line score" }).waitFor();
+      check("a score opened from a team popup replaces it in the same dialog",
+        await page.locator("dialog[open]").count(), 1);
       await page.keyboard.press("Escape");
-      await teamProfile.waitFor({ state: "hidden" });
-      check("closing team profile restores the Home edition and focus",
+      await nestedScore.waitFor({ state: "hidden" });
+      check("closing a nested detail restores the Home edition and original focus",
         [await editionSelect.inputValue(), await teamHomeLink.evaluate((link) => document.activeElement === link)], ["6", true]);
       const lastGame = team.getByRole("region", { name: "Last game" });
       const upcomingGame = team.getByRole("region", { name: "Next game preview" });

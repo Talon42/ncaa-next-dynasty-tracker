@@ -1,6 +1,7 @@
+import ProfileLink from "../components/football/ProfileLink";
 import { NavIcon } from "./NavigationLinks";
 
-export default function GlobalSearch({ search, navigate, backgroundLocation, pageLocation, presentation = "sidebar" }) {
+export default function GlobalSearch({ search, onSelect, presentation = "sidebar" }) {
   const { searchQuery, setSearchQuery, searchResults, searchLoading } = search;
   const inline = presentation === "inline";
   return (
@@ -21,19 +22,15 @@ export default function GlobalSearch({ search, navigate, backgroundLocation, pag
             <span className="kicker">Searching...</span>
           ) : searchResults.length ? (
             searchResults.map((r) => (
-              <a
+              <ProfileLink
                 key={`${r.type}-${r.href}`}
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  const isProfile = r.type === "Player" || r.type === "Coach";
-                  navigate(r.href, isProfile && !backgroundLocation ? { state: { backgroundLocation: pageLocation } } : undefined);
-                }}
+                to={r.href}
+                onClick={onSelect}
                 title={`${r.type}: ${r.label}`}
               >
                 <span>{r.label}</span>
                 <span className="badge">{r.type}</span>
-              </a>
+              </ProfileLink>
             ))
           ) : (
             <span className="kicker">No matches.</span>

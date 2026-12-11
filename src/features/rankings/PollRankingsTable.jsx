@@ -1,5 +1,5 @@
+import ProfileLink from "../../components/football/ProfileLink";
 import TeamCell from "../../components/football/TeamCell";
-import { Link } from "react-router-dom";
 
 export default function PollRankingsTable({ sortedRows }) {
   return (
@@ -22,14 +22,14 @@ export default function PollRankingsTable({ sortedRows }) {
                   {r.rank ?? "-"}
                 </td>
                 <td data-label="Team">
-                  <Link to={`/team/${r.tgid}`} style={{ color: "inherit", textDecoration: "none" }}>
+                  <ProfileLink to={`/team/${r.tgid}`} style={{ color: "inherit", textDecoration: "none" }}>
                     <TeamCell name={r.name} logoUrl={r.logoUrl} />
-                  </Link>
+                  </ProfileLink>
                 </td>
                 <td data-label="W/L">{r.recordText}</td>
                 <td data-label="Bowl">
                   {r.bowlName ? (
-                    <Link
+                    <ProfileLink
                       to={`/postseason/bowl?name=${encodeURIComponent(r.bowlName)}`}
                       className="tableLink tableLogoLabel"
                       title="View bowl results"
@@ -44,7 +44,7 @@ export default function PollRankingsTable({ sortedRows }) {
                         />
                       ) : null}
                       <span>{r.bowlName}</span>
-                    </Link>
+                    </ProfileLink>
                   ) : (
                     "-"
                   )}

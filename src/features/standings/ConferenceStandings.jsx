@@ -1,9 +1,10 @@
+import ProfileLink from "../../components/football/ProfileLink";
 import { TEAM_LOGO_FALLBACK as FALLBACK_TEAM_LOGO } from "../../components/football/teamLogoFallback";
 import TeamCell from "../../components/football/TeamCell";
 import PageHeader from "../../components/PageHeader";
 // src/features/standings/ConferenceStandings.jsx
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../../database/db";
 import { getSeasonFromParamOrSaved, pickSeasonFromList, writeSeasonFilter } from "../../utils/seasonFilter";
 import { getConferenceName } from "../../domain/games/conferences";
@@ -330,13 +331,13 @@ useEffect(() => {
             rows.map((r) => (
               <tr key={r.id}>
                 <td data-label="TEAM">
-                  <Link
+                  <ProfileLink
                     to={`/team/${r.id}`}
                     style={{ color: "inherit", textDecoration: "none", display: "inline-block" }}
                     title="View team page"
                   >
                     <TeamCell name={r.name} logoUrl={r.logoUrl} />
-                  </Link>
+                  </ProfileLink>
                 </td>
                 <td data-label="OVERALL">
                   {r.OverallW}-{r.OverallL}

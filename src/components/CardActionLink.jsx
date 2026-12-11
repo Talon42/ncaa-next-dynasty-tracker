@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
 
-export default function CardActionLink({ to, children }) {
-  return <Link className="cardActionLink" to={to}>{children} <span aria-hidden="true">↗</span></Link>;
+export default function CardActionLink({ to, children, replace }) {
+  return <Link className="cardActionLink" to={to} replace={replace}>{children} <span aria-hidden="true">↗</span></Link>;
 }

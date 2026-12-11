@@ -1,6 +1,7 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { matchRoutes, Navigate, Route, Routes } from "react-router-dom";
 import BackBreadcrumb from "./BackBreadcrumb";
 import ProfilePageModal from "../components/modals/ProfilePageModal";
+import { RouteDetailActive } from "../components/football/ProfileLink";
 import Schedule from "../features/schedule/Home";
 import DynastyHome from "../features/dynastyHome/DynastyHome";
 import Team from "../features/teams/Team";
@@ -18,6 +19,23 @@ import Coach from "../features/coaches/Coach";
 import CoachesPollRankings from "../features/rankings/CoachesPollRankings";
 import PlayerAwards from "../features/awards/PlayerAwards";
 import Award from "../features/awards/Award";
+import GameBoxScore from "../features/gameBoxScore/GameBoxScore";
+
+const detailRoutes = [
+  { path: "/team/:tgid", title: "Team profile", View: Team },
+  { path: "/player/:playerUid", title: "Player profile", View: Player },
+  { path: "/coach/:ccid", title: "Coach profile", View: Coach },
+  { path: "/award/:awardName", title: "Award results", View: Award },
+  { path: "/postseason/bowl", title: "Bowl results", View: BowlResults },
+  { path: "/game/:seasonYear/:week/:awayTgid/:homeTgid", title: "Game box score",
+    size: "box-score", closeLabel: "Close box score", View: GameBoxScore },
+];
+
+function renderDetails(dynastyId, inModal, currentSeasonYear) {
+  return detailRoutes.map(({ path, View }) => (
+    <Route key={path} path={path} element={<View {...(View === GameBoxScore ? { dynastyId, inModal } : View === Team ? { inModal, currentSeasonYear } : {})} />} />
+  ));
+}
 
 function DynastyArchiveCoverage({ coverage }) {
   const entries = Object.entries(coverage ?? {});
@@ -48,6 +66,8 @@ export default function AppRoutes({
 }) {
   const { dynasties, activeId, activeDynasty, importRevision, showNewDynasty, setShowNewDynasty } = dynasty;
   const pathname = pageLocation.pathname;
+  const currentSeasonYear = activeDynasty?.loadedSaveStatus?.seasonYear ?? activeDynasty?.currentYear;
+  const detail = backgroundLocation ? matchRoutes(detailRoutes, location)?.[0]?.route : null;
   // Keep links saved before Dynasty Home took over the root route working.
   const rootQuery = new URLSearchParams(pageLocation.search);
   const legacySchedule = ["season", "week", "conf", "view"].some((key) => rootQuery.has(key));
@@ -57,56 +77,52 @@ export default function AppRoutes({
   ].includes(pathname) || pathname.startsWith("/coach/") || pathname.startsWith("/player/") || pathname.startsWith("/award/");
 
   return (
-    <main className="main shrink0">
-      {dynasties == null ? null : dynasties.length === 0 && !showNewDynasty ? (
-        <CreateDynastySplash onCreate={() => setShowNewDynasty(true)} />
-      ) : dynasties == null || dynasties.length === 0 ? null : (
-        <div
-          className={[
-            "card",
-            "routedCard",
-            isWidePage ? "routedCard--wide" : "routedCard--standard",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        >
-          <div className="breadcrumbRow">
-            <BackBreadcrumb />
+    <RouteDetailActive.Provider value={Boolean(detail)}>
+      <main className="main shrink0">
+        {dynasties == null ? null : dynasties.length === 0 && !showNewDynasty ? (
+          <CreateDynastySplash onCreate={() => setShowNewDynasty(true)} />
+        ) : dynasties == null || dynasties.length === 0 ? null : (
+          <div
+            className={[
+              "card",
+              "routedCard",
+              isWidePage ? "routedCard--wide" : "routedCard--standard",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            <div className="breadcrumbRow">
+              <BackBreadcrumb />
+            </div>
+            <DynastyArchiveCoverage coverage={activeDynasty?.seasonCoverage} />
+            <Routes key={importRevision} location={pageLocation}>
+              <Route path="/" element={legacySchedule ? <Navigate to={{ pathname: "/schedule", search: pageLocation.search }} replace /> :
+                <DynastyHome key={activeId} dynasty={activeDynasty} />} />
+              <Route path="/my-school" element={<DynastyHome key={activeId} dynasty={activeDynasty} schoolOnly />} />
+              <Route path="/schedule" element={<Schedule />} />
+              <Route path="/teams" element={<TeamsIndex />} />
+              <Route path="/team-stats" element={<TeamStats />} />
+              <Route path="/player-stats" element={<PlayerStats />} />
+              <Route path="/team-rosters" element={<TeamRosters />} />
+              <Route path="/recruiting" element={<Recruiting key={activeId} dynastyId={activeId}
+                currentYear={activeDynasty?.currentYear} offseasonRecruiting={activeDynasty?.offseasonRecruiting} />} />
+              <Route path="/coaches" element={<Coaches />} />
+              <Route path="/coaches-poll" element={<CoachesPollRankings />} />
+              <Route path="/postseason" element={<Postseason />} />
+              <Route path="/standings" element={<ConferenceStandings />} />
+              <Route path="/player-awards" element={<PlayerAwards />} />
+              {renderDetails(activeId, false, currentSeasonYear)}
+              <Route path="/import" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<div>Not found</div>} />
+            </Routes>
           </div>
-          <DynastyArchiveCoverage coverage={activeDynasty?.seasonCoverage} />
-          <Routes key={importRevision} location={pageLocation}>
-            <Route path="/" element={legacySchedule ? <Navigate to={{ pathname: "/schedule", search: pageLocation.search }} replace /> :
-              <DynastyHome key={activeId} dynasty={activeDynasty} />} />
-            <Route path="/my-school" element={<DynastyHome key={activeId} dynasty={activeDynasty} schoolOnly />} />
-            <Route path="/schedule" element={<Schedule />} />
-            <Route path="/teams" element={<TeamsIndex />} />
-            <Route path="/team/:tgid" element={<Team />} />
-            <Route path="/team-stats" element={<TeamStats />} />
-            <Route path="/player-stats" element={<PlayerStats />} />
-            <Route path="/team-rosters" element={<TeamRosters />} />
-            <Route path="/recruiting" element={<Recruiting key={activeId} dynastyId={activeId}
-              currentYear={activeDynasty?.currentYear} offseasonRecruiting={activeDynasty?.offseasonRecruiting} />} />
-            <Route path="/player/:playerUid" element={<Player />} />
-            <Route path="/coaches" element={<Coaches />} />
-            <Route path="/coaches-poll" element={<CoachesPollRankings />} />
-            <Route path="/coach/:ccid" element={<Coach />} />
-            <Route path="/postseason" element={<Postseason />} />
-            <Route path="/postseason/bowl" element={<BowlResults />} />
-            <Route path="/standings" element={<ConferenceStandings />} />
-            <Route path="/player-awards" element={<PlayerAwards />} />
-            <Route path="/award/:awardName" element={<Award />} />
-            <Route path="/import" element={<Navigate to="/" replace />} />
-            <Route path="*" element={<div>Not found</div>} />
-          </Routes>
-        </div>
-      )}
-      {backgroundLocation && (
-        <Routes location={location} key={`profile-modal-${importRevision}`}>
-          <Route path="/team/:tgid" element={<ProfilePageModal title="Team profile"><Team /></ProfilePageModal>} />
-          <Route path="/player/:playerUid" element={<ProfilePageModal title="Player profile" size="expanded"><Player /></ProfilePageModal>} />
-          <Route path="/coach/:ccid" element={<ProfilePageModal title="Coach profile" size="expanded"><Coach /></ProfilePageModal>} />
-        </Routes>
-      )}
-    </main>
+        )}
+        {detail && (
+          <ProfilePageModal title={detail.title} size={detail.size} closeLabel={detail.closeLabel} contentKey={location.key}>
+            <Routes location={location}>{renderDetails(activeId, true, currentSeasonYear)}</Routes>
+          </ProfilePageModal>
+        )}
+      </main>
+    </RouteDetailActive.Provider>
   );
 }

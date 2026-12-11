@@ -1,6 +1,6 @@
+import ProfileLink from "../../components/football/ProfileLink";
 import { TEAM_LOGO_FALLBACK as FALLBACK_TEAM_LOGO } from "../../components/football/teamLogoFallback";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { getVal } from "./teamStatValues";
 
 function TeamCell({ name, logoUrl, rank }) {
@@ -139,7 +139,7 @@ export default function TeamStatsTable({
              <tr key={r.tgid}>
                <td className="teamStatsRank" data-label="RNK">{rankLabels[index]}</td>
                <td className="teamCol" data-label="Team">
-                 <Link
+                 <ProfileLink
                    to={`/team/${r.tgid}`}
                    style={{
                      color: "inherit",
@@ -154,7 +154,7 @@ export default function TeamStatsTable({
                     logoUrl={r.logoUrl}
                     rank={r.teamRank}
                   />
-                 </Link>
+                 </ProfileLink>
                </td>
 
              {colsForTab.map((c, idx) => {

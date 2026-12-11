@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { RouteDetailActive } from "../../components/football/ProfileLink";
+import { useContext, useState } from "react";
 import PageHeader from "../../components/PageHeader";
 import { getConferenceName } from "../../domain/games/conferences";
 import RecruitProfile from "./RecruitProfile";
@@ -25,6 +26,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
   const [sortKey, setSortKey] = useState("rank");
   const [sortDir, setSortDir] = useState("asc");
   const [page, setPage] = useState(0);
+  const routeDetailActive = useContext(RouteDetailActive);
   const [selected, setSelected] = useState(null);
 
   const term = search.trim().toLowerCase();
@@ -223,7 +225,7 @@ export default function Recruiting({ dynastyId, currentYear, offseasonRecruiting
           </div>
         </>
       )}
-      {selected && <RecruitProfile dynastyId={dynastyId} recruit={selected}
+      {selected && !routeDetailActive && <RecruitProfile dynastyId={dynastyId} recruit={selected}
         positionRatingMeans={data?.positionRatingMeans} onClose={() => setSelected(null)} />}
     </div>
   );

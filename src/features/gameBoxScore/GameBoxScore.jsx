@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import ProfilePageModal from "../../components/modals/ProfilePageModal";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useDetailNavigation } from "../../components/football/ProfileLink";
 import GameTiming from "../../components/football/GameTiming";
 import TeamCell from "../../components/football/TeamCell";
 import { db } from "../../database/db";
@@ -10,26 +11,21 @@ import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { loadPostseasonLogoMap, loadTeamLogos } from "../../services/logoService";
 
-const OpenBoxScore = createContext(null);
-
-export function GameBoxScoreProvider({ dynastyId, routeKey, children }) {
-  const [selected, setSelected] = useState(null);
-  useEffect(() => { setSelected(null); }, [dynastyId, routeKey]);
-  return <OpenBoxScore.Provider value={setSelected}>
-    {children}
-    {selected && <GameBoxScore selection={selected} dynastyId={dynastyId} onClose={() => setSelected(null)} />}
-  </OpenBoxScore.Provider>;
-}
-
-export function GameBoxScoreButton({ game, seasonYear = game?.seasonYear }) {
-  const open = useContext(OpenBoxScore);
-  if (!open || !game || !Number.isInteger(Number(seasonYear)) || seasonYear === "" || seasonYear == null ||
+export function GameBoxScoreButton({ game, seasonYear = game?.seasonYear, children }) {
+  const navigate = useNavigate();
+  const navigation = useDetailNavigation({ game });
+  const inline = children != null;
+  if (!game || !Number.isInteger(Number(seasonYear)) || seasonYear === "" || seasonYear == null ||
       !Number.isInteger(game.week) || !hasCompletedMatchup(game) ||
-      !Number.isFinite(Number(game.awayScore)) || !Number.isFinite(Number(game.homeScore))) return null;
+      !Number.isFinite(Number(game.awayScore)) || !Number.isFinite(Number(game.homeScore))) return children ?? null;
   const name = game.awayName && game.homeName ? `: ${game.awayName} at ${game.homeName}` : "";
-  return <button type="button" className="gameBoxScoreHitArea" aria-haspopup="dialog"
-    aria-label={`Open box score${name}`} title="View box score"
-    onClick={() => open({ game, year: Number(seasonYear) })} />;
+  const path = [seasonYear, game.week, game.awayTgid, game.homeTgid].map(encodeURIComponent).join("/");
+  return <button type="button" className={inline ? "gameBoxScoreInline" : "gameBoxScoreHitArea"}
+    aria-label={inline ? undefined : `Open box score${name}`} title="View box score"
+    onClick={() => navigate(`/game/${path}`, navigation)}>
+    {inline && <span className="profileScreenReaderOnly">Open box score{name}: </span>}
+    {children}
+  </button>;
 }
 
 function detailText(line) {
@@ -69,8 +65,11 @@ function LineScore({ game, teams, records, logos }) {
   </div>;
 }
 
-function GameBoxScore({ selection, dynastyId, onClose }) {
-  const { game: card, year } = selection;
+export default function GameBoxScore({ dynastyId, inModal = false }) {
+  const { seasonYear, week, awayTgid, homeTgid } = useParams();
+  const location = useLocation();
+  const card = location.state?.game;
+  const year = Number(seasonYear);
   const [details, setDetails] = useState(null);
   useEffect(() => {
     let active = true;
@@ -87,33 +86,33 @@ function GameBoxScore({ selection, dynastyId, onClose }) {
     return () => { active = false; };
   }, [dynastyId, year]);
 
-  const archived = details?.games.find((game) => game.week === card.week && String(game.awayTgid) === String(card.awayTgid) &&
-    String(game.homeTgid) === String(card.homeTgid) && Number(game.awayScore) === Number(card.awayScore) &&
-    Number(game.homeScore) === Number(card.homeScore) && hasCompletedMatchup(game));
+  const archived = details?.games.find((game) => game.week === Number(week) &&
+    String(game.awayTgid) === awayTgid && String(game.homeTgid) === homeTgid && hasCompletedMatchup(game) &&
+    (!card || (Number(game.awayScore) === Number(card.awayScore) && Number(game.homeScore) === Number(card.homeScore))));
   const game = archived ? { ...card, ...archived } : card;
+  if (!game) return <p className="kicker">{details ? "No completed game was found in this dynasty." : "Loading archived game details…"}</p>;
   const away = String(game.awayTgid);
   const home = String(game.homeTgid);
   const schoolNames = new Map((details?.teams ?? []).map((team) => [String(team.tgid), team.tdna || team.tmna]));
   const teams = new Map(schoolNames);
-  teams.set(away, card.awayName || teams.get(away) || `Team ${away}`);
-  teams.set(home, card.homeName || teams.get(home) || `Team ${home}`);
+  teams.set(away, card?.awayName || teams.get(away) || `Team ${away}`);
+  teams.set(home, card?.homeName || teams.get(home) || `Team ${home}`);
   const logos = new Map((details?.logos ?? []).map(({ tgid, url }) => [String(tgid), url]));
-  if (card.awayLogo) logos.set(away, card.awayLogo);
-  if (card.homeLogo) logos.set(home, card.homeLogo);
+  if (card?.awayLogo) logos.set(away, card?.awayLogo);
+  if (card?.homeLogo) logos.set(home, card?.homeLogo);
   const conferences = new Map((details?.teams ?? []).map((team) => [String(team.tgid), String(team.cgid ?? "")]));
   const records = details ? gameFinalRecords(game, details.games, conferences) : {};
   const standouts = game.boxScore?.standouts ?? [];
-  const postseasonName = game.bowlName || card.bowlName ||
-    (getCfpRound({ bowlName: card.eventLabel, week: game.week }) ? card.eventLabel : "");
+  const postseasonName = game.bowlName || card?.bowlName ||
+    (getCfpRound({ bowlName: card?.eventLabel, week: game.week }) ? card?.eventLabel : "");
   const eventGame = postseasonName ? { ...game, bowlName: postseasonName } : game;
-  const event = getSpecialGameLabel(eventGame, schoolNames) || card.eventLabel || getSpecialGameLabel(eventGame, teams);
+  const event = getSpecialGameLabel(eventGame, schoolNames) || card?.eventLabel || getSpecialGameLabel(eventGame, teams);
   const playoffRound = getCfpRound({ bowlName: postseasonName, week: game.week });
   const resolveEventLogo = createPostseasonLogoResolver(details?.postseasonLogos ?? new Map());
   const eventLogo = resolveEventLogo(isNationalChampionshipBowl(postseasonName) ? "National Championship" : postseasonName) ||
-    card.bowlLogoUrl || (playoffRound ? resolveEventLogo("CFB Playoff") : "");
-  return <ProfilePageModal title="Game box score" size="box-score" closeLabel="Close box score" onClose={onClose}>
-    <div className="gameBoxScore">
-      <h2 className="profileScreenReaderOnly">{teams.get(away)} at {teams.get(home)}</h2>
+    card?.bowlLogoUrl || (playoffRound ? resolveEventLogo("CFB Playoff") : "");
+  return <div className="gameBoxScore">
+      <h2 className={inModal ? "profileScreenReaderOnly" : undefined}>{teams.get(away)} at {teams.get(home)}</h2>
       <div className="gameBoxScoreMeta">
         <p className="kicker">{year} · Week {game.week}</p>
         {eventLogo && <img key={eventLogo} className="gameBoxScoreEventLogo" src={eventLogo}
@@ -139,6 +138,5 @@ function GameBoxScore({ selection, dynastyId, onClose }) {
       </section>}
       {details && !game.boxScore?.periods?.length && !game.periods?.length && !standouts.length &&
         <p className="kicker">Only the final was archived. Refresh the original dynasty save to import any available game details.</p>}
-    </div>
-  </ProfilePageModal>;
+  </div>;
 }

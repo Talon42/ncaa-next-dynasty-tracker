@@ -1,6 +1,5 @@
 import { approvalLabel } from "./coachApproval";
 import TeamCell from "../../components/football/TeamCell";
-import { Link } from "react-router-dom";
 import ProfileLink from "../../components/football/ProfileLink";
 import StarGlyphs from "../../components/football/StarGlyphs";
 
@@ -127,9 +126,9 @@ export default function CoachesTable({ clickSort, sortIndicator, sortedRows }) {
                     <TeamCell name={r.teamName} logoUrl={r.teamLogo} />
                   </div>
                 ) : (
-                  <Link to={`/team/${r.tgid}`} style={{ color: "inherit", textDecoration: "none" }}>
+                  <ProfileLink to={`/team/${r.tgid}`} style={{ color: "inherit", textDecoration: "none" }}>
                     <TeamCell name={r.teamName} logoUrl={r.teamLogo} />
-                  </Link>
+                  </ProfileLink>
                 )}
               </td>
               <td data-label="Record" className="statCol">

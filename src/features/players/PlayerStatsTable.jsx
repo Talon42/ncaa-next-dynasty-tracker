@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import ProfileLink from "../../components/football/ProfileLink";
 import { classLabel, formatStat, getGpForTab, positionLabel } from "../../domain/players/playerStatsUtils";
 import { normalizeTab, valueForStat } from "./playerStatValues";
@@ -367,7 +366,7 @@ export default function PlayerStatsTable({
                 <td data-label="Player" className="playerStatsNameCol">
                   <div className="playerIdentityCell">
                     {r.tgid && r.logoUrl ? (
-                      <Link
+                      <ProfileLink
                         to={`/team/${r.tgid}`}
                         className="playerIdentityLogoLink"
                         title={r.teamName}
@@ -379,7 +378,7 @@ export default function PlayerStatsTable({
                           loading="lazy"
                           referrerPolicy="no-referrer"
                         />
-                      </Link>
+                      </ProfileLink>
                     ) : null}
                     <span className="playerIdentityText">
                       {r.playerUid ? (

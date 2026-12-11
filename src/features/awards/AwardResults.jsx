@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import ProfileLink from "../../components/football/ProfileLink";
 import { awardStatsForPlayerRow } from "./awardWinnerStats";
 import { isHeismanAwardName, awardShortLabel } from "./awardLabels";
@@ -50,9 +49,9 @@ export function AwardWinnersTable({
                       ) : null}
                       {seasonYear == null && !isSingleAwardMode ? <span className="badge">{x.rowSeasonYear ?? "-"}</span> : null}
                       {awardName ? (
-                        <Link className="tableLink selectableText" to={`/award/${encodeURIComponent(awardName)}`}>
+                        <ProfileLink className="tableLink selectableText" to={`/award/${encodeURIComponent(awardName)}`}>
                           {awardName}
-                        </Link>
+                        </ProfileLink>
                       ) : (
                         <span className="selectableText tableNonInteractiveText">{awardName}</span>
                       )}
@@ -163,12 +162,12 @@ export function AwardShowcase({ filteredAwards, awardLogoMap, overrideByTgid, lo
                 </div>
                 <div className="awardShowcaseRight">
                   <div className="awardShowcaseTitleRow">
-                    <Link
+                    <ProfileLink
                       className="tableLink awardShowcaseTitle selectableText"
                       to={`/award/${encodeURIComponent(awardName)}`}
                     >
                       {awardName}
-                    </Link>
+                    </ProfileLink>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <div className="badge">{seasonYear == null ? (x.rowSeasonYear ?? "-") : seasonYear}</div>
                     </div>

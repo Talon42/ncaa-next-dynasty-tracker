@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import ProfileLink from "../../components/football/ProfileLink";
 import { ONE_DECIMAL_KEYS, classLabel, derivedValue, formatStat } from "../../domain/players/playerStatsUtils";
 import { valueForStat } from "./playerProfileStats";
 
@@ -120,7 +120,7 @@ export default function PlayerSeasonStatsTable({
                 <td>{row.seasonYear}</td>
                 <td>
                   {tgid ? (
-                    <Link
+                    <ProfileLink
                       to={`/team/${tgid}?season=${row.seasonYear}`}
                       style={{ color: "inherit", textDecoration: "none" }}
                     >
@@ -136,7 +136,7 @@ export default function PlayerSeasonStatsTable({
                         ) : null}
                         <span>{teamLabel}</span>
                       </div>
-                    </Link>
+                    </ProfileLink>
                   ) : (
                     <div className="teamCell tableNonInteractiveText">
                       {logoUrl ? (
@@ -208,7 +208,7 @@ export default function PlayerSeasonStatsTable({
               <tr key={`team-${team.tgid}`}>
                 <td>Team Total</td>
                 <td>
-                  <Link
+                  <ProfileLink
                     to={`/team/${team.tgid}?season=${team.lastSeason || team.firstSeason}`}
                     style={{ color: "inherit", textDecoration: "none" }}
                   >
@@ -224,7 +224,7 @@ export default function PlayerSeasonStatsTable({
                       ) : null}
                       <span>{teamLabel}</span>
                     </div>
-                  </Link>
+                  </ProfileLink>
                 </td>
                 <td></td>
                 <td className="centerCol">{teamGp > 0 ? teamGp : "-"}</td>

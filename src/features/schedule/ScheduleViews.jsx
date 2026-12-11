@@ -1,3 +1,4 @@
+import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
 import MatchupCard from "../../components/football/MatchupCard";
 import TeamCell from "../../components/football/TeamCell";
 import { Fragment } from "react";
@@ -38,7 +39,7 @@ export function ScheduleTable({ groups }) {
               {group.rows.map((r, idx) => (
                 <tr key={`${r.week}-${idx}`}>
                   <td>
-                    <MatchupTeamLink tgid={r.leftTgid} name={r.leftName} isExhibition={r.isExhibition} className="matchupTeam">
+                    <MatchupTeamLink tgid={r.leftTgid} name={r.leftName} isExhibition={r.isExhibition} seasonYear={r.seasonYear} className="matchupTeam">
                       <TeamCell name={r.leftName} logoUrl={r.leftLogo} />
                     </MatchupTeamLink>
                   </td>
@@ -50,10 +51,10 @@ export function ScheduleTable({ groups }) {
                         {r.bowlName}
                       </span>
                     ) : null}
-                    {r.leftScore ?? "-"} - {r.rightScore ?? "-"}
+                    <GameBoxScoreButton game={r}>{r.leftScore ?? "-"} - {r.rightScore ?? "-"}</GameBoxScoreButton>
                   </td>
                   <td>
-                    <MatchupTeamLink tgid={r.rightTgid} name={r.rightName} isExhibition={r.isExhibition} className="matchupTeam">
+                    <MatchupTeamLink tgid={r.rightTgid} name={r.rightName} isExhibition={r.isExhibition} seasonYear={r.seasonYear} className="matchupTeam">
                       <TeamCell name={r.rightName} logoUrl={r.rightLogo} />
                     </MatchupTeamLink>
                   </td>

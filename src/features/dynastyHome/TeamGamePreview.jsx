@@ -43,7 +43,7 @@ function GameMatchup({ game, teamId, data, year, editionWeek, final = false, sho
     <ul className="dynastyHomeGameTeams" aria-label={final ? "Final score" : "Matchup"}>
       {sides.map(([side, id]) =>
         <li key={id} data-user-team={id === teamId}>
-          <MatchupTeamLink tgid={id} name={nameOf(data, id)} seasonYear={year} className="dynastyHomeGameTeam" openProfile>
+          <MatchupTeamLink tgid={id} name={nameOf(data, id)} seasonYear={year} className="dynastyHomeGameTeam">
             <TeamLogo data={data} id={id} />
             <DynastyScoreIdentity name={nameOf(data, id)} rank={data.pollRanks.get(id)} record={records[id]}
               recordTitle={final ? undefined : "Record entering this matchup in the selected edition"} />

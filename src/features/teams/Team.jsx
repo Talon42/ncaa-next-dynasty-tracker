@@ -1,6 +1,7 @@
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
+import CardActionLink from "../../components/CardActionLink";
 import ProfileLink from "../../components/football/ProfileLink";
 import { db, getActiveDynastyId } from "../../database/db";
 import { readSeasonFilter, writeSeasonFilter } from "../../utils/seasonFilter";
@@ -56,7 +57,7 @@ async function fetchTeamGamesAllSeasons(dynastyId, teamTgid) {
   return match;
 }
 
-export default function Team() {
+export default function Team({ inModal = false, currentSeasonYear } = {}) {
   const { tgid } = useParams();
   const location = useLocation();
   const teamTgid = isSeniorBowlTeam(tgid) ? "" : String(tgid ?? "");
@@ -65,7 +66,8 @@ export default function Team() {
 
   const [availableSeasons, setAvailableSeasons] = useState([]);
   const [teamGamesAll, setTeamGamesAll] = useState([]);
-  const [seasonYear, setSeasonYear] = useState("All");
+  const modalSeason = Number.isInteger(Number(currentSeasonYear)) && Number(currentSeasonYear) > 0 ? String(Number(currentSeasonYear)) : "";
+  const [seasonYear, setSeasonYear] = useState(inModal ? modalSeason : "All");
 
   const [teamName, setTeamName] = useState("");
   const [teamLogo, setTeamLogo] = useState(FALLBACK_LOGO);
@@ -108,7 +110,7 @@ export default function Team() {
 useEffect(() => {
   if (!dynastyId || !teamTgid) {
     setAvailableSeasons([]);
-    setSeasonYear("All");
+    setSeasonYear(inModal ? modalSeason : "All");
     setTeamGamesAll([]);
     setSeasonRecordByYear(new Map());
     return;
@@ -141,7 +143,9 @@ useEffect(() => {
     const params = new URLSearchParams(location.search);
     const paramSeasonRaw = params.get("season");
     const paramSeason = paramSeasonRaw ? Number(paramSeasonRaw) : null;
-    if (paramSeason != null && Number.isFinite(paramSeason) && years.includes(paramSeason)) {
+    if (inModal) {
+      setSeasonYear(modalSeason || String(years[0] ?? ""));
+    } else if (paramSeason != null && Number.isFinite(paramSeason) && years.includes(paramSeason)) {
       setSeasonYear(String(paramSeason));
       writeSeasonFilter(String(paramSeason));
     } else {
@@ -179,11 +183,11 @@ useEffect(() => {
   return () => {
     alive = false;
   };
-  }, [dynastyId, teamTgid, location.search]);
+  }, [dynastyId, teamTgid, location.search, inModal, modalSeason]);
 
   useEffect(() => {
-    writeSeasonFilter(seasonYear);
-  }, [seasonYear]);
+    if (!inModal) writeSeasonFilter(seasonYear);
+  }, [seasonYear, inModal]);
 
   // Load header + rows/sections (supports Season = All)
   useEffect(() => {
@@ -331,6 +335,7 @@ useEffect(() => {
               bowlName,
               bowlLogoUrl,
               outcome,
+              game: { ...g, bowlLogoUrl, awayName: nameByTgid.get(String(g.awayTgid)), homeName: nameByTgid.get(String(g.homeTgid)) },
               // Always show the selected team's score first (not home/away order).
               result: hasScore && teamScore != null && oppScore != null ? `${teamScore} - ${oppScore}` : "—",
             };
@@ -361,7 +366,7 @@ useEffect(() => {
     return () => { active = false; };
   }, [dynastyId, teamTgid, seasonYear, availableSeasons, teamGamesAll, postseasonLogoMap]);
 
-  const hasSeasons = availableSeasons.length > 0;
+  const hasSeasons = inModal ? availableSeasons.includes(Number(seasonYear)) : availableSeasons.length > 0;
   const seasonOptions = useMemo(() => availableSeasons.map(String), [availableSeasons]);
 
   const recordTextForYear = (year) => {
@@ -430,7 +435,7 @@ useEffect(() => {
 
       <div className="teamProfileScheduleControls">
         <h3>Schedule / Results</h3>
-        <select
+        {inModal ? <CardActionLink to={`/team/${teamTgid}${seasonYear ? `?season=${seasonYear}` : ""}`} replace>Team Page</CardActionLink> : <select
           value={seasonYear}
           onChange={(e) => {
             const next = e.target.value;
@@ -452,12 +457,12 @@ useEffect(() => {
               ))}
             </>
           )}
-        </select>
+        </select>}
       </div>
 
       {!hasSeasons ? (
         <p className="kicker">
-          This team has no games yet. Use <b>Refresh Dynasty</b> to load your save.
+          {inModal ? "No games are saved for the current season." : <>This team has no games yet. Use <b>Refresh Dynasty</b> to load your save.</>}
         </p>
       ) : seasonYear === "All" ? (
         <TeamSeasonResults

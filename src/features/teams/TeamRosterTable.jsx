@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import ProfileLink from "../../components/football/ProfileLink";
 import { classLabel, positionLabel } from "../../domain/players/playerStatsUtils";
 
@@ -107,7 +106,7 @@ export default function TeamRosterTable({
                 <td data-label="NAME" className="playerStatsNameCol">
                   <div className="playerIdentityCell">
                   {showTeamLogo && r.logoUrl ? (
-                    <Link
+                    <ProfileLink
                       to={`/team/${r.tgid}`}
                       className="playerIdentityLogoLink"
                       title={r.teamName}
@@ -123,7 +122,7 @@ export default function TeamRosterTable({
                           e.currentTarget.style.display = "none";
                         }}
                       />
-                    </Link>
+                    </ProfileLink>
                   ) : null}
                   <span className="playerIdentityText">
                     {r.playerUid ? (

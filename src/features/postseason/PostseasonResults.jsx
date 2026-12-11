@@ -1,7 +1,7 @@
+import ProfileLink from "../../components/football/ProfileLink";
 import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import { Fragment, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
 
 function TeamCell({ name, logoUrl, showFallback = true }) {
@@ -53,17 +53,17 @@ export function renderMatchupCards(list, seasonValue) {
                     {r.bowlLogoUrl ? (
                       <img className="matchupLogo" src={r.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
                     ) : null}
-                    <Link
+                    <ProfileLink
                       to={`/postseason/bowl?name=${encodeURIComponent(r.bowlName)}`}
                       style={{ color: "inherit", textDecoration: "none" }}
                       title="View bowl results"
                     >
                       {r.bowlName}
-                    </Link>
+                    </ProfileLink>
                   </div>
 
                   <div className="matchupRow">
-                    <MatchupTeamLink tgid={r.awayTgid} name={r.awayName} isExhibition={r.isExhibition} className="matchupTeam">
+                    <MatchupTeamLink tgid={r.awayTgid} name={r.awayName} isExhibition={r.isExhibition} seasonYear={r.seasonYear} className="matchupTeam">
                       {String(r.awayTgid) !== "511" ? <img className="matchupLogo" src={r.awayLogo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}
                       <span className="matchupTeamName">{r.awayName}</span>
                     </MatchupTeamLink>
@@ -77,7 +77,7 @@ export function renderMatchupCards(list, seasonValue) {
                   </div> : null}
 
                   <div className="matchupRow">
-                    <MatchupTeamLink tgid={r.homeTgid} name={r.homeName} isExhibition={r.isExhibition} className="matchupTeam">
+                    <MatchupTeamLink tgid={r.homeTgid} name={r.homeName} isExhibition={r.isExhibition} seasonYear={r.seasonYear} className="matchupTeam">
                       {String(r.homeTgid) !== "511" ? <img className="matchupLogo" src={r.homeLogo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}
                       <span className="matchupTeamName">{r.homeName}</span>
                     </MatchupTeamLink>
@@ -107,17 +107,17 @@ export function renderMatchupCards(list, seasonValue) {
             {r.bowlLogoUrl ? (
               <img className="matchupLogo" src={r.bowlLogoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
             ) : null}
-            <Link
+            <ProfileLink
               to={`/postseason/bowl?name=${encodeURIComponent(r.bowlName)}`}
               style={{ color: "inherit", textDecoration: "none" }}
               title="View bowl results"
             >
               {r.bowlName}
-            </Link>
+            </ProfileLink>
           </div>
 
           <div className="matchupRow">
-            <MatchupTeamLink tgid={r.awayTgid} name={r.awayName} isExhibition={r.isExhibition} className="matchupTeam">
+            <MatchupTeamLink tgid={r.awayTgid} name={r.awayName} isExhibition={r.isExhibition} seasonYear={r.seasonYear} className="matchupTeam">
               {String(r.awayTgid) !== "511" ? <img className="matchupLogo" src={r.awayLogo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}
               <span className="matchupTeamName">{r.awayName}</span>
             </MatchupTeamLink>
@@ -131,7 +131,7 @@ export function renderMatchupCards(list, seasonValue) {
           </div> : null}
 
           <div className="matchupRow">
-            <MatchupTeamLink tgid={r.homeTgid} name={r.homeName} isExhibition={r.isExhibition} className="matchupTeam">
+            <MatchupTeamLink tgid={r.homeTgid} name={r.homeName} isExhibition={r.isExhibition} seasonYear={r.seasonYear} className="matchupTeam">
               {String(r.homeTgid) !== "511" ? <img className="matchupLogo" src={r.homeLogo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}
               <span className="matchupTeamName">{r.homeName}</span>
             </MatchupTeamLink>
@@ -264,7 +264,7 @@ export function renderBowlFilteredTable(
                       {showGameColumn ? (
                       <td>
                         {r.bowlName ? (
-                          <Link
+                          <ProfileLink
                             to={`/postseason/bowl?name=${encodeURIComponent(r.bowlName)}`}
                             style={{ color: "inherit", textDecoration: "none" }}
                             title="View bowl results"
@@ -281,14 +281,14 @@ export function renderBowlFilteredTable(
                               ) : null}
                               <span>{normalizeBowlLabel(r.bowlName)}</span>
                             </span>
-                          </Link>
+                          </ProfileLink>
                         ) : (
                           "-"
                         )}
                       </td>
                       ) : null}
                       <td>
-                        <MatchupTeamLink tgid={r.leftTgid || r.awayTgid} name={r.leftName || r.awayName} isExhibition={r.isExhibition} className="matchupTeam">
+                        <MatchupTeamLink tgid={r.leftTgid || r.awayTgid} name={r.leftName || r.awayName} isExhibition={r.isExhibition} seasonYear={r.seasonYear} className="matchupTeam">
                         <TeamCell
                           name={r.leftName || r.awayName}
                           logoUrl={r.leftLogo || r.awayLogo}
@@ -299,10 +299,10 @@ export function renderBowlFilteredTable(
                       <td>{r.leftRecord || "-"}</td>
                       {showConfRecord ? <td>{r.leftConfRecord || "-"}</td> : null}
                       <td>
-                        {(r.leftScore ?? r.awayScore) ?? "-"} - {(r.rightScore ?? r.homeScore) ?? "-"}
+                        <GameBoxScoreButton game={r}>{(r.leftScore ?? r.awayScore) ?? "-"} - {(r.rightScore ?? r.homeScore) ?? "-"}</GameBoxScoreButton>
                       </td>
                       <td>
-                        <MatchupTeamLink tgid={r.rightTgid || r.homeTgid} name={r.rightName || r.homeName} isExhibition={r.isExhibition} className="matchupTeam">
+                        <MatchupTeamLink tgid={r.rightTgid || r.homeTgid} name={r.rightName || r.homeName} isExhibition={r.isExhibition} seasonYear={r.seasonYear} className="matchupTeam">
                           <TeamCell
                             name={r.rightName || r.homeName}
                             logoUrl={r.rightLogo || r.homeLogo}
@@ -344,7 +344,7 @@ export function renderBowlFilteredTable(
                       {showGameColumn ? (
                         <td>
                           {r.bowlName ? (
-                            <Link
+                            <ProfileLink
                               to={`/postseason/bowl?name=${encodeURIComponent(r.bowlName)}`}
                               style={{ color: "inherit", textDecoration: "none" }}
                               title="View bowl results"
@@ -361,14 +361,14 @@ export function renderBowlFilteredTable(
                                 ) : null}
                                 <span>{normalizeBowlLabel(r.bowlName)}</span>
                               </span>
-                            </Link>
+                            </ProfileLink>
                           ) : (
                             "-"
                           )}
                       </td>
                       ) : null}
                       <td>
-                        <MatchupTeamLink tgid={r.leftTgid || r.awayTgid} name={r.leftName || r.awayName} isExhibition={r.isExhibition} className="matchupTeam">
+                        <MatchupTeamLink tgid={r.leftTgid || r.awayTgid} name={r.leftName || r.awayName} isExhibition={r.isExhibition} seasonYear={r.seasonYear} className="matchupTeam">
                         <TeamCell
                           name={r.leftName || r.awayName}
                           logoUrl={r.leftLogo || r.awayLogo}
@@ -379,10 +379,10 @@ export function renderBowlFilteredTable(
                       <td>{r.leftRecord || "-"}</td>
                       {showConfRecord ? <td>{r.leftConfRecord || "-"}</td> : null}
                       <td>
-                        {(r.leftScore ?? r.awayScore) ?? "-"} - {(r.rightScore ?? r.homeScore) ?? "-"}
+                        <GameBoxScoreButton game={r}>{(r.leftScore ?? r.awayScore) ?? "-"} - {(r.rightScore ?? r.homeScore) ?? "-"}</GameBoxScoreButton>
                       </td>
                       <td>
-                        <MatchupTeamLink tgid={r.rightTgid || r.homeTgid} name={r.rightName || r.homeName} isExhibition={r.isExhibition} className="matchupTeam">
+                        <MatchupTeamLink tgid={r.rightTgid || r.homeTgid} name={r.rightName || r.homeName} isExhibition={r.isExhibition} seasonYear={r.seasonYear} className="matchupTeam">
                         <TeamCell
                           name={r.rightName || r.homeName}
                           logoUrl={r.rightLogo || r.homeLogo}

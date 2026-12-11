@@ -1,5 +1,6 @@
+import { GameBoxScoreButton } from "../gameBoxScore/GameBoxScore";
+import ProfileLink from "../../components/football/ProfileLink";
 import TeamCell from "../../components/football/TeamCell";
-import { Link } from "react-router-dom";
 
 function OutcomeBadge({ outcome }) {
   if (!outcome) return null;
@@ -81,7 +82,7 @@ export function TeamSeasonResults({ seasonSections, lastPostseasonWinFor, record
                           {r.isHome ? "vs" : "@"}
                         </span>
 
-                        <Link
+                        <ProfileLink
                           to={`/team/${r.oppTgid}`}
                           style={{
                             color: "inherit",
@@ -91,12 +92,11 @@ export function TeamSeasonResults({ seasonSections, lastPostseasonWinFor, record
                           title="View opponent team page"
                         >
                           <TeamCell name={r.oppName} logoUrl={r.oppLogo} />
-                        </Link>
+                        </ProfileLink>
                       </div>
                     </td>
                     <td data-label="Result">
-                      <OutcomeBadge outcome={r.outcome} />
-                      {r.result}
+                      <GameBoxScoreButton game={r.game}><OutcomeBadge outcome={r.outcome} />{r.result}</GameBoxScoreButton>
                     </td>
                   </tr>
                 ))}
@@ -147,7 +147,7 @@ export function TeamResultsTable({ rows }) {
                     {r.isHome ? "vs" : "@"}
                   </span>
 
-                  <Link
+                  <ProfileLink
                     to={`/team/${r.oppTgid}`}
                     style={{
                       color: "inherit",
@@ -157,12 +157,11 @@ export function TeamResultsTable({ rows }) {
                     title="View opponent team page"
                   >
                     <TeamCell name={r.oppName} logoUrl={r.oppLogo} />
-                  </Link>
+                  </ProfileLink>
                 </div>
               </td>
               <td data-label="Result">
-                <OutcomeBadge outcome={r.outcome} />
-                {r.result}
+                <GameBoxScoreButton game={r.game}><OutcomeBadge outcome={r.outcome} />{r.result}</GameBoxScoreButton>
               </td>
             </tr>
           ))}

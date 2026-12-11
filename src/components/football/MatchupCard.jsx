@@ -14,7 +14,7 @@ function CompactMatchupMark({ name, src }) {
   </span>;
 }
 
-export default function MatchupCard({ matchup, compact = false, seasonYear, openTeamProfiles = false }) {
+export default function MatchupCard({ matchup, compact = false, seasonYear }) {
   const r = matchup;
   const final = r.awayScore != null && r.homeScore != null;
   return (
@@ -31,7 +31,7 @@ export default function MatchupCard({ matchup, compact = false, seasonYear, open
         <Fragment key={side}>
           <div className="matchupRow">
             <MatchupTeamLink tgid={r[side + "Tgid"]} name={r[side + "Name"]} isExhibition={r.isExhibition}
-              seasonYear={seasonYear} className="matchupTeam" openProfile={openTeamProfiles}>
+              seasonYear={seasonYear} className="matchupTeam">
               {compact ? <CompactMatchupMark name={r[side + "Name"]} src={r[side + "Logo"]} /> :
                 r[side + "Logo"] && <img className="matchupLogo" src={r[side + "Logo"]} alt="" loading="lazy" referrerPolicy="no-referrer" />}
               {compact && !final && r[side + "Rank"] && <small className="dynastyHomeRank">#{r[side + "Rank"]} </small>}

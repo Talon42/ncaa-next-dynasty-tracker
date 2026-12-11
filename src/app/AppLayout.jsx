@@ -19,7 +19,7 @@ function DynastyActions({ dynasty }) {
   );
 }
 
-function CompactToolbar({ dynasty, pathname, navigate, search, backgroundLocation, pageLocation, location }) {
+function CompactToolbar({ dynasty, pathname, navigate, search, location }) {
   const [openPanel, setOpenPanel] = useState(null);
   const toolbarRef = useRef(null);
   const { activeDynasty, setShowDynastyManager, source } = dynasty;
@@ -52,8 +52,7 @@ function CompactToolbar({ dynasty, pathname, navigate, search, backgroundLocatio
         <CompactNavigation pathname={pathname} navigate={navigate}
           openGroup={openPanel}
           setOpenGroup={(group) => setOpenPanel(group)} />
-        <GlobalSearch search={search} navigate={(href, options) => { navigate(href, options); setOpenPanel(null); }}
-          backgroundLocation={backgroundLocation} pageLocation={pageLocation} presentation="inline" />
+        <GlobalSearch search={search} onSelect={() => setOpenPanel(null)} presentation="inline" />
         <div className="compactToolbarDivider" aria-hidden="true" />
         <DynastyStatusCard dynasty={activeDynasty} compact presentation="toolbar" />
         <div className="compactToolbarActions">
@@ -83,15 +82,15 @@ function Sidebar({ dynasty, pathname, navigate, search }) {
   );
 }
 
-export default function AppLayout({ location, pageLocation, backgroundLocation, navigate, dynasty, search, children, dialogs }) {
+export default function AppLayout({ location, pageLocation, navigate, dynasty, search, children, dialogs }) {
   return (
     <div className="shell">
       <TableScrollEnhancer />
       <CompactToolbar dynasty={dynasty} pathname={pageLocation.pathname} navigate={navigate} search={search}
-        backgroundLocation={backgroundLocation} pageLocation={pageLocation} location={location} />
+        location={location} />
       {!dynasty.clearingStorage && <div className="container"><div className="shellGrid">
         <Sidebar dynasty={dynasty} pathname={pageLocation.pathname} navigate={navigate}
-          search={<GlobalSearch search={search} navigate={navigate} backgroundLocation={backgroundLocation} pageLocation={pageLocation} />} />
+          search={<GlobalSearch search={search} />} />
         {children}
       </div></div>}
       {dialogs}

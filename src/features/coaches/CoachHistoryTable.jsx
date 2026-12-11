@@ -1,5 +1,5 @@
+import ProfileLink from "../../components/football/ProfileLink";
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
-import { Link } from "react-router-dom";
 
 export default function CoachHistoryTable({ seasonRows }) {
   return (
@@ -20,7 +20,7 @@ export default function CoachHistoryTable({ seasonRows }) {
             <tr key={`${r.seasonYear}-${r.teamName}`}>
               <td data-label="Year">{r.seasonYear}</td>
               <td data-label="Team">
-                <Link
+                <ProfileLink
                   to={`/team/${r.tgid}?season=${encodeURIComponent(String(r.seasonYear))}`}
                   style={{ color: "inherit", textDecoration: "none" }}
                 >
@@ -37,7 +37,7 @@ export default function CoachHistoryTable({ seasonRows }) {
                     />
                     <span>{r.teamName}</span>
                   </div>
-                </Link>
+                </ProfileLink>
               </td>
               <td data-label="Record" className="statCol">{r.record}</td>
               <td data-label="Conf Record" className="statCol">{r.confRecord}</td>
@@ -46,7 +46,7 @@ export default function CoachHistoryTable({ seasonRows }) {
                 {r.postseason.length ? (
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     {r.postseason.map((p, idx) => (
-                      <Link
+                      <ProfileLink
                         key={`${r.seasonYear}-${idx}`}
                         to={`/postseason/bowl?name=${encodeURIComponent(String(p.bowlName ?? ""))}`}
                         title={String(p.bowlName ?? "")}
@@ -69,7 +69,7 @@ export default function CoachHistoryTable({ seasonRows }) {
                           </span>
                         ) : null}
                         </div>
-                      </Link>
+                      </ProfileLink>
                     ))}
                   </div>
                 ) : (
