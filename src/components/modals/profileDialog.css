@@ -99,3 +99,35 @@
   min-height: 0;
   margin-block-end: 8px;
 }
+
+.profilePageModalActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-block-end: 8px;
+}
+
+.profilePageModalActions .profilePageModalBack { margin: 0; }
+.profilePageModalActions .cardActionLink { margin-inline-start: auto; }
+
+.profilePageModalScrollRegion {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.profilePageModalScrollRegion[hidden] { display: none; }
+
+.profilePageModalScrollRegion .profilePageModalContent {
+  scrollbar-color: var(--table-scrollbar-thumb, #777) var(--table-scrollbar-track, #292929);
+}
+
+.profilePageModalScrollHint {
+  flex: 0 0 auto;
+  padding-block-start: 5px;
+  border-block-start: 1px solid var(--border);
+  color: var(--text-muted, #aaa);
+  text-align: center;
+  font-size: 12px;
+}

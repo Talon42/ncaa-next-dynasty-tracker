@@ -33,7 +33,7 @@ const detailRoutes = [
 
 function renderDetails(dynastyId, inModal, currentSeasonYear) {
   return detailRoutes.map(({ path, View }) => (
-    <Route key={path} path={path} element={<View {...(View === GameBoxScore ? { dynastyId, inModal } : View === Team ? { inModal, currentSeasonYear } : View === Award ? { inModal } : {})} />} />
+    <Route key={path} path={path} element={<View {...(View === GameBoxScore ? { dynastyId, inModal } : View === Team ? { inModal, currentSeasonYear } : (View === Award || View === Coach) ? { inModal } : {})} />} />
   ));
 }
 
@@ -129,9 +129,12 @@ export default function AppRoutes({
         )}
         {detail && (
           <ProfilePageModal title={detail.title} size={detail.size} closeLabel={detail.closeLabel}
+            pageAction={detail.View === Coach ? { to: { pathname: location.pathname, search: location.search }, label: "Coach Page" } : undefined}
             onBack={previous ? backToDetail : undefined} backTitle={backTitle ? `Back to ${backTitle.toLowerCase()}` : undefined}
             layers={[...trail, { ...location, key: location.state?.detailFrameKey || location.key }].map((frame) => ({
-              key: frame.key, content: <Routes location={frame}>{renderDetails(activeId, true, currentSeasonYear)}</Routes>,
+              key: frame.key,
+              indicateScroll: matchRoutes(detailRoutes, frame)?.[0]?.route.View === Coach,
+              content: <Routes location={frame}>{renderDetails(activeId, true, currentSeasonYear)}</Routes>,
             }))} />
         )}
       </main>

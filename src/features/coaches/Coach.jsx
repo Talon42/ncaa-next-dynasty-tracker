@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import ProfileMetric from "../../components/football/ProfileMetric";
 import CoachHonors from "./CoachHonors";
 import CoachTendencies from "./CoachTendencies";
+import { deepestPostseasonResult } from "./coachPostseasonResult";
 import CoachHistoryTable from "./CoachHistoryTable";
 import useCoachProfileData from "./useCoachProfileData";
 import StarGlyphs from "../../components/football/StarGlyphs";
@@ -19,7 +20,7 @@ function PrestigeStars({ value }) {
     title={`Prestige: ${clamped}/6`} profile />;
 }
 
-export default function Coach() {
+export default function Coach({ inModal = false }) {
   const { ccid } = useParams();
   const coachId = String(ccid ?? "");
 
@@ -46,6 +47,11 @@ export default function Coach() {
       </div>
     );
   }
+
+  const historyRows = inModal ? seasonRows.map((row) => {
+    const result = deepestPostseasonResult(row.postseason);
+    return { ...row, postseason: result ? [result] : [] };
+  }) : seasonRows;
 
   return (
     <div className="coachProfilePage">
@@ -128,7 +134,7 @@ export default function Coach() {
       </div>
 
       <h3 className="profileSectionTitle coachHistoryHeading">Coaching History</h3>
-      <CoachHistoryTable seasonRows={seasonRows} />
+      <CoachHistoryTable seasonRows={historyRows} />
     </div>
   );
 }

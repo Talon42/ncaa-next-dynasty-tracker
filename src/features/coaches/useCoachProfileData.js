@@ -470,11 +470,7 @@ export default function useCoachProfileData(coachId) {
             const rank = Number(raw);
             return Number.isFinite(rank) && rank > 0 && rank <= 25 ? rank : null;
           })(),
-          postseason: postseason.map(({ bowlName, bowlLogoUrl, outcome }) => ({
-            bowlName,
-            bowlLogoUrl,
-            outcome,
-          })),
+          postseason,
         };
       });
 

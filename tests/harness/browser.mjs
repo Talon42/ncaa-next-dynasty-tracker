@@ -917,6 +917,31 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await coachCloseButton.click();
       await coachProfileDialog.waitFor({ state: "hidden" });
 
+      await firstCoachProfileLink.click();
+      await coachProfileHeader.waitFor({ state: "visible" });
+      const priorViewport = page.viewportSize();
+      await page.setViewportSize({ width: 1024, height: 600 });
+      const scrollHint = coachProfileDialog.getByText("Scroll for more", { exact: false });
+      await scrollHint.waitFor({ state: "visible" });
+      const scrollableCoachDetails = coachProfileDialog.locator(".profilePageModalContent");
+      await scrollableCoachDetails.focus();
+      await page.keyboard.press("End");
+      await scrollHint.waitFor({ state: "hidden" });
+      await page.keyboard.press("Home");
+      await scrollHint.waitFor({ state: "visible" });
+      const coachPageLink = coachProfileDialog.getByRole("link", { name: "Coach Page" });
+      await coachPageLink.waitFor({ state: "visible" });
+      const coachRoute = await coachPageLink.getAttribute("href");
+      check("coach popup shows no more than one postseason result per season", await coachProfileDialog
+        .locator('td[data-label="Postseason"]')
+        .evaluateAll((cells) => cells.length > 0 && cells.every((cell) => cell.querySelectorAll("a").length <= 1)), true);
+      await coachPageLink.click();
+      await coachProfileDialog.waitFor({ state: "hidden" });
+      await page.locator(".coachProfilePage .brandedProfileHeader").waitFor({ state: "visible" });
+      check("Coach Page exits the popup into the matching full profile", new URL(page.url()).pathname, coachRoute);
+      await page.setViewportSize(priorViewport);
+
+
       const desktopTables = [
         ["coaches", ".coachesTable"],
         ["player-stats?tab=Defense&season=2026", ".defenseStatsTable"],
