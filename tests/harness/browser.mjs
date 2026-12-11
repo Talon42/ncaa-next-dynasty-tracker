@@ -194,8 +194,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const team = home.getByRole("region", { name: "Your dynasty team" });
       await team.getByRole("heading", { name: "Michigan", exact: true }).getByRole("link").waitFor();
       const lastGame = team.getByRole("region", { name: "Last game" });
-      const upcomingGame = team.getByRole("region", { name: "Upcoming game" });
-      const playersToWatch = team.getByRole("region", { name: "Players to watch" });
+      const upcomingGame = team.getByRole("region", { name: "Next game preview" });
+      const playersToWatch = upcomingGame.getByRole("region", { name: "Players to watch" });
       check("Michigan's last game shows its final score", await lastGame.getByRole("listitem").allTextContents(), ["Michigan28", "Minnesota21"]);
       await lastGame.getByText("Win", { exact: true }).waitFor();
       await upcomingGame.getByRole("link", { name: "Penn State", exact: true }).waitFor();
@@ -220,7 +220,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("the remaining schedule starts after the featured next matchup",
         await nextOpponents.getByRole("link").allTextContents(),
         ["Indiana", "Week 8", "Rutgers", "Week 9", "Michigan State", "Week 10", "Oregon", "Week 11"]);
-      const coverRegion = home.getByRole("region", { name: /Weekly magazine/ });
+      const coverRegion = home.getByRole("region", { name: "Athalon Sports · USC" });
       check("team dashboard precedes the magazine in the reading order",
         await coverRegion.evaluate((cover) => cover.previousElementSibling?.classList.contains("dynastyHomeTeam")), true);
       const injuries = home.getByRole("region", { name: /Notable injuries/ });
@@ -264,16 +264,23 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("tablet layout previews four finals", await preview(finals).count(), 4);
       check("tablet layout previews four upcoming games", await preview(schedule).count(), 4);
       check("tablet layout keeps all AP rankings in two columns", await pollColumns(), 2);
-      const showMore = finals.getByText(/^Show \d+ more finals$/);
+      check("only one Schedule / Results action is offered in the league section",
+        await league.getByRole("link", { name: /Schedule \/ Results/, exact: false }).count(), 1);
+      check("the redundant previous-week link is gone",
+        await league.getByRole("link", { name: /See Week .* results/ }).count(), 0);
+      const showMore = league.getByRole("button", { name: /^Show \d+ more games$/ });
+      const extra = Number((await showMore.innerText()).match(/\d+/)[0]);
       await showMore.click();
-      await finals.locator("details[open] li").first().waitFor();
-      await showMore.click();
-      await page.setViewportSize({ width: 1600, height: 1000 });
-      await preview(finals).nth(5).waitFor();
+      check("the combined button reveals the rest of both groups",
+        await preview(finals).count() + await preview(schedule).count(), 8 + extra);
       const scores = await league.locator('.dynastyHomeScoreCard[data-final="true"]').all();
-      check("league has ranked finals", scores.length > 0, true);
+      check("league has ranked finals", scores.length > 4, true);
       check("every league final has at least one Top 25 team",
         (await Promise.all(scores.map((score) => score.locator(".dynastyHomeRank").count()))).every(Boolean), true);
+      await league.getByRole("button", { name: "Show fewer games", exact: true }).click();
+      check("collapsing restores the tablet preview count", await preview(finals).count() + await preview(schedule).count(), 8);
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await preview(finals).nth(5).waitFor();
       await editionSelect.selectOption("4");
       await upcomingGame.getByRole("link", { name: "Minnesota" }).waitFor();
       check("a future completed game stays score-free in a past edition",
@@ -284,7 +291,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await injuries.getByText("Jadan Baugh", { exact: true }).waitFor();
       await page.reload();
       await home.getByRole("heading", { name: "Needing Every Minute", exact: true }).waitFor();
-      await home.getByRole("link", { name: "View full Schedule / Results" }).click();
+      await league.getByRole("link", { name: "Schedule / Results", exact: true }).click();
       await page.waitForURL("**/schedule?**");
       const scheduleWeek = page.getByRole("combobox", { name: "Week" });
       await scheduleWeek.locator('option[value="5"]').waitFor({ state: "attached" });

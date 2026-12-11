@@ -135,7 +135,7 @@ function MagazineCover({ cover, data, year }) {
   return <section className="dynastyHomeCover" aria-labelledby="dynasty-home-cover">
     <div className="dynastyHomeCoverBody">
       <div className="dynastyHomeCoverStory">
-        <h2 className="dynastyHomeKicker" id="dynasty-home-cover"><CoverGlyph /> Weekly magazine{team ? ` · ${team}` : ""}</h2>
+        <h2 className="dynastyHomeKicker" id="dynasty-home-cover"><CoverGlyph /> Athalon Sports{team ? ` · ${team}` : ""}</h2>
         {cover && <TeamMark teamId={cover.teamId} logos={logos} className="dynastyHomeCoverWatermark" />}
         {cover ? <>
           <h3>{cover.headline}</h3>
@@ -185,50 +185,68 @@ function LeagueMatchup({ game, data, year }) {
   return <MatchupCard matchup={matchup} compact seasonYear={year} />;
 }
 
-function ExpandableRows({ items, label, render, visibleCount = 5, listClass }) {
+function ExpandableRows({ items, label, render, visibleCount = 5 }) {
   return <>
-    <ul className={listClass}>{items.slice(0, visibleCount).map(render)}</ul>
+    <ul>{items.slice(0, visibleCount).map(render)}</ul>
     {items.length > visibleCount && <details className="dynastyHomeDetails">
       <summary>Show {items.length - visibleCount} more {label}</summary>
-      <ul className={listClass}>{items.slice(visibleCount).map(render)}</ul>
+      <ul>{items.slice(visibleCount).map(render)}</ul>
     </details>}
   </>;
 }
 
-function LeagueMatchupGroup({ games, data, year, title, label, children }) {
-  const pane = useRef(null);
-  const [columns, setColumns] = useState(1);
-  useLayoutEffect(() => {
-    const element = pane.current;
-    // Fit two complete preview rows; allow 170px per compact card and a 6px gutter.
-    const update = (width) => setColumns(Math.min(3, Math.max(1, Math.floor((width + 6) / 176))));
-    update(element.clientWidth);
-    const observer = new ResizeObserver(([entry]) => update(entry.contentRect.width));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  return <section className="dynastyHomeMatchupGroup" ref={pane} aria-label={title}
-    style={{ "--dynasty-home-score-columns": columns }}>
+function LeagueMatchupGroup({ games, data, year, title }) {
+  return <section className="dynastyHomeMatchupGroup" aria-label={title}>
     <h3 className="dynastyHomeKicker">{title}</h3>
-    <ExpandableRows items={games} label={label} visibleCount={columns * 2} listClass="dynastyHomeMatchups" render={(game) =>
-      <li key={`${game.week}:${game.homeTgid}:${game.awayTgid}`}><LeagueMatchup game={game} data={data} year={year} /></li>} />
-    {children}
+    <ul className="dynastyHomeMatchups">{games.map((game) =>
+      <li key={`${game.week}:${game.homeTgid}:${game.awayTgid}`}><LeagueMatchup game={game} data={data} year={year} /></li>
+    )}</ul>
   </section>;
 }
 
 function LeagueUpdates({ games, matchups, data, finalsWeek, week, year, isPreseason }) {
-  const scheduleUrl = (gameWeek) => `/schedule?season=${year}&week=${gameWeek}`;
+  const groups = useRef(null);
+  const [columns, setColumns] = useState(1);
+  const [expanded, setExpanded] = useState(false);
+  const hasFinals = games.length > 0;
+  const hasUpcoming = matchups.length > 0;
+  useLayoutEffect(() => {
+    const element = groups.current;
+    // Both groups use equal tracks; read the actual track width after responsive layout.
+    const update = () => {
+      const width = parseFloat(getComputedStyle(element).gridTemplateColumns) || element.clientWidth;
+      setColumns(Math.min(3, Math.max(1, Math.floor((width + 6) / 176))));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [hasFinals, hasUpcoming]);
+  const visibleCount = columns * 2;
+  const hiddenCount = Math.max(0, games.length - visibleCount) + Math.max(0, matchups.length - visibleCount);
+  const visible = (items) => expanded ? items : items.slice(0, visibleCount);
+  const scheduleUrl = `/schedule?season=${year}${isPreseason ? "" : `&week=${week}`}`;
   return <section className="dynastyHomeLeague" aria-labelledby="dynasty-home-league">
-    <h2 id="dynasty-home-league">Around the league <span>Top 25</span></h2>
-    <p className="dynastyHomeLeagueNote kicker">Based on the latest Coaches Poll for this season.</p>
-    {!!games.length && <LeagueMatchupGroup games={games} data={data} year={year} title={`Final scores · Week ${finalsWeek}`} label="finals">
-      {finalsWeek !== week && <Link to={scheduleUrl(finalsWeek)}>See Week {finalsWeek} results</Link>}
-    </LeagueMatchupGroup>}
-    {!!matchups.length && <LeagueMatchupGroup games={matchups} data={data} year={year} title={`Upcoming games · Week ${week}`} label="matchups" />}
-    {!games.length && !matchups.length && <p className="dynastyHomeLeagueNote kicker">{isPreseason ? "Regular-season play has not started in this edition." :
-      (data.pollRanks.size ? "No Top 25 matchups are available for this week." : "No Coaches Poll is available for this season.")}</p>}
-    <Link className="dynastyHomeSchedule" to={isPreseason ? `/schedule?season=${year}` : scheduleUrl(week)}>View full Schedule / Results <span aria-hidden="true">↗</span></Link>
+    <div className="dynastyHomeLeagueHeader">
+      <div>
+        <h2 id="dynasty-home-league">Around the league <span>Top 25</span></h2>
+        <p className="dynastyHomeLeagueNote kicker">Based on the latest Coaches Poll for this season.</p>
+      </div>
+      <div className="dynastyHomeLeagueActions">
+        {(hiddenCount > 0 || expanded) && <button type="button" className="dynastyHomeMoreGames"
+          aria-expanded={expanded} aria-controls="dynasty-home-league-games" onClick={() => setExpanded(!expanded)}>
+          {expanded ? "Show fewer games" : `Show ${hiddenCount} more games`}
+        </button>}
+        <Link className="dynastyHomeSchedule" to={scheduleUrl}>Schedule / Results <span aria-hidden="true">↗</span></Link>
+      </div>
+    </div>
+    <div className="dynastyHomeLeagueGroups" id="dynasty-home-league-games" ref={groups}
+      style={{ "--dynasty-home-score-columns": columns }}>
+      {hasFinals && <LeagueMatchupGroup games={visible(games)} data={data} year={year} title={`Final scores · Week ${finalsWeek}`} />}
+      {hasUpcoming && <LeagueMatchupGroup games={visible(matchups)} data={data} year={year} title={`Upcoming games · Week ${week}`} />}
+      {!hasFinals && !hasUpcoming && <p className="dynastyHomeLeagueNote kicker">{isPreseason ? "Regular-season play has not started in this edition." :
+        (data.pollRanks.size ? "No Top 25 matchups are available for this week." : "No Coaches Poll is available for this season.")}</p>}
+    </div>
   </section>;
 }
 
@@ -353,7 +371,7 @@ export default function DynastyHome({ dynasty }) {
       <>
         <TeamOverview teams={edition.teams} data={data} year={year} isPreseason={week === 0} snapshot={dynasty.injurySnapshot} />
         <MagazineCover cover={edition.cover} data={data} year={year} />
-        <LeagueUpdates games={edition.leagueFinals} matchups={edition.leagueMatchups} data={data}
+        <LeagueUpdates key={`${year}:${week}`} games={edition.leagueFinals} matchups={edition.leagueMatchups} data={data}
           finalsWeek={edition.finalsWeek} week={week} year={year} isPreseason={week === 0} />
         <div className="dynastyHomeDigestGrid">
           <SeasonLeaders data={data} year={year} />
