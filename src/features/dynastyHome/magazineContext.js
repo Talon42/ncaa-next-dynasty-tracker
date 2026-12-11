@@ -39,7 +39,7 @@ export function getMagazineContext(cover, { games, teamAliases, awardNames }) {
   return { award, record: knownResults.length ? formatTeamRecord(knownResults, teamId) : null };
 }
 
-export function magazineGameRecords(game, games) {
+export function magazineGameRecords(game, games, conferences) {
   if (!game?.final) return {};
-  return gameFinalRecords({ week: game.week, awayTgid: game.awayTeamId, homeTgid: game.homeTeamId }, games);
+  return gameFinalRecords({ week: game.week, awayTgid: game.awayTeamId, homeTgid: game.homeTeamId }, games, conferences);
 }

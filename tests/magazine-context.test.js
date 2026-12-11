@@ -110,7 +110,7 @@ test("a real unscored-caption matchup has archived quarter data and displays as 
   assert.equal(result.periods.reduce((sum, point) => sum + point.away, 0), result.awayScore);
 });
 
-test("snapshot scoring ranks use games through the edition and later polls are marked Latest", () => {
+test("snapshot scoring ranks use games through the edition and later polls retain their saved week in the tooltip", () => {
   const teams = [{ tgid: "51", cgid: "1" }, { tgid: "70", cgid: "1" }, { tgid: "76", cgid: "1" }];
   const games = [
     { week: 7, awayTgid: "70", homeTgid: "51", awayScore: 14, homeScore: 36 },
@@ -121,9 +121,9 @@ test("snapshot scoring ranks use games through the edition and later polls are m
   const poll = { week: 12, ap: [{ teamId: "51", rank: 4 }], bowl: [{ teamId: "51", rank: 6 }] };
   const shown = magazineTeamSnapshot(cover, { teams, games }, poll);
   assert.deepEqual(shown.map(({ label, rank }) => [label, rank]), [
-    ["Latest Bowl", 6], ["Scoring offense", 2], ["Scoring defense", 2],
+    ["Bowl", 6], ["Scoring offense", 2], ["Scoring defense", 2],
   ]);
-  assert.equal(magazineTeamSnapshot({ ...cover, week: 12 }, { teams, games }, poll)[0].label, "Bowl");
+  assert.equal(shown[0].title, "Saved poll · Week 12");
 });
 
 test("team snapshot selects the two best available stat ranks, not fixed scoring categories", () => {
@@ -140,7 +140,7 @@ test("team snapshot selects the two best available stat ranks, not fixed scoring
   const shown = magazineTeamSnapshot({ teamId: "51", week: 7, headline: "Indiana stands out" },
     { teams, games, rawTeamStats }, null);
   assert.deepEqual(shown.map(({ label, rank }) => [label, rank]), [
-    ["Latest · Total offense", 1], ["Latest · Pass offense", 1],
+    ["Total offense", 1], ["Pass offense", 1],
   ]);
 });
 
@@ -158,4 +158,17 @@ test("box score team records stop at the displayed game, including same-week ord
   assert.deepEqual(gameFinalRecords(rows[2], rows), { "1": "1-1", "2": "1-1" });
   assert.deepEqual(gameFinalRecords({ ...rows[2], sgnm: 5 }, rows), {});
   assert.deepEqual(gameFinalRecords(rows[3], rows), { "2": "2-1", "4": "1-1" });
+});
+
+
+test("postgame conference records include the game but not later games or postseason", () => {
+  const conf = new Map([["1", "3"], ["2", "3"], ["3", "11"], ["4", "5"]]);
+  const early = { week: 6, sgnm: 1, awayTgid: "1", homeTgid: "2", awayScore: 24, homeScore: 10 };
+  const postseason = { week: 16, sgnm: 1, awayTgid: "1", homeTgid: "2", awayScore: 10, homeScore: 24, bowlName: "American Championship" };
+  const nonConference = { week: 5, sgnm: 2, awayTgid: "1", homeTgid: "3", awayScore: 0, homeScore: 21 };
+  const independent = { week: 7, sgnm: 1, awayTgid: "1", homeTgid: "4", awayScore: 0, homeScore: 10 };
+  const games = [early, postseason, nonConference, independent];
+  assert.deepEqual(gameFinalRecords(early, games, conf), { "1": "1-1, 1-0 American", "2": "0-1, 0-1 American" });
+  assert.deepEqual(gameFinalRecords(postseason, games, conf), { "1": "1-3, 1-0 American", "2": "1-1, 0-1 American" });
+  assert.deepEqual(gameFinalRecords(independent, games, conf), { "1": "1-2, 1-0 American", "4": "1-0" });
 });

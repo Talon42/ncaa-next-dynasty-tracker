@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import GameTiming from "../../components/football/GameTiming";
 import MatchupTeamLink from "../../components/football/MatchupTeamLink";
 import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
+import { gameFinalRecords } from "./weeklyEdition";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
 
 const nameOf = (data, id) => data.names.get(id) || `Team ${id}`;
@@ -22,6 +23,7 @@ function GameHeader({ title, game, names }) {
 
 function GameMatchup({ game, teamId, data, year, final = false }) {
   if (!game) return <p className="kicker">{final ? "No completed game yet." : "No upcoming matchup on the schedule."}</p>;
+  const records = final ? gameFinalRecords(game, data.games, data.conferences) : {};
   const sides = [["away", String(game.awayTgid)], ["home", String(game.homeTgid)]];
   const home = String(game.homeTgid) === teamId;
   const ours = Number(home ? game.homeScore : game.awayScore);
@@ -34,7 +36,11 @@ function GameMatchup({ game, teamId, data, year, final = false }) {
       {sides.map(([side, id]) =>
         <li key={id} data-user-team={id === teamId}>
           <MatchupTeamLink tgid={id} name={nameOf(data, id)} seasonYear={year} className="dynastyHomeGameTeam">
-            <TeamLogo data={data} id={id} /><span className="playerIdentityPrimary" title={nameOf(data, id)}>{nameOf(data, id)}</span>
+            <TeamLogo data={data} id={id} />
+            <span className="dynastyHomeScoreIdentity">
+              <span className="playerIdentityPrimary" title={nameOf(data, id)}>{nameOf(data, id)}</span>
+              {records[id] && <small className="playerIdentitySecondary" title="Record after this game">({records[id]})</small>}
+            </span>
           </MatchupTeamLink>
           {final ? <strong className="dynastyHomeTeamFinalScore">{game[`${side}Score`]}
             {winner === side && <span className="winnerCaret" aria-hidden="true" />}

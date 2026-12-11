@@ -11,7 +11,7 @@ export function magazineTeamSnapshot(cover, { games, teams, rawTeamStats = [] },
   const { week, teamId } = cover;
   const id = String(teamId);
   // Team season rows are cumulative and reflect the latest imported week, so
-  // use them to discover the strongest categories and make that scope explicit.
+  // use them to discover the strongest categories and explain the scope on hover.
   const hasSavedStats = rawTeamStats.some((row) => String(row.tgid) === id);
   const metrics = teamDashboardStats({
     teams, stats: hasSavedStats ? rawTeamStats : [],
@@ -28,8 +28,7 @@ export function magazineTeamSnapshot(cover, { games, teams, rawTeamStats = [] },
   const pool = preferBowl ? bowl : ap;
   const pollRank = pool.find((row) => String(row.teamId) === id)?.rank;
   if (pollRank != null && Number.isInteger(pollSnapshot?.week)) {
-    const latest = pollSnapshot.week !== week;
-    details.push({ label: `${latest ? "Latest " : ""}${preferBowl ? "Bowl" : "AP"}`, rank: pollRank,
+    details.push({ label: preferBowl ? "Bowl" : "AP", rank: pollRank,
       title: `Saved poll · ${pollSnapshot.week === 0 ? "Preseason" : `Week ${pollSnapshot.week}`}` });
   }
   const topRanks = (metrics ?? []).filter((stat) => stat.rank != null)
@@ -37,8 +36,7 @@ export function magazineTeamSnapshot(cover, { games, teams, rawTeamStats = [] },
     .slice(0, 2);
   for (const stat of topRanks) {
     const displayLabel = statLabels[stat.key] ?? stat.label;
-    const label = hasSavedStats ? `Latest · ${displayLabel}` : displayLabel;
-    details.push({ label, rank: stat.rank, title: hasSavedStats
+    details.push({ label: displayLabel, rank: stat.rank, title: hasSavedStats
       ? `Latest saved FBS ${stat.label.toLowerCase()} per game rank` : `FBS ${displayLabel.toLowerCase()} through this edition` });
   }
   return details;

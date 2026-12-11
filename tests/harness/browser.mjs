@@ -309,6 +309,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("wide layout previews six finals", await preview(finals).count(), 6);
       check("each final shows both teams’ records through that result",
         await finals.getByTitle("Record after this game").count(), 12);
+      check("the controlled team’s last game shows both postgame records",
+        await lastGame.getByTitle("Record after this game").count(), 2);
       check("upcoming cards do not show a postgame record",
         await schedule.getByTitle("Record after this game").count(), 0);
       check("wide layout previews six upcoming games", await preview(schedule).count(), 6);
@@ -350,6 +352,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await opener.getByText("39", { exact: true }).waitFor();
       const openerBox = opener.getByRole("table", { name: "Featured game box score" });
       await openerBox.getByRole("columnheader", { name: "OT", exact: true }).waitFor();
+      await openerBox.getByText("(1-0, 0-0 ACC)", { exact: true }).waitFor();
+      await openerBox.getByText("(0-1, 0-0 SEC)", { exact: true }).waitFor();
       await page.setViewportSize({ width: 1920, height: 1080 });
       await preview(finals).nth(7).waitFor();
       check("a full-width score grid fits eight finals in four columns",

@@ -1,3 +1,4 @@
+import { CONFERENCES_BY_CGID } from "../../domain/games/conferences.js";
 import { hasSeasonGameResult, isAssignedMatchup } from "../../domain/games/gameResults.js";
 
 const includesTeam = (game, teamId) => String(game.homeTgid) === teamId || String(game.awayTgid) === teamId;
@@ -17,7 +18,7 @@ export function formatTeamRecord(results, teamId) {
 }
 
 // Both compact cards and magazine box scores use the same season chronology.
-export function gameFinalRecords(game, games) {
+export function gameFinalRecords(game, games, conferences) {
   const away = String(game.awayTgid);
   const home = String(game.homeTgid);
   const isGame = (row) => row.week === game.week && String(row.awayTgid) === away &&
@@ -27,9 +28,17 @@ export function gameFinalRecords(game, games) {
   const throughFinal = games.filter((row) => hasSeasonGameResult(row) &&
     (row.week < final.week || (row.week === final.week &&
       (row === final || (Number.isInteger(final.sgnm) && Number.isInteger(row.sgnm) && row.sgnm < final.sgnm)))));
-  return Object.fromEntries([away, home].map((id) => [id, formatTeamRecord(
-    throughFinal.filter((row) => includesTeam(row, id)), id,
-  )]));
+  return Object.fromEntries([away, home].map((id) => {
+    const outcomes = throughFinal.filter((row) => includesTeam(row, id));
+    const overall = formatTeamRecord(outcomes, id);
+    const conferenceId = conferences?.get(id);
+    const conference = CONFERENCES_BY_CGID[conferenceId];
+    if (!conference || conference === "Independent") return [id, overall];
+    const conferenceGames = outcomes.filter((row) => !row.bowlName &&
+      conferences.get(String(row.awayTgid)) === conferenceId &&
+      conferences.get(String(row.homeTgid)) === conferenceId);
+    return [id, `${overall}, ${formatTeamRecord(conferenceGames, id)} ${conference}`];
+  }));
 }
 
 export function getEditionWeeks({ games, covers, throughWeek }) {

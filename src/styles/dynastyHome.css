@@ -248,11 +248,11 @@
 .dynastyHomeScoreIdentity {
   grid-column: 3;
   display: flex;
-  align-items: baseline;
-  gap: 4px;
+  flex-direction: column;
+  gap: 1px;
   min-width: 0;
 }
-.dynastyHomeScoreIdentity .playerIdentitySecondary { flex: none; white-space: nowrap; }
+.dynastyHomeScoreIdentity .playerIdentitySecondary { white-space: normal; }
 .dynastyHomeScoreCard .matchupTeamName {
   min-width: 0;
   white-space: nowrap;
@@ -341,7 +341,7 @@
   background: var(--panel);
 }
 .dynastyHomeCoverBoxScore th > span { flex-direction: row; justify-content: flex-start; align-items: center; gap: 5px; }
-.dynastyHomeCoverBoxScore th small { flex: 0 0 auto; }
+.dynastyHomeCoverBoxScore th .dynastyHomeScoreIdentity { overflow-wrap: anywhere; }
 .dynastyHomeCoverBoxScore img { width: 24px; height: 24px; flex: 0 0 auto; object-fit: contain; }
 .dynastyHomeCoverBoxScore td:last-child { color: var(--text); font-size: 1rem; font-weight: 750; }
 .dynastyHomeCoverFinalScore { display: inline-block; position: relative; padding-inline-end: .65em; }

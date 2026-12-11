@@ -83,6 +83,7 @@ function useEditionData(dynastyId, year, revision, currentTeamIds) {
       if (active) setResult({ dynastyId, year, games, teams, stats, teamMetrics, rawTeamStats,
         teamAliases: buildMagazineTeamAliases(teams), awardNames: magazineAwardNames(awards),
         names: new Map(teams.map((team) => [String(team.tgid), team.tdna || team.tmna])),
+        conferences: new Map(teams.map((team) => [String(team.tgid), String(team.cgid ?? "")])),
         pollRanks: new Map(teams.flatMap((team) => {
           const rank = Number(team.tcrk);
           return rank >= 1 && rank <= 25 ? [[String(team.tgid), rank]] : [];
@@ -143,8 +144,10 @@ function CoverBoxScore({ periods, sides, names, logos, championship, records }) 
       <tbody>{sides.map(({ id, side, final }) =>
         <tr key={id}>
           <th scope="row"><span className="playerIdentityText"><TeamMark teamId={id} logos={logos} />
-            <span className="playerIdentityPrimary" title={displayName(names, id)}>{displayName(names, id)}</span>
-            {records[id] && <small className="playerIdentitySecondary" title="Record after this game">({records[id]})</small>}
+            <span className="dynastyHomeScoreIdentity">
+              <span className="playerIdentityPrimary" title={displayName(names, id)}>{displayName(names, id)}</span>
+              {records[id] && <small className="playerIdentitySecondary" title="Record after this game">({records[id]})</small>}
+            </span>
           </span></th>
           {periods.map((point) => <td key={point.period}>{point[side]}</td>)}
           <td><span className="dynastyHomeCoverFinalScore">{final}
@@ -197,7 +200,7 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
       {game && <div className="dynastyHomeCoverGame">
         {gameLabel && <div className="dynastyHomeKicker">{gameLabel}</div>}
         {game.final ? <CoverBoxScore periods={game.periods ?? []} sides={sides} names={names} logos={logos}
-          championship={championship} records={magazineGameRecords(game, data.games)} />
+          championship={championship} records={magazineGameRecords(game, data.games, data.conferences)} />
           : <div className="dynastyHomeCoverTeams">{sides.map(({ id }) =>
           <div key={id}><TeamMark teamId={id} logos={logos} /><span className="playerIdentityPrimary" title={displayName(names, id)}>{displayName(names, id)}</span>
             <span className="dynastyHomeCoverSide">{id === game.awayTeamId ? "Away" : "Home"}</span>
@@ -220,7 +223,7 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
 
 function LeagueMatchup({ game, data, year }) {
   const final = hasSeasonGameResult(game);
-  const records = final ? gameFinalRecords(game, data.games) : {};
+  const records = final ? gameFinalRecords(game, data.games, data.conferences) : {};
   const matchup = {
     awayRecord: records[game.awayTgid], homeRecord: records[game.homeTgid],
     awayTgid: game.awayTgid, homeTgid: game.homeTgid,
