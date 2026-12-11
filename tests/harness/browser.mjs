@@ -271,6 +271,36 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await watchProfile.getByRole("button", { name: "Close profile", exact: true }).click();
       await watchProfile.waitFor({ state: "hidden" });
       check("closing the scout profile preserves the My School edition", await editionSelect.inputValue(), "6");
+      const schoolUrl = page.url();
+      await watchPlayer.click();
+      await watchProfile.locator(".brandedProfileHeader").waitFor();
+      const desktopWidth = await watchProfile.evaluate((dialog) => dialog.getBoundingClientRect().width);
+      await page.setViewportSize({ width: 920, height: 720 });
+      const compactBounds = await watchProfile.evaluate((dialog) => {
+        const box = dialog.getBoundingClientRect();
+        const close = dialog.querySelector(".profilePageModalClose").getBoundingClientRect();
+        return { width: box.width, fits: box.left >= 0 && box.bottom <= innerHeight &&
+          close.top >= 0 && close.right <= innerWidth };
+      });
+      check("profile popup shrinks within the viewport and has a fixed maximum",
+        [desktopWidth <= 1040, compactBounds.width < desktopWidth, compactBounds.fits], [true, true, true]);
+      const playerUrl = page.url();
+      await page.setViewportSize({ width: 750, height: 720 });
+      await watchProfile.waitFor({ state: "hidden" });
+      await page.locator(".main .brandedProfileHeader").getByText("Andrew Marsh", { exact: true }).waitFor();
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      check("resizing back up leaves the full profile open",
+        [page.url(), await watchProfile.count()], [playerUrl, 0]);
+      await page.goBack();
+      await page.waitForURL(schoolUrl);
+      check("Back returns to the original edition without a duplicate history entry", await editionSelect.inputValue(), "6");
+      await page.setViewportSize({ width: 1024, height: 540 });
+      await watchPlayer.click();
+      await page.locator(".main .brandedProfileHeader").getByText("Andrew Marsh", { exact: true }).waitFor();
+      check("opening a profile in a short window goes straight to the full page", await watchProfile.count(), 0);
+      await page.goBack();
+      await page.waitForURL(schoolUrl);
+      await page.setViewportSize({ width: 1600, height: 1000 });
       await playersToWatch.getByRole("link", { name: "Benjamin Brahmer", exact: true }).waitFor();
       check("one offensive and one defensive watch player per team show verified jersey, position, and year",
         await playersToWatch.getByRole("listitem").locator("small").allTextContents()

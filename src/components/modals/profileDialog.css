@@ -1,13 +1,15 @@
 .profilePageModal {
+  --profile-modal-padding: 14px;
+  --profile-modal-block-gutter: 48px;
+  --profile-modal-frame-height: min(var(--profile-modal-height, 100vh), calc(100vh - var(--profile-modal-block-gutter)));
   position: fixed;
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
   width: min(var(--profile-modal-width, 1040px), calc(100vw - var(--profile-modal-gutter, 48px)));
   max-width: var(--profile-modal-width, 1040px);
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
+  max-height: var(--profile-modal-frame-height);
   margin: 0;
-  padding: 14px;
+  padding: var(--profile-modal-padding);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -17,6 +19,12 @@
   background: var(--panel-elevated);
   box-shadow: var(--shadow);
   color: inherit;
+}
+
+@supports (height: 100dvh) {
+  .profilePageModal {
+    --profile-modal-frame-height: min(var(--profile-modal-height, 100dvh), calc(100dvh - var(--profile-modal-block-gutter)));
+  }
 }
 
 .profilePageModal[data-size="compact"] {
@@ -31,7 +39,11 @@
 
 .profilePageModal[data-size="expanded"] {
   --profile-modal-width: 1040px;
+  --profile-modal-height: 900px;
   --profile-modal-gutter: 48px;
+  --profile-modal-padding: clamp(10px, 1.2vw, 14px);
+  --profile-modal-block-gutter: clamp(48px, 7vh, 80px);
+  width: min(var(--profile-modal-width), 92vw, calc(100vw - var(--profile-modal-gutter)));
 }
 
 .profilePageModal::backdrop {
@@ -75,8 +87,7 @@
   width: 100%;
   min-width: 0;
   min-height: 0;
-  max-height: calc(100vh - 78px);
-  max-height: calc(100dvh - 78px);
+  max-height: calc(var(--profile-modal-frame-height) - 2 * var(--profile-modal-padding) - 2px);
   overflow: auto;
   overscroll-behavior: contain;
 }
