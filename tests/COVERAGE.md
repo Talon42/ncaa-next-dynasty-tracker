@@ -34,3 +34,5 @@ Player recruiting caliber coverage includes raw Overall in real PLAY-to-`playerS
 Class rank coverage checks the shared recruiting-board tie-breaks, transfer exclusion, carried-ID deduplication, final offseason precedence, zero-based `RCRK` conversion, and persisted rank repair for an already calibrated RCPT identity whose current position and Overall have changed.
 
 Player records: native tests cover stable identity, cross-school careers, ties, first-seen editions, reimports, and the preseason cutoff. The browser scenario opens all three scopes from Statistics using a real save. See [the data-source note](../docs/player-records.md) for the separate SETTINGS record book limitation.
+
+The FBS benchmark tests verify strict replacement and ties, per-season FBS membership, saved-game field boundaries, and first-refresh milestones. The browser suite visits national season, career, game and team marks plus school career and game records from real archive data.

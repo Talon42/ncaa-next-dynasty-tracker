@@ -1,3 +1,4 @@
+import { fbsSeedsByKey } from "../domain/records/fbsRecordCatalog";
 import { watchPlayerRecords } from "../domain/records/playerRecords";
 import { recordMarksForRefresh } from "../services/playerRecordService";
 import { gameBoxSlot, mergeGameBoxScore } from "../domain/games/gameBoxScores";
@@ -1577,6 +1578,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     seasonYear: year,
     tgid: normId(r.TGID),
     cgid: normId(r.CGID), // conference id (season snapshot; supports realignment)
+    ttyp: toNumberOrNull(r.TTYP),
     tdna: String(r.TDNA ?? "").trim(),
     tmna: String(r.TMNA ?? "").trim(),
     tsna: String(r.TSNA ?? "").trim(),
@@ -1987,7 +1989,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       coaches, teams: teamSeasons, games, postseasonEvents, isEligibleGame: hasSeasonGameResult,
     }) : null;
   const recordMarks = plan && !historyChanged && loadedSaveStatus
-    ? await recordMarksForRefresh(dynasty, year, playerSeasonStats) : null;
+    ? await recordMarksForRefresh(dynasty, year, playerSeasonStats, { teams: teamSeasons, games, teamStats }) : null;
 
   await db.transaction(
     "rw",
@@ -2065,7 +2067,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         if (d.playerRecordWatch) dynastyPatch.playerRecordWatch = { editions: d.playerRecordWatch.editions, marks: {} };
       } else if (recordMarks) {
         dynastyPatch.playerRecordWatch = watchPlayerRecords(d.playerRecordWatch, recordMarks, {
-          seasonYear: year, week: progress.week, final: seasonComplete, teamIds: loadedSaveStatus.userTeamIds,
+          seasonYear: year, week: progress.week, final: seasonComplete, teamIds: loadedSaveStatus.userTeamIds, benchmarks: fbsSeedsByKey,
         });
       }
       if (!plan?.historical) {

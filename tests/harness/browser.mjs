@@ -666,11 +666,19 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const book = page.locator(".playerRecordsPage");
       await book.getByRole("region", { name: "Offense", exact: true }).getByText("Passing yards", { exact: true }).waitFor();
       await book.getByRole("button", { name: "Career", exact: true }).click();
-      await book.getByText(/Through 2026/).first().waitFor();
+      await book.getByText("Case Keenum", { exact: true }).first().waitFor();
+      await book.getByRole("button", { name: "Individual game", exact: true }).click();
+      await book.getByText("Patrick Mahomes", { exact: true }).waitFor();
+      await book.getByRole("button", { name: "Team", exact: true }).click();
+      await book.getByText("Wins in a season", { exact: true }).waitFor();
       await book.getByRole("button", { name: "School", exact: true }).click();
       await book.getByRole("combobox", { name: "School", exact: true }).waitFor();
       check("school records default to the controlled team",
         await book.getByRole("combobox", { name: "School", exact: true }).locator("option:checked").textContent(), "Michigan Wolverines");
+      await book.getByRole("combobox", { name: "School record period" }).selectOption("schoolCareer");
+      await book.getByText(/Through 2026/).first().waitFor();
+      await book.getByRole("combobox", { name: "School record period" }).selectOption("schoolGame");
+      await book.getByRole("region", { name: "Matchup", exact: true }).getByText("Points by one team", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Statistics", exact: true }).click();
       await page.locator("#compact-menu-1").getByRole("menuitem", { name: "Player Stats", exact: true }).click();
       await page.waitForURL("**/player-stats**");

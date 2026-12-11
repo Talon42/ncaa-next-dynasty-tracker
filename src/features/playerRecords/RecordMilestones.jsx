@@ -2,18 +2,24 @@ import { useEffect, useMemo, useState } from "react";
 import CardActionLink from "../../components/CardActionLink";
 import ProfileLink from "../../components/football/ProfileLink";
 import { db } from "../../database/db";
-import { recordMetrics } from "../../domain/records/playerRecords";
+import { recordMetricLabel } from "../../domain/records/fbsRecordCatalog";
 
-const metricNames = new Map(recordMetrics.map(([key, label]) => [key, label]));
-
-export function RecordHolder({ holder, names }) {
+export function RecordHolder({ holder, names, teams }) {
+  const school = teams?.get(holder.teamId);
+  if (holder.game) {
+    const { week, awayTgid, homeTgid } = holder.game;
+    const game = [holder.seasonYear, week, awayTgid, homeTgid].map(encodeURIComponent).join("/");
+    return <ProfileLink to={`/game/${game}`}>{holder.name || school || "Game box score"}</ProfileLink>;
+  }
+  if (!holder.playerUid && holder.teamId) return <ProfileLink to={`/team/${holder.teamId}?season=${holder.seasonYear}`}>
+    {school || "School unavailable"}</ProfileLink>;
   const name = names.get(holder.playerUid);
   return name ? <ProfileLink to={`/player/${holder.playerUid}?season=${holder.seasonYear}`}>{name}</ProfileLink> :
     <span className="kicker">Player unavailable</span>;
 }
 
 export function useRecordHolderNames(dynastyId, marks) {
-  const uids = useMemo(() => [...new Set(marks.flatMap((mark) => mark.holders.map((holder) => holder.playerUid)))], [marks]);
+  const uids = useMemo(() => [...new Set(marks.flatMap((mark) => mark.holders.map((holder) => holder.playerUid).filter(Boolean)))], [marks]);
   const [result, setResult] = useState(null);
   useEffect(() => {
     let active = true;
@@ -27,8 +33,11 @@ export function useRecordHolderNames(dynastyId, marks) {
 }
 
 function milestoneScope(scope, teams) {
+  const fbs = { fbsSeason: "FBS single season", fbsCareer: "FBS career", fbsGame: "FBS game", fbsTeam: "FBS team season" };
+  if (fbs[scope]) return fbs[scope];
   const [teamId, period] = scope.split("/");
-  return period ? `${teams.get(teamId) || "School"} · ${period === "schoolCareer" ? "Career" : "Single season"}` :
+  const schoolPeriod = { schoolCareer: "Career", schoolSeason: "Single season", schoolGame: "Game" };
+  return period ? `${teams?.get(teamId) || "School"} · ${schoolPeriod[period]}` :
     scope === "career" ? "Dynasty career" : "Dynasty single season";
 }
 
@@ -41,12 +50,12 @@ export default function RecordMilestones({ events, dynastyId, teams, home = fals
     const groups = new Map();
     for (const event of events) {
       const key = JSON.stringify([event.metric, event.value, event.previousValue, event.seasonYear,
-        event.week, event.final, event.holders.map((holder) => holder.playerUid).sort()]);
+        event.week, event.final, event.holders.map((holder) => holder.playerUid || holder.identity).sort()]);
       const group = groups.get(key);
       if (group) group.scopes.add(milestoneScope(event.scope, teams));
       else groups.set(key, { ...event, scopes: new Set([milestoneScope(event.scope, teams)]) });
     }
-    return [...groups.values()];
+    return [...groups.values()].sort((a, b) => Number(b.scope.startsWith("fbs")) - Number(a.scope.startsWith("fbs")));
   }, [events, teams]);
   if (!grouped.length) return null;
   const shown = grouped.slice(0, limit);
@@ -59,7 +68,7 @@ export default function RecordMilestones({ events, dynastyId, teams, home = fals
       <ul>
         {shown.map((event) => <li key={`${event.key}:${event.week}`}>
           <div>
-            <strong>{metricNames.get(event.metric)}</strong>
+            <strong>{recordMetricLabel(event.metric)}</strong>
             <span className="kicker">{[...event.scopes].join(" · ")}</span>
           </div>
           <div>
@@ -68,7 +77,7 @@ export default function RecordMilestones({ events, dynastyId, teams, home = fals
           </div>
           <div>
             <span>{event.holders.map((holder, index) => <span key={holder.identity}>{index > 0 ? ", " : ""}
-              <RecordHolder holder={holder} names={names} /></span>)}</span>
+              <RecordHolder holder={holder} names={names} teams={teams} /></span>)}</span>
             <span className="kicker">{event.seasonYear} · {event.final ? "Season final" :
               `First seen Week ${event.week}`}</span>
           </div>

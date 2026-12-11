@@ -23,3 +23,9 @@ entries remain visible through later editions of that season but cannot carry
 into a new preseason. Historical repairs reset the comparison benchmark without
 rewriting already observed milestones. Record watch data lives with the dynasty
 record in IndexedDB and travels with its backup.
+
+## FBS benchmarks and school marks
+
+The national views start with the NCAA's [2026 FBS record book](https://s3.amazonaws.com/fs.ncaa.org/Docs/stats/football_records/FBS.pdf), the edition linked from the NCAA statistics page as of December 2026. The catalog keeps each source page and historical ties. A strictly higher archived FBS mark displaces the benchmark for that dynasty, and the historical mark remains visible for comparison. Equal marks share the display with the official holder. The catalogue is not rewritten, and dynasties cannot affect each other's results.
+
+Individual game comparisons use only saved, decoded passing/rushing/receiving standout fields, with no inference from season totals or mixed passing/rushing touchdowns. Missing game fields and team single-game yardage are reference-only. School views use the dynasty archive, including comparable saved single-game marks where available. Team season wins and points come from completed schedules; passing and total offense come from TSSE. The points benchmark uses the maximum of the NCAA's published game-count categories and the combined score is the maximum of the regulation and overtime categories. The wins benchmark uses the NCAA's modern era. Older saves that predate stored team type use the archived conference classification.

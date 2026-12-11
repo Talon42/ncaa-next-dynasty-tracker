@@ -44,8 +44,8 @@ function consider(marks, scope, values, holder) {
   });
 }
 
-export function createRecordBaseline() {
-  return { seasons: new Map(), careers: new Map(), schoolCareers: new Map() };
+export function createRecordBaseline({ includeSchools = true } = {}) {
+  return { seasons: new Map(), careers: new Map(), schoolCareers: new Map(), includeSchools };
 }
 
 export function addRecordSeason(baseline, rows) {
@@ -55,9 +55,11 @@ export function addRecordSeason(baseline, rows) {
     if (!values.some(Boolean)) continue;
     const holder = { playerUid: String(row.playerUid), teamId: String(row.tgid), seasonYear: row.seasonYear };
     consider(baseline.seasons, "season", values, holder);
-    consider(baseline.seasons, `${holder.teamId}/schoolSeason`, values, holder);
     addTotals(baseline.careers, holder.playerUid, values, holder);
-    addTotals(baseline.schoolCareers, JSON.stringify([holder.teamId, holder.playerUid]), values, holder);
+    if (baseline.includeSchools) {
+      consider(baseline.seasons, `${holder.teamId}/schoolSeason`, values, holder);
+      addTotals(baseline.schoolCareers, JSON.stringify([holder.teamId, holder.playerUid]), values, holder);
+    }
   }
   return baseline;
 }
@@ -72,7 +74,7 @@ export function careerRecordMarks(baseline) {
 // Updating the live season touches only current players; the archived baseline is reusable.
 export function currentRecordMarks(historical, currentRows) {
   const known = historical.marks ?? careerRecordMarks(historical);
-  const current = addRecordSeason(createRecordBaseline(), currentRows);
+  const current = addRecordSeason(createRecordBaseline({ includeSchools: historical.includeSchools }), currentRows);
   const combined = new Map(known);
   for (const [key, mark] of current.seasons) {
     const old = combined.get(key);
@@ -90,7 +92,7 @@ export function currentRecordMarks(historical, currentRows) {
   return combined;
 }
 
-export function watchPlayerRecords(previous, marks, { seasonYear, week, final, teamIds }) {
+export function watchPlayerRecords(previous, marks, { seasonYear, week, final, teamIds, benchmarks = new Map() }) {
   const schoolIds = new Set(teamIds?.map(String));
   const selected = Object.fromEntries([...marks].filter(([, mark]) => !mark.scope.includes("/") ||
     schoolIds.has(mark.scope.split("/")[0])).map(([key, mark]) => [key, { value: mark.value, holders: mark.holders }]));
@@ -108,9 +110,9 @@ export function watchPlayerRecords(previous, marks, { seasonYear, week, final, t
       announced.set(event.key, identities);
     }
   }
-  if (previous && week > 0) {
+  if (week > 0) {
     for (const [key, mark] of Object.entries(selected)) {
-      const recorded = previous.marks?.[key];
+      const recorded = previous?.marks?.[key] ?? benchmarks.get(key);
       if (!recorded || mark.value <= recorded.value) continue;
       const existing = current.get(key);
       const holders = mark.holders.filter((holder) => holder.seasonYear === seasonYear);
