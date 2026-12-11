@@ -272,10 +272,15 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await injuries.getByRole("listitem").filter({ hasText: "Ethan O'Connor" })
         .getByText("Out for Season", { exact: true }).waitFor();
       await showInjuries.click();
-      await home.getByText("Scoring by quarter", { exact: true }).click();
-      const featuredScore = home.getByRole("table", { name: "Featured game scoring by quarter" });
-      await featuredScore.getByRole("row", { name: "Washington 3 0 9 0 12" }).waitFor();
-      await featuredScore.getByRole("row", { name: "USC 7 14 7 14 42" }).waitFor();
+      const featuredScore = home.getByRole("table", { name: "Featured game box score" });
+      await coverRegion.locator('time[datetime="21:00"]').waitFor();
+      await coverRegion.getByText("Kickoff · 9:00 PM", { exact: true }).waitFor();
+      await coverRegion.getByLabel("Broadcast not listed").waitFor();
+      await featuredScore.getByRole("row", { name: "Washington (4-1) 3 0 9 0 12" }).waitFor();
+      await featuredScore.getByRole("row", { name: "USC (6-0) 7 14 7 14 42" }).waitFor();
+      check("only the winning final score gets a chevron in a magazine box score",
+        await featuredScore.locator(".winnerCaret").evaluateAll((carets) => carets.map((item) => item.parentElement.textContent.trim())),
+        ["42"]);
       await coverRegion.getByText("#2 · HB · SR", { exact: true }).waitFor();
       await home.locator(".dynastyHomeCoverStats").getByText("565", { exact: true }).waitFor();
       await home.locator(".dynastyHomeCoverStats").getByLabel("2026 season totals", { exact: true }).waitFor();
@@ -339,6 +344,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         await opener.locator(".dynastyHomeCoverGame .dynastyHomeKicker").count(), 0);
       await opener.getByText("Ole Miss", { exact: true }).waitFor();
       await opener.getByText("39", { exact: true }).waitFor();
+      const openerBox = opener.getByRole("table", { name: "Featured game box score" });
+      await openerBox.getByRole("columnheader", { name: "OT", exact: true }).waitFor();
+      check("a road winner also gets the magazine chevron",
+        await openerBox.locator(".winnerCaret").evaluateAll((carets) => carets.map((item) => item.parentElement.textContent.trim())), ["39"]);
       await editionSelect.selectOption("4");
       await upcomingGame.getByRole("link", { name: "Minnesota" }).waitFor();
       check("a future completed game stays score-free in a past edition",

@@ -19,7 +19,7 @@ const trim = (value) => String(value ?? "").trim();
 export function validateTeams(context) {
   compareSource(context, "TEAM-01", "teamSeasons", context.source.TEAM, "tgid", {
     tgid: ["TGID", String], cgid: ["CGID", String], tdna: ["TDNA", trim], tmna: ["TMNA", trim],
-    tmab: ["TMAB", trim], tmpr: "TMPR", tcrk: "TCRK", ocap: "OCAP", dcap: "DCAP",
+    tmab: ["TMAB", trim], tsna: ["TSNA", trim], tmpr: "TMPR", tcrk: "TCRK", ocap: "OCAP", dcap: "DCAP",
   });
   const source = context.source.TSSE.filter((row) => !senior(row.TGID));
   const expected = source.map(({ TGID, ...fields }) => {

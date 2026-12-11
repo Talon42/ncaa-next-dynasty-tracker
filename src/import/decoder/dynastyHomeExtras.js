@@ -1,6 +1,6 @@
 import { decodeInjuryDuration } from "../../domain/players/injuryDuration.js";
-import { findMagazineChampionshipFinal } from "../../domain/games/magazineChampionship.js";
-import { isNationalChampionshipBowl } from "../../domain/games/postseasonMeta.js";
+import { buildMagazineTeamAliases, findMagazineMatchup, magazineTeamGames } from "../../domain/games/magazineMatchups.js";
+import { isSeniorBowl } from "../../domain/games/postseasonMeta.js";
 import { calcTeamIdFromPgid } from "../../domain/players/playerRosterIds.js";
 import { buildPrluLurtByLuvl, prluLurtFromLuvl } from "../../domain/recruiting/prlu.js";
 
@@ -35,14 +35,16 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, b
     if (!periodsByGame.has(key)) periodsByGame.set(key, []);
     periodsByGame.get(key).push(row);
   }
-  const titleSlots = new Map((bowls ?? []).filter((row) => isNationalChampionshipBowl(row.BNME))
-    .map((row) => [slot(row), row.BNME]));
-  const titleGames = schedule.flatMap((row) => {
-    const bowlName = titleSlots.get(slot(row));
-    return bowlName && (row.GSTA === 1 || row.GSTA === 2) ? [{
-      week: row.SEWN, homeTgid: row.GHTG, awayTgid: row.GATG, homeScore: row.GHSC, awayScore: row.GASC, bowlName, row,
-    }] : [];
+  const bowlBySlot = new Map((bowls ?? []).map((row) => [slot(row), row.BNME]));
+  const games = schedule.map((row) => {
+    const bowlName = bowlBySlot.get(slot(row));
+    const played = row.GSTA === 1 || row.GSTA === 2;
+    return { week: row.SEWN, homeTgid: row.GHTG, awayTgid: row.GATG,
+      homeScore: played ? row.GHSC : null, awayScore: played ? row.GASC : null,
+      bowlName, isExhibition: isSeniorBowl(bowlName), row };
   });
+  const teamAliases = buildMagazineTeamAliases(teams.map((row) =>
+    ({ tgid: row.TGID, tdna: row.TDNA, tmna: row.TMNA, tsna: row.TSNA })));
   const magazineCovers = covers?.flatMap(({ SEWN: week, TGID, PGID, MHTX, MCTX }) => {
     const headline = MHTX.trim();
     if (!headline) return [];
@@ -53,26 +55,13 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, schedule, b
     const surname = norm(featured?.LastName);
     const featuredPlayer = featured && teamId === teamIdOf(featured) && surname && normalizedSummary.includes(` ${surname} `)
       ? nameOf(featured) : null;
-    // A printed final, the cover's team, a named opponent, and an adjacent date
-    // must all agree. Headlines that are previews or have no match stay text-only.
-    const scores = [...summary.matchAll(/\b(\d{1,3})\s*[-–—]\s*(\d{1,3})\b/g)]
-      .map(([, a, b]) => [Math.min(+a, +b), Math.max(+a, +b)]);
-    const matches = scores.length ? schedule.filter((row) => {
-      if (row.SEWN !== week && row.SEWN !== week - 1) return false;
-      if (row.GSTA !== 1 && row.GSTA !== 2) return false;
-      const home = String(row.GHTG) === teamId;
-      if (!home && String(row.GATG) !== teamId) return false;
-      const opponent = teamById.get(String(home ? row.GATG : row.GHTG));
-      const opponentNamed = [opponent?.TDNA, opponent?.TMNA].some((value) =>
-        norm(value).length >= 3 && normalizedSummary.includes(` ${norm(value)} `));
-      return opponentNamed && scores.some(([lo, hi]) => lo === Math.min(row.GASC, row.GHSC) && hi === Math.max(row.GASC, row.GHSC));
-    }) : [];
-    const championship = findMagazineChampionshipFinal({ teamId, week, summary }, titleGames);
-    const row = championship?.row ?? (matches.length === 1 ? matches[0] : null);
+    const story = { week, teamId, headline, summary, featuredPlayer };
+    const match = findMagazineMatchup(story, magazineTeamGames(games, teamId), teamAliases);
+    const row = match?.final ? match.game.row : null;
     const game = row && {
       week: row.SEWN, awayTeamId: String(row.GATG), homeTeamId: String(row.GHTG),
       awayScore: row.GASC, homeScore: row.GHSC,
-      ...(championship && { label: "National Championship" }),
+      ...(match.label && { label: match.label }),
       periods: validatedPeriods(periodsByGame.get(slot(row)), row),
     };
     return [{ week, teamId, headline, summary, ...(featuredPlayer && { featuredPlayer, featuredPlayerId: PGID }), ...(game && { game }) }];

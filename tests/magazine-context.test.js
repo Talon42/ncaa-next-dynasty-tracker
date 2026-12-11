@@ -4,7 +4,9 @@ import test from "node:test";
 import Papa from "papaparse";
 import { identifyBowlGames } from "../src/domain/games/gameResults.js";
 import { dynastySaveBytesToCsvFiles } from "../src/import/decoder/dynastySaveToCsvFiles.js";
-import { buildMagazineTeamAliases, getMagazineContext, magazineAwardNames } from "../src/features/dynastyHome/magazineContext.js";
+import { buildMagazineTeamAliases } from "../src/domain/games/magazineMatchups.js";
+import { getMagazineContext, magazineAwardNames, magazineGameRecords } from "../src/features/dynastyHome/magazineContext.js";
+import { magazineTeamSnapshot } from "../src/features/dynastyHome/magazineTeamSnapshot.js";
 
 const layout = JSON.parse(readFileSync(new URL("../src/import/decoder/layouts/ncaa_next_required_layout.json", import.meta.url), "utf8"));
 function fromSave(filename) {
@@ -18,7 +20,7 @@ function fromSave(filename) {
     kickoffMinutes: row.GTOD, homeScore: row.GSTA ? row.GHSC : null, awayScore: row.GSTA ? row.GASC : null,
   })), rows("BOWL").map((row) => ({ seasonYear: 2026, sewn: row.SEWN, sgnm: row.SGNM, bnme: row.BNME })));
   const teamAliases = buildMagazineTeamAliases(rows("TEAM").map((row) => ({
-    tgid: row.TGID, tdna: row.TDNA, tmna: row.TMNA, tmab: row.TMAB,
+    tgid: row.TGID, tdna: row.TDNA, tmna: row.TMNA, tsna: row.TSNA,
   })));
   return (week) => getMagazineContext(progress.magazineCovers.find((cover) => cover.week === week),
     { games, teamAliases, awardNames: magazineAwardNames([]) });
@@ -35,10 +37,12 @@ test("real Florida–Oregon State playoff cover shows kickoff and never spoils t
 
 test("real team and award covers provide relevant context and preserve a verified box score", () => {
   const context = fromSave("05_seasoncomplete");
-  assert.deepEqual(context(2).game, {
+  const { periods, ...opener } = context(2).game;
+  assert.deepEqual(opener, {
     week: 1, awayTeamId: "44", homeTeamId: "73", awayScore: 39, homeScore: 31,
-    kickoffMinutes: 1170, label: undefined, final: true,
+    label: undefined, kickoffMinutes: 1170, final: true,
   });
+  assert.equal(periods.length, 5);
   assert.equal(context(6).game.periods.length, 4);
   assert.equal(context(9).record, "8-1");
   assert.equal(context(9).game, undefined);
@@ -72,8 +76,64 @@ test("legacy champion editions identify a final without inventing missing quarte
   const context = (story, games) => getMagazineContext(story, { games, teamAliases: new Map(), awardNames: [] });
   assert.deepEqual(context(cover, [title]).game, {
     week: 22, awayTeamId: "70", homeTeamId: "51", awayScore: 27, homeScore: 17,
-    label: "National Championship", final: true,
+    label: "National Championship", kickoffMinutes: undefined, final: true,
   });
   assert.equal(context(cover, [{ ...title, homeScore: 28 }]).game, undefined);
   assert.equal(context(cover, [{ ...title, week: 24 }]).game, undefined);
+});
+
+test("a named opponent and unique prior scheduled final cover unfamiliar result wording", () => {
+  const cover = { week: 10, teamId: "3", headline: "Great Escape",
+    summary: "Alabama squeezes by LSU in annual Rivalry Game." };
+  const game = { week: 9, awayTgid: "45", homeTgid: "3", awayScore: 27, homeScore: 28 };
+  const teamAliases = buildMagazineTeamAliases([
+    { tgid: "3", tdna: "Alabama" }, { tgid: "45", tdna: "LSU" }, { tgid: "9", tdna: "Auburn" },
+  ]);
+  const context = (story, games) => getMagazineContext(story, { games, teamAliases, awardNames: [] });
+  assert.equal(context(cover, [game]).game.homeScore, 28);
+  assert.equal(context(cover, [{ ...game, week: 10 }]).game.homeScore, 28);
+  assert.equal(context(cover, [{ ...game, awayTgid: "9" }]).game, undefined);
+  const preview = { ...cover, summary: "Alabama prepares for its rivalry game with LSU." };
+  const future = context(preview, [{ ...game, week: 10 }]).game;
+  assert.equal(future.final, false);
+  assert.equal(future.homeScore, null);
+  assert.equal(context({ ...cover, summary: "Alabama and LSU move up in the latest rankings." }, [game]).game, undefined);
+  assert.equal(context({ ...cover, summary: "Alabama (8-1) squeaks by LSU in rivalry game." }, [game]).game.homeScore, 28);
+});
+
+test("a real unscored-caption matchup has archived quarter data and displays as final", () => {
+  const result = fromSave("11_endseason")(4).game;
+  assert.ok(result.final);
+  assert.ok(result.periods.length >= 4);
+  assert.equal(result.periods.reduce((sum, point) => sum + point.home, 0), result.homeScore);
+  assert.equal(result.periods.reduce((sum, point) => sum + point.away, 0), result.awayScore);
+});
+
+test("snapshot scoring ranks use games through the edition and later polls are marked Latest", () => {
+  const teams = [{ tgid: "51", cgid: "1" }, { tgid: "70", cgid: "1" }, { tgid: "76", cgid: "1" }];
+  const games = [
+    { week: 7, awayTgid: "70", homeTgid: "51", awayScore: 14, homeScore: 36 },
+    { week: 7, awayTgid: "76", homeTgid: "70", awayScore: 42, homeScore: 10 },
+    { week: 8, awayTgid: "51", homeTgid: "70", awayScore: 99, homeScore: 0 },
+  ];
+  const cover = { teamId: "51", week: 7, summary: "What do the first Bowl Rankings say?" };
+  const poll = { week: 12, ap: [{ teamId: "51", rank: 4 }], bowl: [{ teamId: "51", rank: 6 }] };
+  const shown = magazineTeamSnapshot(cover, { teams, games }, poll);
+  assert.deepEqual(shown.map(({ label, rank }) => [label, rank]), [
+    ["Latest Bowl", 6], ["Scoring offense", 2], ["Scoring defense", 2],
+  ]);
+  assert.equal(magazineTeamSnapshot({ ...cover, week: 12 }, { teams, games }, poll)[0].label, "Bowl");
+});
+
+test("box score team records stop at the displayed game, including same-week ordering", () => {
+  const game = { week: 6, awayTeamId: "1", homeTeamId: "2", final: true };
+  const rows = [
+    { week: 5, sgnm: 4, awayTgid: "2", homeTgid: "3", awayScore: 35, homeScore: 14 },
+    { week: 6, sgnm: 2, awayTgid: "1", homeTgid: "4", awayScore: 14, homeScore: 21 },
+    { week: 6, sgnm: 7, awayTgid: "1", homeTgid: "2", awayScore: 28, homeScore: 17 },
+    { week: 6, sgnm: 8, awayTgid: "2", homeTgid: "4", awayScore: 24, homeScore: 3 },
+    { week: 7, sgnm: 1, awayTgid: "1", homeTgid: "3", awayScore: 28, homeScore: 0 },
+  ];
+  assert.deepEqual(magazineGameRecords(game, rows), { "1": "1-1", "2": "1-1" });
+  assert.deepEqual(magazineGameRecords({ ...game, final: false }, rows), {});
 });

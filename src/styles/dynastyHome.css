@@ -315,7 +315,7 @@
 .dynastyHomeCoverTeams > div { display: flex; align-items: center; gap: 10px; min-height: 41px; border-bottom: 1px solid var(--border); }
 .dynastyHomeCoverTeams span { overflow-wrap: anywhere; }
 .dynastyHomeCoverSide { margin-inline-start: auto; color: var(--muted); font-size: .76rem; }
-.dynastyHomeCoverKickoff { color: var(--muted); font-size: .82rem; }
+.dynastyHomeCoverGame .dynastyHomeGameTiming { margin-top: 5px; }
 .dynastyHomeCoverTeamContext .dynastyHomeCoverTeams > div:last-child { border-bottom: 0; }
 .dynastyHomeCoverTeams img { width: 35px; height: 35px; object-fit: contain; flex: 0 0 auto; }
 .dynastyHomeCoverTeams strong { margin-inline-start: auto; font-size: 1.45rem; font-variant-numeric: tabular-nums; }
@@ -325,10 +325,24 @@
 .dynastyHomeCoverGame table { margin-top: 6px; border-collapse: collapse; font-size: .82rem; }
 .dynastyHomeCoverGame th, .dynastyHomeCoverGame td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--border); }
 .dynastyHomeCoverGame th:first-child { text-align: left; padding-left: 0; }
-.dynastyHomeCoverGame .dynastyHomeChampionshipBox { width: 100%; font-variant-numeric: tabular-nums; }
-.dynastyHomeChampionshipBox th > span { display: flex; align-items: center; gap: 6px; }
-.dynastyHomeChampionshipBox img { width: 24px; height: 24px; flex: 0 0 auto; object-fit: contain; }
-.dynastyHomeChampionshipBox td:last-child { color: var(--text); font-size: 1rem; font-weight: 750; }
+.dynastyHomeCoverGame .dynastyHomeCoverBoxScore { width: 100%; font-variant-numeric: tabular-nums; }
+.dynastyHomeCoverGame .dynastyHomeCoverBoxScore :is(th, td) { padding-inline: 4px; }
+.dynastyHomeCoverGame .dynastyHomeCoverBoxScore th:first-child { padding-inline-start: 0; }
+.dynastyHomeCoverBoxScore :is(th, td):last-child {
+  position: sticky;
+  inset-inline-end: 0;
+  background: var(--panel);
+}
+.dynastyHomeCoverBoxScore th > span { flex-direction: row; justify-content: flex-start; align-items: center; gap: 5px; }
+.dynastyHomeCoverBoxScore th small { flex: 0 0 auto; }
+.dynastyHomeCoverBoxScore img { width: 24px; height: 24px; flex: 0 0 auto; object-fit: contain; }
+.dynastyHomeCoverBoxScore td:last-child { color: var(--text); font-size: 1rem; font-weight: 750; }
+.dynastyHomeCoverFinalScore { display: inline-block; position: relative; padding-inline-end: .65em; }
+.dynastyHomeCoverFinalScore .winnerCaret { border-width: .34em .4em .34em 0; }
+.dynastyHomeMagazineTeamRanks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 2px 0 0; }
+.dynastyHomeMagazineTeamRanks > div { display: flex; flex-direction: column; gap: 2px; }
+.dynastyHomeMagazineTeamRanks dt { color: var(--text-secondary); font-size: .75rem; }
+.dynastyHomeMagazineTeamRanks dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dynastyHomeLeagueNote { margin: 3px 0 0; }
 .dynastyHomeInjuries h2 span {
   color: var(--muted); font-size: .7rem; font-weight: 600; margin-left: 8px; white-space: nowrap;
