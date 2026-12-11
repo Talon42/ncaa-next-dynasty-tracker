@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export function clampRating99(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return null;
@@ -199,41 +201,29 @@ export default function PlayerRatings({
   embeddedProfile, ratingsSeasonYear, setRatingsSeasonYear, availableRatingSeasons, showRatingProg,
   setShowRatingProg, ratingsRow, prevRatingsRow, posRatingMeans, teamAccentHex,
 }) {
+  const seasonControlId = useId();
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
       <div className="card profileSection playerProfileRatings" style={{ marginBottom: 0, width: "100%", maxWidth: embeddedProfile ? 1138 : 1000, padding: "0" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
           <div className={embeddedProfile ? "kicker infoCardTitle" : "profileSectionTitle"}>Player Ratings</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div className="muted" style={{ fontSize: 12 }}>
-              Season
-            </div>
+          <div className="playerRatingControls">
+            <label className="playerRatingControlLabel" htmlFor={seasonControlId}>Season</label>
             <select
+              id={seasonControlId}
               value={ratingsSeasonYear ?? ""}
               onChange={(e) => setRatingsSeasonYear(Number(e.target.value))}
-              className="toggleBtn"
-              style={{
-                height: 30,
-                padding: "0 10px",
-                fontSize: 12,
-                borderRadius: "var(--app-control-radius)",
-                background: "var(--panel-elevated)",
-                border: "1px solid var(--border)",
-                color: "var(--text)",
-                cursor: "pointer",
-              }}
+              className="playerRatingControl"
             >
               {availableRatingSeasons.map((y) => (
-                <option key={y} value={y} style={{ color: "var(--text)" }}>
-                  {y}
-                </option>
+                <option key={y} value={y}>{y}</option>
               ))}
             </select>
             <button
               type="button"
-              className={`toggleBtn${showRatingProg ? " primary" : ""}`}
+              className="playerRatingControl"
+              aria-pressed={showRatingProg}
               onClick={() => setShowRatingProg((v) => !v)}
-              style={{ height: 30, padding: "0 12px", fontSize: 12, borderRadius: "var(--app-control-radius)" }}
               title="Show year-over-year progression"
             >
               Prog

@@ -319,6 +319,15 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await watchPlayer.click();
       const watchProfile = page.getByRole("dialog", { name: "Player profile", exact: true });
       await watchProfile.locator(".brandedProfileHeader").getByText("Andrew Marsh", { exact: true }).waitFor();
+      const ratingSeason = watchProfile.getByRole("combobox", { name: "Season", exact: true });
+      const progression = watchProfile.getByRole("button", { name: "Prog", exact: true });
+      const controlAppearance = (control) => control.evaluate((element) => {
+        const { width, height, fontSize, fontWeight, fontFamily, padding, borderRadius, backgroundColor } = getComputedStyle(element);
+        return { width, height, fontSize, fontWeight, fontFamily, padding, borderRadius, backgroundColor };
+      });
+      check("Season and Prog use the same rating control style", await controlAppearance(progression), await controlAppearance(ratingSeason));
+      await progression.click();
+      check("Prog remains a toggle", await progression.getAttribute("aria-pressed"), "true");
       await watchProfile.getByRole("button", { name: "Close profile", exact: true }).click();
       await watchProfile.waitFor({ state: "hidden" });
       check("closing the scout profile preserves the My School edition", await editionSelect.inputValue(), "6");
