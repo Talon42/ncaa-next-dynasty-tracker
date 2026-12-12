@@ -511,7 +511,7 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
           compact={!schoolOnly} mySchoolHref={`/my-school?editionSeason=${year}&editionWeek=${editionValue}`} />
         {!schoolOnly && <>
           <MagazineCover cover={edition.cover} data={data} year={year} pollSnapshot={dynasty.dynastyPolls?.[year]} />
-          {milestones.length > 0 && <RecordMilestones key={`${year}:${week}`} events={milestones}
+          {milestones.length > 0 && <RecordMilestones key={`records:${year}:${week}`} events={milestones}
             dynastyId={dynasty.id} teams={data.names} logos={data.logos} home />}
           {recruitingWeek != null && <RecruitCommitments data={data} year={year} recruitingWeek={recruitingWeek}
             rows={recruiting?.commitmentWeeks?.[recruitingWeek]} />}
