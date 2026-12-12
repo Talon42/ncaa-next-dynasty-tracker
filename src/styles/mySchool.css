@@ -90,10 +90,10 @@
   isolation: isolate;
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, .9fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--space-24);
-  min-height: 262px;
+  min-height: 168px;
   padding: var(--space-24) var(--school-spotlight-inline-padding);
   border: 1px solid color-mix(in srgb, var(--school-spotlight-base), #a1b9ca 32%);
   background: var(--school-spotlight-gradient);
@@ -111,17 +111,21 @@
   opacity: .14;
   pointer-events: none;
 }
-.schoolSpotlightIdentity { min-width: 0; animation: schoolSpotlightEnter .36s ease-out both; }
+.schoolSpotlightIdentity { min-width: 0; display: flex; align-items: center; gap: var(--space-24); animation: schoolSpotlightEnter .36s ease-out both; }
 .schoolSpotlightLogo { display: block; width: var(--school-spotlight-logo-width); height: clamp(64px, 8cqi, 110px); object-fit: contain; object-position: left center; }
 .schoolSpotlightIdentity h3 {
-  margin: var(--space-8) 0 var(--space-16);
-  font-size: clamp(2.4rem, 7.2cqi, 6.25rem);
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2.4rem, 6cqi, 5.25rem);
   font-weight: 820;
   letter-spacing: -.055em;
   line-height: .98;
   overflow-wrap: anywhere;
 }
-.schoolSpotlightCoach { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; margin: -4px 0 var(--space-12); font-size: .84rem; }
+.schoolSpotlightText { min-width: 0; }
+.schoolSpotlightIdentity h3 a:not(:is(:hover, :focus-visible)) { color: inherit; }
+.schoolSpotlightMascot { margin: 4px 0 0 4px; color: var(--school-mascot-color, var(--school-spotlight-accent)); font-size: 1.15rem; font-weight: 650; }
+.schoolSpotlightCoach { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; margin: 7px 0 var(--space-8); font-size: .84rem; }
 .schoolSpotlightCoach > :is(a, strong) { font-weight: 650; }
 .schoolSpotlightCoach > span { color: var(--text-secondary); }
 .schoolSpotlightRecord { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -138,58 +142,22 @@
   color: var(--school-spotlight-accent);
   border-color: color-mix(in srgb, var(--school-spotlight-accent), transparent 50%);
 }
-.schoolSpotlightFocus { min-width: 0; animation: schoolSpotlightReveal .4s .05s ease-out both; }
-.schoolSpotlightFocus :is(.dynastyHomeGamePreview, .schoolRecruitingFocus, .schoolPostseasonFocus) { margin-block-start: 0; }
-.schoolSpotlightFocus .dynastyHomeGamePreview { grid-template-columns: minmax(0, 1fr); }
-.schoolSpotlightFocus .dynastyHomeGamePreviewSingle[data-result-only] { max-width: none; }
-.schoolSpotlightFocus .schoolPhaseHeading + .dynastyHomeGamePreview { margin-block-start: var(--space-8); }
-.schoolSpotlightFocus .dynastyHomeGameTile {
-  padding: var(--space-16);
-  border: 1px solid #ffffff28;
-  border-block-start: 3px solid var(--school-spotlight-accent);
-  background: #0b121ee8;
-  box-shadow: 0 12px 28px #05070e47;
-}
-.schoolSpotlightFocus .dynastyHomeGameTitle h4 { color: var(--school-spotlight-accent); }
-.schoolSpotlightFocus .dynastyHomeGameTeams {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-8);
-  margin-block: var(--space-12);
-}
-.schoolSpotlightFocus .dynastyHomeGameTeams li { border: 0; gap: 2px; }
-.schoolSpotlightFocus .dynastyHomeGameTeams:not([data-final]) li { grid-template-columns: minmax(0, 1fr); text-align: center; }
-.schoolSpotlightFocus .dynastyHomeGameTeam { flex-direction: column; justify-content: center; text-align: center; }
-.schoolSpotlightFocus .dynastyHomeGameTeam img { width: clamp(38px, 5.5cqi, 74px); height: clamp(32px, 4.7cqi, 58px); }
-.schoolSpotlightFocus .dynastyHomeScoreIdentity { align-items: center; }
-.schoolSpotlightFocus .playerIdentityPrimary { overflow-wrap: anywhere; }
-.schoolSpotlightFocus .dynastyHomeGameTeams[data-final] li:nth-child(2) { grid-template-columns: max-content minmax(0, 1fr); }
-.schoolSpotlightFocus .dynastyHomeGameTeams[data-final] li:nth-child(2) .dynastyHomeGameTeam { grid-area: 1 / 2; }
-.schoolSpotlightFocus .dynastyHomeTeamFinalScore { font-size: clamp(1.55rem, 3.6cqi, 3rem); min-width: 0; }
-.schoolSpotlightFocus .dynastyHomeGameTeams[data-final] li:nth-child(2) .dynastyHomeTeamFinalScore { grid-area: 1 / 1; }
-.schoolSpotlightFocus .dynastyHomeTeamFinalScore:has(.winnerCaret) { color: var(--school-spotlight-accent); }
-.schoolSpotlightFocus .dynastyHomeGameStatus { justify-content: center; margin: 0; padding-top: var(--space-8); border-top: 1px solid var(--border); }
-.schoolSpotlightEmpty { padding: var(--space-16); border-block-start: 2px solid var(--school-spotlight-accent); background: #101923c9; }
+.schoolGameRow,
 .schoolSpotlightDetails {
   display: grid;
-  grid-template-columns: minmax(265px, .85fr) minmax(0, 2fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
   gap: var(--space-12);
   margin-block-start: var(--space-12);
 }
-.schoolCardStack, .schoolStatStacks {
+.schoolCardStack {
   display: grid;
   align-content: start;
-  align-items: start;
   gap: var(--space-12);
   min-width: 0;
 }
-.schoolStatStacks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .schoolImpactPlayers h4 { margin-block-end: 6px; }
 .schoolImpactPlayers li { padding-block: 6px; }
-.schoolSpotlightDetails .dynastyHomeGamePreview { margin: 0; grid-template-columns: minmax(0, 1fr); }
-.schoolSpotlightDetails .dynastyHomeNextBody { grid-template-columns: minmax(0, 1fr); }
-.schoolSpotlightDetails .dynastyHomeWatch { border: 0; border-block-start: 1px solid var(--border); padding: var(--space-12) 0 0; }
 .schoolSpotlightDetails .schoolRecruitingFocus { margin: 0; padding: var(--space-12); border: 1px solid var(--border); background: var(--panel); }
 
 .schoolScheduleList { list-style: none; padding: 0; margin: var(--space-8) 0 0; }
@@ -201,29 +169,23 @@
 .schoolScheduleList li > :is(time, button, small) { text-align: end; justify-self: end; }
 .schoolScheduleList li time { white-space: nowrap; }
 .schoolScheduleList [data-school-result="win"] { color: var(--school-spotlight-accent); }
-@container dynasty-home (width < 720px) {
-  .schoolStatStacks { grid-template-columns: minmax(0, 1fr); }
-}
-
 @keyframes schoolSpotlightEnter {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes schoolSpotlightReveal {
-  from { opacity: 0; transform: translateX(14px); }
-  to { opacity: 1; transform: translateX(0); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .schoolSpotlightIdentity, .schoolSpotlightFocus { animation: none; }
+  .schoolSpotlightIdentity { animation: none; }
 }
-@container dynasty-home (width < 680px) {
-  .schoolSpotlight, .schoolSpotlightDetails { grid-template-columns: minmax(0, 1fr); }
-  .schoolSpotlight { gap: var(--space-16); }
+@container dynasty-home (width < 990px) {
+  .schoolGameRow, .schoolSpotlightDetails { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container dynasty-home (width < 635px) {
+  .schoolGameRow, .schoolSpotlightDetails { grid-template-columns: minmax(0, 1fr); }
+  .schoolSpotlightIdentity { gap: var(--space-12); }
+  .schoolSpotlightLogo { max-width: 24%; }
 }
 
 .schoolScheduleOpponent .playerIdentityPrimary { display: inline; }
-.schoolSpotlightFocus .dynastyHomeTeamFinalScore { padding-inline-end: .42em; }
-.schoolSpotlightFocus .dynastyHomeTeamFinalScore .winnerCaret { border-width: .24em .28em .24em 0; }
 
 .schoolCommitments .schoolPhaseHeading { margin-block-end: 6px; }
 .schoolCommitments li { padding-block: 7px; }
@@ -256,19 +218,44 @@
 
 .schoolImpactIdentity { display: flex; align-items: center; gap: 7px; }
 .impactPlayerGlyph { width: 17px; height: 17px; flex: none; color: var(--school-spotlight-accent); }
-.schoolAwardMarks { display: flex; justify-content: end; flex-wrap: wrap; gap: 4px; max-inline-size: 66px; }
-.schoolAwardMarks :is(img, svg) { width: 28px; height: 28px; object-fit: contain; color: var(--school-spotlight-accent); }
+.schoolAwardMarks { display: flex; justify-content: end; flex-wrap: wrap; gap: 4px; max-inline-size: 120px; }
+.schoolAwardMarks :is(img, svg) { width: 48px; height: 44px; object-fit: contain; color: var(--school-spotlight-accent); }
 
-.schoolPostseasonWin {
+.schoolGameResult {
   display: grid;
   gap: var(--space-12);
+}
+.schoolGameResult .matchupCard { width: 100%; max-inline-size: 380px; justify-self: center; }
+.schoolGameResult .matchupRow { padding-block: var(--space-8); }
+.schoolGameResult .dynastyHomeScoreMark { flex-basis: 38px; width: 38px; height: 38px; }
+.schoolGameResult .matchupLogo { width: 36px; height: 36px; }
+.schoolGameResult .matchupScore { font-size: 1.5rem; }
+.schoolPostseasonWin {
   border-inline-start: 3px solid var(--school-spotlight-accent);
   background: linear-gradient(90deg, var(--panel), color-mix(in srgb, var(--school-spotlight-base) 28%, var(--panel)));
 }
-.schoolPostseasonWinIdentity { display: flex; align-items: center; gap: var(--space-12); min-inline-size: 0; }
-.schoolPostseasonWinIdentity > div { flex: 1; min-inline-size: 0; }
-.schoolPostseasonWinIdentity .dynastyHomeKicker { margin-block-end: 4px; color: var(--school-spotlight-accent); }
+.schoolPostseasonWinIdentity { display: grid; justify-items: center; text-align: center; gap: 4px; min-inline-size: 0; }
+.schoolPostseasonWinArt { display: flex; align-items: center; justify-content: center; gap: var(--space-12); }
+.schoolPostseasonWinIdentity .dynastyHomeKicker { color: var(--school-spotlight-accent); }
 .schoolPostseasonWinIdentity h4 { overflow-wrap: anywhere; }
-.schoolPostseasonWinTrophy { flex: none; width: 40px; height: 40px; color: var(--school-spotlight-accent); }
-.schoolPostseasonWinLogo { flex: none; width: 62px; height: 42px; object-fit: contain; }
-.schoolPostseasonWin .matchupCard { width: 100%; }
+.schoolPostseasonWinTrophy { width: 76px; height: 76px; color: var(--school-spotlight-accent); }
+.schoolPostseasonWinLogo { width: 118px; height: 100px; object-fit: contain; }
+
+.schoolScoutOpponent { display: flex; align-items: center; gap: var(--space-12); margin-block: var(--space-12) var(--space-8); }
+.schoolScoutOpponent img { width: 66px; height: 62px; flex: none; object-fit: contain; }
+.schoolScoutOpponentIdentity { display: grid; gap: 3px; min-width: 0; }
+.schoolScoutOpponentIdentity .playerIdentityPrimary { font-size: 1.15rem; }
+.schoolScoutOpponentIdentity .playerIdentitySecondary { overflow-wrap: anywhere; }
+.schoolScoutTiming, .schoolScoutCoach { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; }
+.schoolScoutTiming { color: var(--text-secondary); font-size: .75rem; }
+.schoolScoutCoach { margin-top: var(--space-12); align-items: baseline; }
+.schoolScoutCoach a { font-size: .86rem; font-weight: 650; }
+.schoolScoutSchemes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-8); margin: var(--space-8) 0 0; }
+.schoolScoutSchemes > div { padding: var(--space-8); border: 1px solid var(--border); }
+.schoolScoutSchemes dt { color: var(--text-secondary); font-size: .72rem; }
+.schoolScoutSchemes dd { margin: 2px 0 0; font-weight: 650; font-size: .84rem; overflow-wrap: anywhere; }
+.schoolScoutPlayers { margin-top: var(--space-12); }
+.schoolScoutPlayers h5 { margin: 0; font-size: .84rem; }
+.schoolScoutPlayers li { padding-block: var(--space-8); }
+
+.schoolGameResult .dynastyHomeScoreCard[data-final="true"] .matchupTeam { grid-template-columns: 38px minmax(0, 1fr); }

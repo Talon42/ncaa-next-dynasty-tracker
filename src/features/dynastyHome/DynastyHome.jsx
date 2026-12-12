@@ -65,7 +65,7 @@ async function loadHomeStats(dynastyId, year, teams, teamIds, games, schoolOnly,
   }
   const matchupPlayers = schoolOnly ? topRatedMatchupPlayers(rows, matchupTeams) : new Map();
   const players = new Map(rows.map((row) => [Number(row.pgid), row]));
-  const impactPlayers = schoolOnly ? schoolImpactPlayers(teams, teamIds, players) : new Map();
+  const impactPlayers = schoolOnly ? schoolImpactPlayers(teams, matchupTeams, players) : new Map();
   const schoolAwards = schoolOnly ? groupSchoolAwards({ roster: rows, teamIds, awards, honors }) : new Map();
   const categories = [...leaders, ...[...teamLeaders.values()].flat()];
   const uids = [...new Set([
@@ -101,7 +101,7 @@ function useEditionData(dynastyId, year, revision, currentTeamIds, schoolOnly) {
       const teamIds = new Set((controlled.length ? controlled : currentTeamIds ?? []).map(String));
       const stats = await loadHomeStats(dynastyId, year, teams, teamIds, games, schoolOnly, awards, honors).catch(() => null);
       const teamMetrics = schoolOnly ? teamDashboardStats({ teams, stats: rawTeamStats, games, teamIds }) : new Map();
-      if (active) setResult({ dynastyId, year, games, teams, stats, teamMetrics, rawTeamStats, hometowns,
+      if (active) setResult({ dynastyId, year, schoolOnly, games, teams, stats, teamMetrics, rawTeamStats, hometowns,
         teamAliases: buildMagazineTeamAliases(teams), awardNames: magazineAwardNames(awards),
         names: new Map(teams.map((team) => [String(team.tgid), team.tdna || team.tmna])),
         abbreviations: new Map(teams.map((team) => [String(team.tgid),
@@ -112,14 +112,15 @@ function useEditionData(dynastyId, year, revision, currentTeamIds, schoolOnly) {
           return rank >= 1 && rank <= 25 ? [[String(team.tgid), rank]] : [];
         })),
         userTeamIds: [...teamIds],
+        schoolCoaches: new Map(coaches.map((coach) => [String(coach.tgid), coach])),
         controlledCoaches: new Map(coaches.filter((coach) => coach.isUser).map((coach) => [String(coach.tgid), coach])),
         logos: new Map(logos.filter(Boolean).map((logo) => [String(logo.tgid), logo.url])),
       });
     }
-    load().catch(() => { if (active) setResult({ dynastyId, year, error: true }); });
+    load().catch(() => { if (active) setResult({ dynastyId, year, schoolOnly, error: true }); });
     return () => { active = false; };
   }, [dynastyId, year, revision, currentTeamIds, schoolOnly]);
-  return result?.dynastyId === dynastyId && result?.year === year ? result : null;
+  return result?.dynastyId === dynastyId && result?.year === year && result?.schoolOnly === schoolOnly ? result : null;
 }
 
 function useFeaturedSeasonPlayer(cover, data) {

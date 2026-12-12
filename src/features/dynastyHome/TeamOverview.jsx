@@ -4,7 +4,8 @@ import ProfileLink from "../../components/football/ProfileLink";
 import DashboardPlayerLink from "./DashboardPlayerLink";
 import TeamGamePreview from "./TeamGamePreview";
 import SchoolSchedule from "./SchoolSchedule";
-import SchoolPostseasonWin from "./SchoolPostseasonWin.jsx";
+import SchoolGameResult from "./SchoolGameResult.jsx";
+import SchoolOpponentScout from "./SchoolOpponentScout.jsx";
 import { ImpactPlayerGlyph } from "../../components/football/HonorGlyphs.jsx";
 import SchoolAwards from "./SchoolAwards.jsx";
 import SchoolCommitments, { useSchoolCommitments } from "./SchoolCommitments.jsx";
@@ -15,7 +16,7 @@ import { latestSchoolPostseasonWin, schoolDashboardPhase, schoolPostseasonGames,
 import SchoolSummary from "../../components/football/SchoolSummary";
 import { injuryDurationLabel } from "../../domain/players/injuryDuration";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
-import { pickTeamPrimaryColor, pickTeamRatingAccentColor } from "../../services/teamColorService";
+import { pickTeamPrimaryColor, pickTeamRatingAccentColor, readableTeamPrimaryColor } from "../../services/teamColorService";
 import { summarizeTeamRecord } from "../../domain/games/gameFinalRecords";
 import { playerRankOrdinal } from "./homeStats";
 
@@ -123,6 +124,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
   const style = {
     "--dynasty-home-team-color": palette?.color ?? undefined,
     "--school-spotlight-accent": palette?.accent || undefined,
+    "--school-mascot-color": readableTeamPrimaryColor(palette?.color) || undefined,
   };
 
   return <section className={`dynastyHomeTeam${compact ? " dynastyHomeTeamCompact" : " mySchoolDashboard"}`} aria-labelledby={compact ? "dynasty-home-team" : undefined} aria-label={compact ? undefined : "My School dashboard"}
@@ -163,7 +165,8 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
       const schedule = compact ? [] : schoolScheduleGames(data.games, teamId, editionWeek, isPreseason);
       const { conference, conferenceRecord } = compact ? {} : summarizeTeamRecord(
         schedule.filter(({ finished }) => finished).map(({ game }) => game), teamId, data.conferences);
-      const upcomingMatchup = !recruitingFocus && (postseason?.next ?? upcoming[0]);
+      const upcomingMatchup = !recruitingFocus && (postseason ? postseason.next : upcoming[0]);
+      const previousWasPostseasonWin = Boolean(postseasonWin && postseasonWin === last);
       return (
         <article className="dynastyHomeTeamRow" key={teamId}>
           {compact ? <>
@@ -180,33 +183,31 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
               : gamePreview(lastGame, nextGame)}
           </> : <>
             <SchoolSpotlight key={`${year}:${editionWeek}:${recruitingWeek ?? ""}`}
-              teamId={teamId} school={team?.tdna || displayName(data.names, teamId)} logo={data.logos.get(teamId)}
-              year={year} record={record} conference={conference} conferenceRecord={conferenceRecord} note={note} coach={coach}>
-              {last ? gamePreview(last, null, { showEmpty: false, spotlight: true, lastLabel: "Last game" }) :
-                <p className="kicker schoolSpotlightEmpty">No completed game yet.</p>}
-            </SchoolSpotlight>
+              teamId={teamId} school={team?.tdna || displayName(data.names, teamId)} mascot={team?.tdna && team.tmna?.trim()}
+              logo={data.logos.get(teamId)} year={year} record={record} conference={conference}
+              conferenceRecord={conferenceRecord} note={note} coach={coach} />
             <SchoolSummary team={team} coach={coach}
               schoolName={team?.tdna || displayName(data.names, teamId)} spotlight />
+            <div className="schoolGameRow">
+              <SchoolSchedule schedule={schedule} teamId={teamId} data={data} year={year} />
+              <SchoolGameResult game={last} year={year} data={data} celebrate={previousWasPostseasonWin} />
+              <SchoolOpponentScout game={upcomingMatchup} teamId={teamId} data={data} year={year} editionWeek={editionWeek} />
+            </div>
             <div className="schoolSpotlightDetails">
               <div className="schoolCardStack">
-                <SchoolSchedule schedule={schedule} teamId={teamId} data={data} year={year} />
                 <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
                 <SchoolAwards recipients={data.stats?.schoolAwards.get(teamId)} names={data.stats?.names} year={year} />
               </div>
               <div className="schoolCardStack">
-                {postseasonWin && <SchoolPostseasonWin game={postseasonWin} teamId={teamId} year={year} data={data} />}
+                {postseasonWin && !previousWasPostseasonWin && <SchoolGameResult game={postseasonWin} year={year} data={data} celebrate previous={false} />}
+                <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} roster={data.stats?.players} year={year} />
+              </div>
+              <div className="schoolCardStack">
                 {recruitingFocus && commitments}
-                {recruitingFocus ? recruitingPanel : upcomingMatchup && gamePreview(null, upcomingMatchup, {
-                  showEmpty: false, nextLabel: "Next game preview",
-                })}
-                <div className="schoolStatStacks">
-                  <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} roster={data.stats?.players} year={year} />
-                  <div className="schoolCardStack">
-                    <ImpactPlayers players={data.stats?.impactPlayers.get(teamId)} names={data.stats?.names} year={year} />
-                    <TeamInjuries snapshot={snapshot} teamId={teamId} year={year} injuryProfiles={injuryProfiles} />
-                    {!recruitingFocus && commitments}
-                  </div>
-                </div>
+                {recruitingFocus && recruitingPanel}
+                <ImpactPlayers players={data.stats?.impactPlayers.get(teamId)} names={data.stats?.names} year={year} />
+                <TeamInjuries snapshot={snapshot} teamId={teamId} year={year} injuryProfiles={injuryProfiles} />
+                {!recruitingFocus && commitments}
               </div>
             </div>
           </>}

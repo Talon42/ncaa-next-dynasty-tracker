@@ -260,7 +260,6 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         [await editionSelect.inputValue(), await teamHomeLink.evaluate((link) => document.activeElement === link)], ["6", true]);
       const lastGame = team.getByRole("region", { name: "Last game" });
       const upcomingGame = team.getByRole("region", { name: "Next game preview" });
-      const playersToWatch = upcomingGame.getByRole("region", { name: "Players to watch" });
       check("Michigan's last game shows its final score",
         await lastGame.getByRole("listitem").evaluateAll((rows) => rows.map((row) => [
           row.querySelector(".matchupTeamName").textContent, row.querySelector("strong").textContent,
@@ -321,7 +320,18 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const schoolWeek = home.locator(".dynastyHomeHeading .pageHeaderContext");
       await schoolWeek.filter({ hasText: /2026 Season · Week 6/i }).waitFor();
       check("My School shows the current save without archive filters", await home.locator(".dynastyHomeControls").count(), 0);
-      await upcomingGame.getByText("Week 7 ·", { exact: true }).waitFor();
+      const gameRow = home.locator(".schoolGameRow");
+      const schoolScout = gameRow.getByRole("region", { name: "Upcoming game", exact: true });
+      await schoolScout.getByText("Home · Week 7", { exact: true }).waitFor();
+      check("My School puts schedule, previous game, and scouting in reading order",
+        await gameRow.locator(":scope > section").evaluateAll((cards) => cards.map((card) => card.getAttribute("aria-label"))),
+        ["Team schedule", "Previous game", "Upcoming game"]);
+      await schoolScout.getByText("Nittany Lions", { exact: true }).waitFor();
+      await schoolScout.getByText("4-1, 1-1 Big Ten", { exact: true }).waitFor();
+      await schoolScout.getByRole("link", { name: "Matt Campbell", exact: true }).waitFor();
+      await schoolScout.getByText("Spread Pro", { exact: true }).waitFor();
+      await schoolScout.getByText("4-2-5", { exact: true }).waitFor();
+      await home.locator(".schoolSpotlightMascot").getByText("Wolverines", { exact: true }).waitFor();
       check("My School omits national coverage", await home.getByRole("heading", { name: "Top 25 around the league" }).count(), 0);
       const school = home.getByRole("region", { name: "School summary" });
       await school.getByText("Michigan Stadium", { exact: true }).waitFor();
@@ -333,9 +343,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await school.getByText("#10", { exact: true }).waitFor();
       await school.getByLabel("Academic prestige 6 out of 6").waitFor();
       await page.locator(".sidebar .dynastyStatusCard").getByLabel("Program prestige 5 out of 6").waitFor();
-      await playersToWatch.getByRole("link", { name: "John Henry Daley", exact: true }).waitFor();
-      await playersToWatch.getByRole("link", { name: "Jeremiah Cooper", exact: true }).waitFor();
-      const watchPlayer = playersToWatch.getByRole("link", { name: "Andrew Marsh", exact: true });
+      const schoolImpactPlayers = home.getByRole("region", { name: "Impact players", exact: true });
+      const watchPlayer = schoolImpactPlayers.getByRole("link", { name: "Andrew Marsh", exact: true });
       await watchPlayer.click();
       const watchProfile = page.getByRole("dialog", { name: "Player profile", exact: true });
       await watchProfile.locator(".brandedProfileHeader").getByText("Andrew Marsh", { exact: true }).waitFor();
@@ -381,12 +390,11 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await page.goBack();
       await page.waitForURL(schoolUrl);
       await page.setViewportSize({ width: 1600, height: 1000 });
-      await playersToWatch.getByRole("link", { name: "Benjamin Brahmer", exact: true }).waitFor();
-      check("one offensive and one defensive watch player per team show verified jersey, position, and year",
-        await playersToWatch.getByRole("listitem").locator("small").allTextContents()
-          .then((lines) => lines.map((line) => line.split(" · ").slice(0, 3).join(" · "))),
-        ["#3 · WR · SO", "#99 · RE · SR", "#18 · TE · SR", "#4 · FS · SR"]);
-      await playersToWatch.getByLabel("93 overall").waitFor();
+      const scoutPlayers = schoolScout.locator(".schoolScoutPlayers");
+      await scoutPlayers.getByRole("listitem").first().waitFor();
+      check("opponent scouting lists roster metadata and earned season stats",
+        (await scoutPlayers.locator(".playerIdentitySecondary").allTextContents()).some((line) => /#\d+ · \w+ · \w+/.test(line)) &&
+        (await scoutPlayers.locator(".playerIdentitySecondary").allTextContents()).some((line) => /yds|tackles|sacks|int|catches/i.test(line)), true);
       const pane = (label) => team.locator(".dynastyHomeTeamPane").filter({ has: page.getByRole("heading", { name: label, exact: true }) });
       const passing = pane("Player leaders").getByRole("listitem").filter({ hasText: "Passing yards" });
       await passing.getByRole("link", { name: "Bryce Underwood" }).waitFor();
@@ -410,7 +418,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("team stats and upcoming schedule have no subtitles",
         await team.getByText(/Per game · FBS rank|After the next matchup/).count(), 0);
       check("players to watch has no subtitle",
-        await playersToWatch.getByText("OVR · Season stats", { exact: true }).count(), 0);
+        await scoutPlayers.getByText("OVR · Season stats", { exact: true }).count(), 0);
       await pane("Team stats").getByText("28.6", { exact: true }).waitFor();
       const injured = pane("Injuries").getByRole("listitem").filter({ hasText: "JJ Buchanan" });
       await injured.getByText("1 Week", { exact: true }).waitFor();

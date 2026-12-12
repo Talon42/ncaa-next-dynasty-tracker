@@ -1,7 +1,7 @@
 import ProfileLink from "../../components/football/ProfileLink";
 import { coachContract } from "../../domain/coaches/coachContract";
 
-export default function SchoolSpotlight({ teamId, school, logo, year, record, conferenceRecord, conference, note, coach, children }) {
+export default function SchoolSpotlight({ teamId, school, mascot, logo, year, record, conferenceRecord, conference, note, coach }) {
   const coachName = [coach?.firstName, coach?.lastName].filter(Boolean).join(" ");
   const contract = coachContract(coach);
   return (
@@ -10,18 +10,20 @@ export default function SchoolSpotlight({ teamId, school, logo, year, record, co
         onError={(event) => { event.currentTarget.hidden = true; }} />}
       <div className="schoolSpotlightIdentity">
         {logo && <img className="schoolSpotlightLogo" src={logo} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
-        <h3><ProfileLink to={`/team/${teamId}?season=${year}`}>{school}</ProfileLink></h3>
-        {coachName && <div className="schoolSpotlightCoach" aria-label="Head coach">
-          {coach.ccid ? <ProfileLink to={`/coach/${encodeURIComponent(coach.ccid)}`}>{coachName}</ProfileLink> : <strong>{coachName}</strong>}
-          {contract && <span>Contract: Year {contract.year} of {contract.totalYears}</span>}
-        </div>}
-        <div className="schoolSpotlightRecord">
-          <span aria-label={`Overall record ${record}`}>{record} overall</span>
-          {conferenceRecord && <span>{conferenceRecord} {conference}</span>}
-          {note && <span>{note}</span>}
+        <div className="schoolSpotlightText">
+          <h3><ProfileLink to={`/team/${teamId}?season=${year}`}>{school}</ProfileLink></h3>
+          {mascot && <p className="schoolSpotlightMascot">{mascot}</p>}
+          {coachName && <div className="schoolSpotlightCoach" aria-label="Head coach">
+            {coach.ccid ? <ProfileLink to={`/coach/${encodeURIComponent(coach.ccid)}`}>{coachName}</ProfileLink> : <strong>{coachName}</strong>}
+            {contract && <span>Contract: Year {contract.year} of {contract.totalYears}</span>}
+          </div>}
+          <div className="schoolSpotlightRecord">
+            <span aria-label={`Overall record ${record}`}>{record} overall</span>
+            {conferenceRecord && <span>{conferenceRecord} {conference}</span>}
+            {note && <span>{note}</span>}
+          </div>
         </div>
       </div>
-      <div className="schoolSpotlightFocus">{children}</div>
     </header>
   );
 }

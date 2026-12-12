@@ -6,13 +6,18 @@ import { getSpecialGameLabel } from "../../domain/games/namedRivalries";
 import { createPostseasonLogoResolver, getCfpRound } from "../../domain/games/postseasonMeta";
 import { loadPostseasonLogoMap } from "../../services/logoService";
 
-export default function SchoolPostseasonWin({ game, teamId, year, data }) {
+export default function SchoolGameResult({ game, year, data, celebrate = false, previous = true }) {
   const [logos, setLogos] = useState(null);
   useEffect(() => {
+    if (!celebrate) return;
     let active = true;
     loadPostseasonLogoMap().then((value) => { if (active) setLogos(value); }).catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [celebrate]);
+
+  if (!game) return <section className="dynastyHomeTeamPane schoolGameResult" aria-label="Previous game">
+    <h4>Previous game</h4><p className="kicker">No completed game yet.</p>
+  </section>;
 
   const away = String(game.awayTgid);
   const home = String(game.homeTgid);
@@ -29,18 +34,21 @@ export default function SchoolPostseasonWin({ game, teamId, year, data }) {
     awayLogo: data.logos.get(away), homeLogo: data.logos.get(home),
     awayRank: data.pollRanks.get(away), homeRank: data.pollRanks.get(home),
     awayRecord: records[away], homeRecord: records[home],
-    winner: teamId === away ? "away" : "home",
+    winner: Number(game.awayScore) > Number(game.homeScore) ? "away" : Number(game.homeScore) > Number(game.awayScore) ? "home" : null,
+    eventLabel: !celebrate ? event : undefined,
   };
-  return <section className="dynastyHomeTeamPane schoolPostseasonWin" aria-label="Postseason win">
-    <div className="schoolPostseasonWinIdentity">
-      <TrophyGlyph className="schoolPostseasonWinTrophy" />
-      <div>
-        <p className="dynastyHomeKicker">{championship ? "National champion" : round ? "Playoff win" : "Bowl win"}</p>
-        <h4>{event}</h4>
+  return <section className={`dynastyHomeTeamPane schoolGameResult${celebrate ? " schoolPostseasonWin" : ""}`}
+    aria-label={previous ? "Previous game" : "Postseason win"}>
+    {previous && <h4>Previous game</h4>}
+    {celebrate && <div className="schoolPostseasonWinIdentity">
+      <div className="schoolPostseasonWinArt">
+        <TrophyGlyph className="schoolPostseasonWinTrophy" />
+        {eventLogo && <img key={eventLogo} className="schoolPostseasonWinLogo" src={eventLogo} alt="" referrerPolicy="no-referrer"
+          onError={(event) => { event.currentTarget.hidden = true; }} />}
       </div>
-      {eventLogo && <img key={eventLogo} className="schoolPostseasonWinLogo" src={eventLogo} alt="" referrerPolicy="no-referrer"
-        onError={(event) => { event.currentTarget.hidden = true; }} />}
-    </div>
+      <p className="dynastyHomeKicker">{championship ? "National champion" : round ? "Playoff win" : "Bowl win"}</p>
+      <h4>{event}</h4>
+    </div>}
     <MatchupCard matchup={matchup} compact seasonYear={year} />
   </section>;
 }
