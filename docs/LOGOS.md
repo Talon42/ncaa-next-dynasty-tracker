@@ -44,6 +44,7 @@ secondary, and optional third hex color, plus the page used to verify it.
 - A white secondary still uses the primary for the school hero. Otherwise the
   mascot and hero accents share the exact stored secondary color, without a
   white outline or a gray tint.
-  If the primary is light and the accent is dark, the hero swaps their display
-  roles. The stored colors, other team headers, and cards stay unchanged.
+  The hero swaps their display roles when the accent is black or when the
+  primary is light and the accent is dark. A black primary stays on the
+  gradient. The stored colors, other team headers, and cards stay unchanged.
   No color data is fetched at runtime.

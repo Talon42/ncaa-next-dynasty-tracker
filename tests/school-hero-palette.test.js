@@ -35,6 +35,12 @@ test("only the shared hero swaps a light primary and dark accent", async () => {
   assert.equal(getTeamPalette("Georgia Tech").secondary, "#003057");
 });
 
+test("the hero moves black accents to the gradient and preserves existing black gradients", () => {
+  assert.deepEqual(schoolHeroColors("Cincinnati", "Bearcats"), { gradient: "#000000", accent: "#E00122" });
+  assert.deepEqual(schoolHeroColors("Missouri", "Tigers"), { gradient: "#000000", accent: "#F1B82D" });
+  assert.deepEqual(getTeamPalette("Cincinnati"), { primary: "#E00122", secondary: "#000000", tertiary: "#FFFFFF" });
+});
+
 test("stored third colors are optional and usable by the shared rating palette", async () => {
   assert.deepEqual(getTeamPalette("West Virginia"), { primary: "#002855", secondary: "#EAAA00", tertiary: null });
   assert.deepEqual(getTeamPalette("Tennessee Volunteers"), { primary: "#FF8200", secondary: "#58595B", tertiary: "#FFFFFF" });

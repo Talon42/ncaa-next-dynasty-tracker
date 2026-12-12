@@ -17,8 +17,9 @@ export function schoolHeroColors(school, mascot) {
   const secondary = schoolHeroSecondaryColor(school, mascot);
   const accent = secondary === "#FFFFFF" ? primary : secondary;
   // Only swap presentation roles, not the stored colors or other team cards.
-  if (primary && accent && relativeLuminance(primary) >= LIGHT_GRADIENT_MIN
-    && relativeLuminance(accent) <= DARK_ACCENT_MAX) {
+  if (primary && accent && primary !== "#000000"
+    && (accent === "#000000" || (relativeLuminance(primary) >= LIGHT_GRADIENT_MIN
+      && relativeLuminance(accent) <= DARK_ACCENT_MAX))) {
     return { gradient: accent, accent: primary };
   }
   return { gradient: primary, accent };
