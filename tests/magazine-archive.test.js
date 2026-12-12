@@ -5,6 +5,8 @@ import { decodeInjuryDuration, injuryDurationLabel } from "../src/domain/players
 import { dynastySaveBytesToCsvFiles } from "../src/import/decoder/dynastySaveToCsvFiles.js";
 import { mergeInjuryEditions, mergeMagazineEditions, mergePollSnapshot, nextInjurySnapshot } from "../src/import/magazineArchive.js";
 
+import { selectEditionPoll } from "../src/features/dynastyHome/weeklyEdition.js";
+
 const layout = JSON.parse(readFileSync(new URL("../src/import/decoder/layouts/ncaa_next_required_layout.json", import.meta.url), "utf8"));
 function decodeProgress(name) {
   return dynastySaveBytesToCsvFiles({
@@ -94,7 +96,7 @@ test("injury countdown uses the editor lookup and flags verified season-ending i
   assert.equal(player("04_endseason", "Ethan O'Connor").returnStatus, "season");
 });
 
-test("AP and Bowl rankings are separate save fields, guarded from stale replacement", () => {
+test("TEAM AP, Coaches and Bowl polls archive real editions through protected imports and rollover", () => {
   const midseason = decodeProgress("03_week6");
   assert.deepEqual(midseason.dynastyPolls.ap.slice(0, 3), [
     { teamId: "70", rank: 1 }, { teamId: "30", rank: 2 }, { teamId: "102", rank: 3 },
@@ -103,8 +105,34 @@ test("AP and Bowl rankings are separate save fields, guarded from stale replacem
   assert.deepEqual(midseason.dynastyPolls.bowl, []);
   const postseason = decodeProgress("04_endseason");
   assert.equal(postseason.dynastyPolls.bowl.length, 25);
-  const archive = mergePollSnapshot(undefined, 2026, postseason);
-  assert.equal(mergePollSnapshot(archive, 2026, midseason), archive);
+  assert.deepEqual(midseason.dynastyPolls.coaches.slice(0, 3), [
+    { teamId: "70", rank: 1 }, { teamId: "30", rank: 2 }, { teamId: "102", rank: 3 },
+  ]);
+  const legacy = { 2026: { week: postseason.week, ap: postseason.dynastyPolls.ap, bowl: postseason.dynastyPolls.bowl } };
+  assert.deepEqual(selectEditionPoll(legacy[2026], 6), legacy[2026]);
+  const weekOne = decodeProgress("02_week1");
+  assert.deepEqual(weekOne.dynastyPolls.coaches.slice(0, 3), [
+    { teamId: "70", rank: 1 }, { teamId: "74", rank: 2 }, { teamId: "30", rank: 3 },
+  ]);
+  let archived = mergePollSnapshot(legacy, 2026, midseason, { preserve: true });
+  archived = mergePollSnapshot(archived, 2026, weekOne, { preserve: true });
+  assert.deepEqual(selectEditionPoll(archived[2026], 1), { week: 1, ...weekOne.dynastyPolls });
+  assert.notDeepEqual(weekOne.dynastyPolls.ap, midseason.dynastyPolls.ap);
+  assert.strictEqual(archived[2026].ap, legacy[2026].ap);
+  assert.equal(archived[2026].week, postseason.week);
+  assert.deepEqual(selectEditionPoll(archived[2026], 6), { week: 6, ...midseason.dynastyPolls });
+  assert.deepEqual(selectEditionPoll(archived[2026], 5), legacy[2026]);
+  assert.equal(selectEditionPoll(archived[2026], postseason.week + 1), null);
+  const enriched = mergePollSnapshot(archived, 2026, postseason, { preserve: true });
+  assert.strictEqual(enriched[2026].ap, legacy[2026].ap);
+  assert.deepEqual(selectEditionPoll(enriched[2026], 7).coaches, postseason.dynastyPolls.coaches);
+  assert.equal(mergePollSnapshot(enriched, 2026, { ...midseason, dynastyPolls: postseason.dynastyPolls },
+    { preserve: true }), enriched);
+  assert.equal(mergePollSnapshot(enriched, 2026, { ...midseason, dynastyPhase: { name: "recruiting" } }), enriched);
+  const rollover = mergePollSnapshot(enriched, 2027, decodeProgress("09_newpreseason"));
+  assert.equal(rollover[2026], enriched[2026]);
+  assert.equal(selectEditionPoll(rollover[2027], 0).week, 0);
+  assert.equal(selectEditionPoll(rollover[2027], 6), null);
 });
 
 test("weekly injury archives retain returning players, protect newer copies, and never infer skipped weeks", () => {

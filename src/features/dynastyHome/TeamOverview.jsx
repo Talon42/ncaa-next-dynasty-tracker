@@ -16,7 +16,7 @@ import { latestSchoolPostseasonWin, schoolDashboardPhase, schoolPostseasonGames,
 import SchoolSummary from "../../components/football/SchoolSummary";
 import { injuryDurationLabel } from "../../domain/players/injuryDuration";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
-import { pickTeamPrimaryColor, pickTeamRatingAccentColor, readableTeamPrimaryColor } from "../../services/teamColorService";
+import { pickTeamPrimaryColor, pickTeamRatingAccentColor } from "../../services/teamColorService";
 import { summarizeTeamRecord } from "../../domain/games/gameFinalRecords";
 import { playerRankOrdinal } from "./homeStats";
 
@@ -124,7 +124,6 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
   const style = {
     "--dynasty-home-team-color": palette?.color ?? undefined,
     "--school-spotlight-accent": palette?.accent || undefined,
-    "--school-mascot-color": readableTeamPrimaryColor(palette?.color) || undefined,
   };
 
   return <section className={`dynastyHomeTeam${compact ? " dynastyHomeTeamCompact" : " mySchoolDashboard"}`} aria-labelledby={compact ? "dynasty-home-team" : undefined} aria-label={compact ? undefined : profileTeam ? "Team dashboard" : "My School dashboard"}
@@ -187,7 +186,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
               teamId={teamId} school={team?.tdna || displayName(data.names, teamId)} mascot={team?.tdna && team.tmna?.trim()}
               logo={data.logos.get(teamId)} year={year} record={record} conference={conference}
               conferenceRecord={conferenceRecord} note={note} coach={coach}
-              linkSchool={!profileTeam} rank={profileTeam ? data.pollRanks.get(teamId) : null}>
+              linkSchool={!profileTeam} rank={data.pollRanks.get(teamId)}>
               <SchoolSummary team={team} coach={coach}
                 schoolName={team?.tdna || displayName(data.names, teamId)} spotlight />
             </SchoolSpotlight>

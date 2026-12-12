@@ -6,6 +6,7 @@ export default function SchoolSpotlight({ teamId, school, mascot, logo, year, re
   const coachName = [coach?.firstName, coach?.lastName].filter(Boolean).join(" ");
   const contract = coachContract(coach);
   const palette = schoolHeroPalette(school, mascot);
+  const teamTitle = <>{school}{mascot && <>{" "}<span className="schoolSpotlightMascot">{mascot}</span></>}</>;
   return (
     <header className="schoolSpotlight" data-light-accent-backing={palette?.lightBacking || undefined}
       style={palette ? { "--school-hero-accent": palette.color } : undefined}>
@@ -15,10 +16,9 @@ export default function SchoolSpotlight({ teamId, school, mascot, logo, year, re
         {logo && <img className="schoolSpotlightLogo" src={logo} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
         <div className="schoolSpotlightText">
           <div className="schoolSpotlightHeading">
-            <h3>{linkSchool ? <ProfileLink to={`/team/${teamId}?season=${year}`}>{school}</ProfileLink> : school}</h3>
             {rank != null && <span className="teamProfileRank" title="Coaches Poll rank">#{rank}</span>}
+            <h3>{linkSchool ? <ProfileLink to={`/team/${teamId}?season=${year}`}>{teamTitle}</ProfileLink> : teamTitle}</h3>
           </div>
-          {mascot && <p className="schoolSpotlightMascot">{mascot}</p>}
           {coachName && <div className="schoolSpotlightCoach" aria-label="Head coach">
             {coach.ccid ? <ProfileLink to={`/coach/${encodeURIComponent(coach.ccid)}`}>{coachName}</ProfileLink> : <strong>{coachName}</strong>}
             {contract && <span>Contract: Year {contract.year} of {contract.totalYears}</span>}

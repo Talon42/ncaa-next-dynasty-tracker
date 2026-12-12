@@ -118,24 +118,23 @@
 .schoolSpotlightIdentity h3 {
   margin: 0;
   color: #fff;
-  font-size: clamp(2.4rem, 6cqi, 5.25rem);
+  font-size: clamp(2.25rem, 5.65cqi, 5.25rem);
   font-weight: 820;
   letter-spacing: -.055em;
   line-height: .98;
   overflow-wrap: anywhere;
 }
 .schoolSpotlightText { min-width: 0; }
-.schoolSpotlightHeading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); min-width: 0; }
+.schoolSpotlightHeading { display: flex; align-items: flex-start; gap: var(--space-8); min-width: 0; }
 .schoolSpotlightHeading h3 { min-width: 0; }
 .schoolSpotlightIdentity h3 a:not(:is(:hover, :focus-visible)) { color: inherit; }
 .schoolSpotlightMascot {
-  margin: 4px 0 0 4px;
-  color: var(--school-mascot-color, var(--school-hero-accent));
-  font-size: clamp(1.85rem, 4.65cqi, 4.1rem);
-  font-weight: 620;
-  letter-spacing: -.035em;
-  line-height: 1;
-  overflow-wrap: anywhere;
+  color: var(--school-hero-accent);
+  font-weight: 650;
+}
+.schoolSpotlight[data-light-accent-backing] .schoolSpotlightMascot {
+  -webkit-text-stroke: .018em #f5f6f8;
+  paint-order: stroke fill;
 }
 .schoolSpotlightCoach { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; margin: 7px 0 var(--space-8); font-size: .84rem; }
 .schoolSpotlightCoach > :is(a, strong) { font-weight: 650; }
@@ -155,6 +154,8 @@
   border-color: color-mix(in srgb, var(--school-hero-accent), transparent 50%);
 }
 .schoolSpotlight .teamProfileRank {
+  flex: none;
+  margin-block-start: clamp(10px, 1.65cqi, 24px);
   color: var(--school-hero-accent);
   border-color: color-mix(in srgb, var(--school-hero-accent), transparent 50%);
   background: color-mix(in srgb, var(--school-hero-accent), transparent 90%);

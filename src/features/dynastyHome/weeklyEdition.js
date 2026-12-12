@@ -4,11 +4,12 @@ import { hasSeasonGameResult, isAssignedMatchup } from "../../domain/games/gameR
 const includesTeam = (game, teamId) => String(game.homeTgid) === teamId || String(game.awayTgid) === teamId;
 const margin = (game) => Math.abs(Number(game.homeScore) - Number(game.awayScore));
 
-export function getEditionWeeks({ games, covers, throughWeek }) {
+export function getEditionWeeks({ games, covers, throughWeek, pollEditions }) {
   if (!Number.isInteger(throughWeek)) return [];
   return [...new Set([
     throughWeek,
     ...Object.keys(covers ?? {}).map(Number),
+    ...Object.keys(pollEditions ?? {}).map(Number),
     ...games.filter((game) => isAssignedMatchup(game) && !game.isExhibition).map((game) => game.week),
   ])].filter((week) => Number.isInteger(week) && week >= 0 && week <= throughWeek).sort((a, b) => b - a);
 }
@@ -25,6 +26,23 @@ export function selectHomeEdition(weeks, archivedRecruiting, currentRecruitingWe
     selectedGame == null && recruitingWeeks.includes(currentRecruitingWeek) ? currentRecruitingWeek : null;
   const week = selectedGame ?? weeks[0];
   return { week, recruitingWeek, recruitingWeeks, value: recruitingWeek == null ? String(week) : `recruiting-${recruitingWeek}` };
+}
+
+// One season at a time: an exact week's poll wins; otherwise use the
+// latest available later week. Never present an earlier poll as a later one.
+export function selectEditionPoll(seasonPolls, week) {
+  if (!Number.isInteger(week) || !seasonPolls) return null;
+  const { editions, ...legacy } = seasonPolls;
+  const snapshots = Object.values({ ...(Number.isInteger(legacy.week) && { [legacy.week]: legacy }), ...editions });
+  const newest = (rows) => rows.find((row) => row.week === week) ??
+    rows.filter((row) => row.week > week).sort((a, b) => b.week - a.week)[0];
+  const selected = newest(snapshots);
+  if (!selected) return null;
+  // Pre-history archives lack Coaches rows. Prefer a later saved Coaches
+  // poll before falling back to the season TEAM snapshot in the caller.
+  if (Array.isArray(selected.coaches)) return selected;
+  const coaches = newest(snapshots.filter((row) => row.week > selected.week && Array.isArray(row.coaches)))?.coaches;
+  return coaches ? { ...selected, coaches } : selected;
 }
 
 export function buildWeeklyEdition({ games, week, covers, userTeamIds, isHistorical, isPreseason, pollRanks }) {

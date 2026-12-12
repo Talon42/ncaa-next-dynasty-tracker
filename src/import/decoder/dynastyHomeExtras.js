@@ -1,3 +1,4 @@
+import { isSeniorBowlTeam } from "../../domain/games/gameResults.js";
 import { buildGameBoxScores, validatedPeriods } from "../../domain/games/gameBoxScores.js";
 import { decodeInjuryDuration } from "../../domain/players/injuryDuration.js";
 import { buildMagazineTeamAliases, findMagazineMatchup, magazineTeamGames } from "../../domain/games/magazineMatchups.js";
@@ -69,9 +70,13 @@ export function buildDynastyHomeExtras({ covers, injuries, quarters, accomplishm
   });
   const poll = (key) => teams.flatMap((team) => {
     const rank = Number(team[key]);
-    return Number.isInteger(rank) && rank >= 1 && rank <= 25 ? [{ teamId: String(team.TGID), rank }] : [];
+    return !isSeniorBowlTeam(team.TGID) && team.TOID !== 511 && team.TGID !== 511 &&
+      Number.isInteger(rank) && rank >= 1 && rank <= 25 ? [{ teamId: String(team.TGID), rank }] : [];
   }).sort((a, b) => a.rank - b.rank);
-  const dynastyPolls = teams.some((team) => team.TMRK != null) ? { ap: poll("TMRK"), bowl: poll("TBRK") } : undefined;
+  const dynastyPolls = teams.some((team) => team.TMRK != null) ? {
+    ap: poll("TMRK"), bowl: poll("TBRK"),
+    ...(teams.some((team) => team.TCRK != null) && { coaches: poll("TCRK") }),
+  } : undefined;
   return {
     notableInjuries: injuryReport?.filter(({ overall }) => overall >= 85),
     additionalInjuries: injuryReport?.filter(({ overall }) => overall == null || overall < 85),

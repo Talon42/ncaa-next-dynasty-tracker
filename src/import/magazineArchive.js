@@ -58,9 +58,23 @@ export function mergeInjuryEditions(archive, year, progress, previous, { preserv
   return { ...result, [year]: { ...result?.[year], [progress.week]: incoming } };
 }
 
-export function mergePollSnapshot(archive, year, progress) {
-  if (!progress?.dynastyPolls || archive?.[year]?.week > progress.week) return archive;
+// TEAM owns the live poll, not a history. Keep the latest snapshot shape for
+// existing archives, with only the weeks actually observed in the extension.
+export function mergePollSnapshot(archive, year, progress, { preserve = false } = {}) {
+  if (!progress?.dynastyPolls || !["season", "preseason"].includes(progress.dynastyPhase?.name) ||
+      !Number.isInteger(progress.week) || progress.week < 0 || progress.week > 31) return archive;
+  const season = archive?.[year];
+  const { editions, ...latest } = season ?? {};
   const incoming = { week: progress.week, ...progress.dynastyPolls };
-  if (JSON.stringify(archive?.[year]) === JSON.stringify(incoming)) return archive;
-  return { ...archive, [year]: incoming };
+  const legacy = Number.isInteger(latest.week) ? latest : null;
+  const recorded = editions?.[incoming.week] ?? (legacy?.week === incoming.week ? legacy : null);
+  // A protected import can fill a missing week (or add Coaches to a legacy
+  // copy), but never replace a poll already read from a save for that week.
+  const samePolls = recorded && ["ap", "bowl"].every((key) =>
+    JSON.stringify(recorded[key]) === JSON.stringify(incoming[key]));
+  const snapshot = preserve && recorded ? (samePolls ? { ...incoming, ...recorded } : recorded) : incoming;
+  if (editions?.[incoming.week] && JSON.stringify(snapshot) === JSON.stringify(editions[incoming.week])) return archive;
+  const nextEditions = { ...(legacy && { [legacy.week]: legacy }), ...editions, [incoming.week]: snapshot };
+  const nextLatest = !legacy || incoming.week >= legacy.week ? snapshot : legacy;
+  return { ...archive, [year]: { ...nextLatest, editions: nextEditions } };
 }

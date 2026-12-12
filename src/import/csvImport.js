@@ -1352,7 +1352,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
   const year = plan?.year ?? Number(seasonYear);
   if (!Number.isFinite(year)) throw new Error("Season year must be a number.");
   const recruitingClassArchive = await importRecruitingClassRankings(dynasty, byType, year, progress);
-  const recordPhaseWithoutSeasonWrites = async () => {
+  const recordPhaseWithoutSeasonWrites = async ({ archivePolls = false } = {}) => {
     // A complete season is protected from reimport, but older databases may
     // lack kickoff metadata. Only fill missing values on identical game slots.
     const kickoffUpdates = [];
@@ -1410,7 +1410,8 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
         if (schoolUpdates.length) await db.teamSeasons.bulkUpdate(schoolUpdates);
       }
       const magazineEditions = mergeMagazineEditions(current.magazineEditions, year, progress?.magazineCovers, { preserve: true });
-      const dynastyPolls = plan?.stale ? current.dynastyPolls : mergePollSnapshot(current.dynastyPolls, year, progress);
+      const dynastyPolls = archivePolls
+        ? mergePollSnapshot(current.dynastyPolls, year, progress, { preserve: true }) : current.dynastyPolls;
       const injuryEditions = mergeInjuryEditions(current.injuryEditions, year, progress, current.injurySnapshot,
         { preserve: Boolean(plan?.stale || plan?.historical) });
       if (progress?.dynastyPhase) {
@@ -1439,7 +1440,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
     });
   };
   if (plan?.stale || plan?.archivedComplete) {
-    await recordPhaseWithoutSeasonWrites();
+    await recordPhaseWithoutSeasonWrites({ archivePolls: true });
     return {
       dynastyId,
       seasonYear: year,
@@ -2090,7 +2091,7 @@ export async function importSeasonBatch({ dynastyId, seasonYear, files, options 
       const injuryEditions = mergeInjuryEditions(d.injuryEditions, year, progress, d.injurySnapshot,
         { preserve: Boolean(plan?.historical) });
       if (injuryEditions !== d.injuryEditions) dynastyPatch.injuryEditions = injuryEditions;
-      const dynastyPolls = mergePollSnapshot(d.dynastyPolls, year, progress);
+      const dynastyPolls = mergePollSnapshot(d.dynastyPolls, year, progress, { preserve: Boolean(plan?.historical) });
       if (dynastyPolls !== d.dynastyPolls) dynastyPatch.dynastyPolls = dynastyPolls;
       if (loadedSaveStatus) {
         if (Array.isArray(progress.notableInjuries)) {

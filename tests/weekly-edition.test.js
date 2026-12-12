@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildWeeklyEdition, getEditionWeeks } from "../src/features/dynastyHome/weeklyEdition.js";
+import { buildWeeklyEdition, getEditionWeeks, selectEditionPoll } from "../src/features/dynastyHome/weeklyEdition.js";
 
 const game = (week, awayTgid, homeTgid, awayScore, homeScore, extra = {}) =>
   ({ week, awayTgid, homeTgid, awayScore, homeScore, ...extra });
@@ -60,4 +60,22 @@ test("team schedule includes an unfinished game in the selected week, then follo
   const later = game(8, "1", "3", null, null);
   const result = edition({ games: [...games, later, today] });
   assert.deepEqual(result.teams[0].upcoming, [today, games[0], later]);
+});
+
+test("Top 25 uses the selected week's Coaches poll and the newest later poll only when needed", () => {
+  const week5 = { week: 5, coaches: [{ teamId: "2", rank: 20 }] };
+  const week6 = { week: 6, coaches: [{ teamId: "2", rank: 12 }] };
+  const week9 = { week: 9, coaches: [{ teamId: "4", rank: 11 }] };
+  const season = { ...week9, editions: { 5: week5, 6: week6, 9: week9 } };
+  assert.deepEqual(getEditionWeeks({ games: [], covers: {}, throughWeek: 7, pollEditions: season.editions }), [7, 6, 5]);
+  const historicalEdition = (week, defaults = {}) => {
+    const poll = selectEditionPoll(season, week);
+    const pollRanks = new Map(poll.coaches.map(({ teamId, rank }) => [teamId, rank]));
+    return edition({ week, isHistorical: true, pollRanks, ...defaults });
+  };
+  assert.equal(selectEditionPoll(season, 5), week5);
+  assert.equal(selectEditionPoll(season, 4), week9); // Latest later, not nearest later.
+  assert.deepEqual(historicalEdition(5).leagueFinals, [games[1]]);
+  assert.deepEqual(historicalEdition(4, { games: games.map((g) => g.week === 5 ? { ...g, week: 4 } : g) }).leagueFinals,
+    [{ ...games[2], week: 4 }]);
 });

@@ -33,7 +33,7 @@ import { groupSchoolAwards } from "./schoolAwardData.js";
 import { teamDashboardStats } from "./teamDashboardStats";
 import { activePollForEdition, featuredSeasonStats, pollForEdition, rankedTeamLeaders, schoolImpactPlayers, topRatedMatchupPlayers, topSeasonPlayers } from "./homeStats";
 import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
-import { buildWeeklyEdition, getEditionWeeks, selectHomeEdition } from "./weeklyEdition";
+import { buildWeeklyEdition, getEditionWeeks, selectEditionPoll, selectHomeEdition } from "./weeklyEdition";
 
 const weekLabel = (week) => week === 0 ? "Preseason" : `Week ${week}`;
 
@@ -444,15 +444,14 @@ function PollTile({ snapshot, week, year, data }) {
       </select>}
     </div>
     {rankings.length ?
-      <ol className="dynastyHomePollList" role="list" aria-label={`Latest poll · ${year} · ${weekLabel(snapshot.week)}`}
-        title={`Latest poll · ${year} · ${weekLabel(snapshot.week)}`}>
+      <ol className="dynastyHomePollList" role="list" aria-labelledby="dynasty-home-poll">
         {rankings.map(({ teamId, rank }) => {
           const team = displayName(data.names, teamId);
           return <li key={teamId}><strong>#{rank}</strong><TeamMark teamId={teamId} logos={data.logos} />
             <ProfileLink className="playerIdentityPrimary" title={team} to={`/team/${teamId}?season=${year}`}>{team}</ProfileLink>
           </li>;
         })}
-      </ol> : <p className="kicker">No AP rankings available for this season.</p>}
+      </ol> : <p className="kicker">No AP rankings available for this edition.</p>}
   </section>;
 }
 
@@ -477,13 +476,16 @@ export default function DynastyHome({ dynasty, schoolOnly = false, profileTeamId
   const data = useEditionData(dynasty?.id, year, dataRevision, isLoadedYear ? loaded?.userTeamIds : undefined, schoolOnly, profileTeamId);
   const covers = dynasty?.magazineEditions?.[year];
   const archiveWeek = dynasty?.seasonCoverage?.[year]?.week;
+  const seasonPolls = dynasty?.dynastyPolls?.[year];
   const throughWeek = isLoadedYear && Number.isInteger(loaded.week) ? loaded.week : Math.max(
     ...(Number.isInteger(archiveWeek) ? [archiveWeek] : []),
+    ...(!schoolOnly && Number.isInteger(seasonPolls?.week) ? [seasonPolls.week] : []),
     ...(profileTeamId && data ? [0] : []),
     ...Object.keys(covers ?? {}).map(Number),
     ...(data?.games ?? []).filter(hasSeasonGameResult).map((game) => game.week),
   );
-  const weeks = getEditionWeeks({ games: data?.games ?? [], covers, throughWeek });
+  const weeks = getEditionWeeks({ games: data?.games ?? [], covers, throughWeek,
+    pollEditions: schoolOnly ? null : seasonPolls?.editions });
   const recruiting = dynasty?.offseasonRecruiting?.[year];
   const currentRecruitingWeek = isLoadedYear ? loaded?.recruitingWeek : profileTeamId ? recruiting?.week : null;
   const { week, recruitingWeek, recruitingWeeks, value: editionValue } =
@@ -497,15 +499,18 @@ export default function DynastyHome({ dynasty, schoolOnly = false, profileTeamId
   const injuryProfiles = useInjuryProfiles(snapshot, data);
   const isCurrent = isLoadedYear && currentYear === year &&
     (recruitingWeek == null ? !currentRecruitingWeek && week === loaded?.week : recruitingWeek === currentRecruitingWeek);
-  const pollWeek = dynasty?.dynastyPolls?.[year]?.week;
-  const laterPoll = Number.isInteger(pollWeek) && pollWeek > week;
-  const editionNote = !schoolOnly && editionValue && !isCurrent && data?.stats && recruitingWeek == null
-    ? `Stats reflect the latest data saved for this season.${laterPoll ? ` Polls use the Week ${pollWeek} snapshot.` : ""}`
-    : null;
+  const weeklyPolls = !schoolOnly && recruitingWeek == null;
+  const pollSnapshot = weeklyPolls ? selectEditionPoll(seasonPolls, week) : seasonPolls;
+  const pollsByTeam = weeklyPolls && (Array.isArray(pollSnapshot?.coaches) || (seasonPolls && !pollSnapshot))
+    ? new Map((pollSnapshot?.coaches ?? []).map(({ teamId, rank }) => [String(teamId), rank]))
+    : data?.pollRanks;
+  const editionData = pollsByTeam === data?.pollRanks ? data : { ...data, pollRanks: pollsByTeam };
+  const editionNote = weeklyPolls && !isCurrent && editionValue && data?.stats
+    ? "Stats reflect the latest data saved for this season." : null;
   const title = recruitingWeek != null ? `Recruiting · Week ${recruitingWeek}` :
     isCurrent && loaded?.label ? loaded.label : week == null ? "Dynasty Home" : weekLabel(week);
   const edition = data?.games && week != null ? buildWeeklyEdition({
-    games: data.games, covers, week, userTeamIds: data.dashboardTeamIds, pollRanks: data.pollRanks, isHistorical: !isCurrent, isPreseason: week === 0,
+    games: data.games, covers, week, userTeamIds: data.dashboardTeamIds, pollRanks: pollsByTeam, isHistorical: !isCurrent, isPreseason: week === 0,
   }) : null;
 
   function selectSeason(event) {
@@ -548,23 +553,23 @@ export default function DynastyHome({ dynasty, schoolOnly = false, profileTeamId
       !data ? <p className="kicker" role="status">Loading dynasty…</p> :
       !edition ? <p className="kicker">There is no weekly history for this season yet.</p> :
       <>
-        <TeamOverview teams={edition.teams} data={data} year={year} editionWeek={week} isPreseason={week === 0} snapshot={snapshot} injuryProfiles={injuryProfiles}
+        <TeamOverview teams={edition.teams} data={editionData} year={year} editionWeek={week} isPreseason={week === 0} snapshot={snapshot} injuryProfiles={injuryProfiles}
           savePhase={isCurrent ? dynasty?.dynastyPhase?.name : null} recruitingWeek={recruitingWeek}
           recruitingArchive={recruiting} currentRecruitingWeek={currentRecruitingWeek} saveLabel={isCurrent ? loaded?.label : null}
           isCurrent={isCurrent} inSeasonCommitmentArchive={dynasty.inSeasonRecruitCommitments?.[year]}
           compact={!schoolOnly} profileTeam={Boolean(profileTeamId)} />
         {!schoolOnly && <>
-          <MagazineCover cover={edition.cover} data={data} year={year} pollSnapshot={dynasty.dynastyPolls?.[year]} />
+          <MagazineCover cover={edition.cover} data={editionData} year={year} pollSnapshot={pollSnapshot} />
           {milestones.length > 0 && <RecordMilestones key={`records:${year}:${week}`} events={milestones}
             dynastyId={dynasty.id} teams={data.names} logos={data.logos} home />}
           {recruitingWeek != null && <RecruitCommitments data={data} year={year} recruitingWeek={recruitingWeek}
             rows={recruiting?.commitmentWeeks?.[recruitingWeek]} />}
           {(recruitingWeek == null || edition.leagueFinals.length > 0 || edition.leagueMatchups.length > 0) &&
-            <LeagueUpdates key={`${year}:${week}`} games={edition.leagueFinals} matchups={edition.leagueMatchups} data={data}
+            <LeagueUpdates key={`${year}:${week}`} games={edition.leagueFinals} matchups={edition.leagueMatchups} data={editionData}
               finalsWeek={edition.finalsWeek} week={week} year={year} isPreseason={week === 0} />}
           <div className="dynastyHomeDigestGrid">
             <SeasonLeaders data={data} year={year} />
-            <PollTile snapshot={dynasty.dynastyPolls?.[year]} week={week} year={year} data={data} />
+            <PollTile snapshot={pollSnapshot} week={week} year={year} data={data} />
             <NotableInjuries snapshot={snapshot} logos={data.logos} year={year} injuryProfiles={injuryProfiles} />
             {recruitingWeek == null && <RecruitCommitments data={data} year={year}
               rows={dynasty.inSeasonRecruitCommitments?.[year]?.weeks?.[week]} />}

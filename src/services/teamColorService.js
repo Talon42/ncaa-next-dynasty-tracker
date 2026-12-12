@@ -185,15 +185,3 @@ export async function pickTeamRatingAccentColor(teamName) {
   const team = findBestTeamColorRow(teamName, await loadTeamColors());
   return team?.colors.find((color) => !isPureBlackOrWhite(color) && isLightRatingAccent(color)) ?? null;
 }
-
-// Preserve the primary hue on the dark school masthead, lifting dark colors only as needed.
-export function readableTeamPrimaryColor(hex) {
-  const color = normalizeHex(hex);
-  if (!color || isLightRatingAccent(color)) return color;
-  const channels = [1, 3, 5].map((offset) => Number.parseInt(color.slice(offset, offset + 2), 16));
-  for (let amount = .05; amount <= 1; amount += .05) {
-    const tint = "#" + channels.map((value) => Math.round(value + (255 - value) * amount).toString(16).padStart(2, "0")).join("");
-    if (isLightRatingAccent(tint)) return tint;
-  }
-  return "#ffffff";
-}
