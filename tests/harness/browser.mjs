@@ -326,6 +326,20 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("My School puts schedule, previous game, and scouting in reading order",
         await gameRow.locator(":scope > section").evaluateAll((cards) => cards.map((card) => card.getAttribute("aria-label"))),
         ["Team schedule", "Previous game", "Upcoming game"]);
+      const schoolPrevious = gameRow.getByRole("region", { name: "Previous game", exact: true });
+      const schoolLineScore = schoolPrevious.getByRole("table", { name: "Line score" });
+      await schoolLineScore.getByRole("columnheader", { name: "Q4", exact: true }).waitFor();
+      await schoolLineScore.getByRole("link", { name: "Minnesota", exact: true }).waitFor();
+      await schoolLineScore.getByText("(4-1, 2-0 Big Ten)", { exact: true }).waitFor();
+      check("My School shows the previously saved line score and winner inline",
+        await schoolLineScore.locator(".gameBoxScoreFinal").evaluateAll((scores) => scores.map((score) =>
+          [score.textContent.trim(), Boolean(score.querySelector(".winnerCaret"))])), [["28", true], ["21", false]]);
+      await schoolPrevious.getByText("Battle for the Little Brown Jug", { exact: true }).waitFor();
+      await schoolPrevious.getByText("Kickoff · 3:30 PM", { exact: true }).waitFor();
+      await schoolPrevious.getByRole("region", { name: "Player standouts" })
+        .getByText("Andrew Marsh", { exact: true }).waitFor();
+      check("My School removes only the Previous game box score action",
+        await schoolPrevious.getByRole("button", { name: /Open box score/ }).count(), 0);
       await schoolScout.getByText("Nittany Lions", { exact: true }).waitFor();
       await schoolScout.getByText("4-1, 1-1 Big Ten", { exact: true }).waitFor();
       await schoolScout.getByRole("link", { name: "Matt Campbell", exact: true }).waitFor();
@@ -762,6 +776,10 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         check("visible class year", await classYear.inputValue(), "2027");
         await page.goto(base + "team/1");
         await page.getByRole("heading", { name: /^Air Force Falcons(?: #\d+)?$/ }).waitFor();
+        const teamPrevious = home.getByRole("region", { name: "Previous game", exact: true });
+        await teamPrevious.getByRole("table", { name: "Line score" }).waitFor();
+        check("full Team Pages share the Previous game inline box score",
+          await teamPrevious.getByRole("button", { name: /Open box score/ }).count(), 0);
         await page.goto(base);
         fixture = rollover.name;
         await refresh();

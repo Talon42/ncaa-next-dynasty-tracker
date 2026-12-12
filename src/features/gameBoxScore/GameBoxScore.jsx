@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { useDetailNavigation } from "../../components/football/ProfileLink";
+import ProfileLink, { useDetailNavigation } from "../../components/football/ProfileLink";
+import { DynastyTeamRank } from "../../components/football/DynastyScoreIdentity";
 import GameTiming from "../../components/football/GameTiming";
 import TeamCell from "../../components/football/TeamCell";
 import { db } from "../../database/db";
@@ -42,7 +43,7 @@ function detailText(line) {
   return `${line.receptions} rec · ${line.yards.toLocaleString("en-US")} rec yds`;
 }
 
-function LineScore({ game, teams, records, logos }) {
+function LineScore({ game, teams, records, logos, ranks, embeddedSeason }) {
   const periods = game.boxScore?.periods?.length ? game.boxScore.periods : (game.periods ?? []);
   const winner = Number(game.awayScore) > Number(game.homeScore) ? "away" :
     Number(game.homeScore) > Number(game.awayScore) ? "home" : null;
@@ -54,11 +55,18 @@ function LineScore({ game, teams, records, logos }) {
       </tr></thead>
       <tbody>{["away", "home"].map((side) => {
         const id = String(game[side + "Tgid"]);
+        const name = teams.get(id) || `Team ${id}`;
+        const rank = ranks?.get(id);
         return <tr key={id}>
           <th scope="row">
             <TeamCell name={<span className="playerIdentityText">
-              <span className="playerIdentityPrimary">{teams.get(id)}</span>
-              {records[id] && <small className="playerIdentitySecondary">({records[id]})</small>}
+              {embeddedSeason == null ? <span className="playerIdentityPrimary">{name}</span> :
+                <span className="gameBoxScoreSchoolName">
+                  <DynastyTeamRank rank={rank} title={rank == null ? undefined : `No. ${rank} in the latest saved Coaches Poll`} />
+                  <ProfileLink className="playerIdentityPrimary" title={name} to={`/team/${id}?season=${embeddedSeason}`}>{name}</ProfileLink>
+                </span>}
+              {records[id] && <small className="playerIdentitySecondary"
+                title={embeddedSeason == null ? undefined : "Record after this game"}>({records[id]})</small>}
             </span>} logoUrl={logos.get(id)} />
           </th>
           {periods.map((period) => <td key={period.period}>{period[side]}</td>)}
@@ -67,6 +75,43 @@ function LineScore({ game, teams, records, logos }) {
         </tr>;
       })}</tbody>
     </table>
+  </div>;
+}
+
+// Shared presentation for the detail route/modal and a school card. Callers
+// provide the game and its already-loaded season context.
+export function GameBoxScoreBody({ game, teams, records, logos, event, eventLogo,
+  heading, year, ranks, embeddedSeason, loading = false, missingDetails }) {
+  const standouts = game.boxScore?.standouts ?? [];
+  const embedded = embeddedSeason != null;
+  const StandoutsHeading = embedded ? "h5" : "h3";
+  const TeamHeading = embedded ? "h6" : "h4";
+  return <div className={`gameBoxScore${embedded ? " gameBoxScore--embedded" : ""}`}>
+      {heading}
+      {year != null && <div className="gameBoxScoreMeta">
+        <p className="kicker">{year} · Week {game.week}</p>
+        {eventLogo && <img key={eventLogo} className="gameBoxScoreEventLogo" src={eventLogo}
+          alt="" title={event || undefined} referrerPolicy="no-referrer"
+          onError={(error) => { error.currentTarget.hidden = true; }} />}
+      </div>}
+      <LineScore game={game} teams={teams} records={records} logos={logos} ranks={ranks} embeddedSeason={embeddedSeason} />
+      {(event || game.kickoffMinutes != null) && <GameTiming kickoffMinutes={game.kickoffMinutes} eventLabel={event} showKickoffLabel />}
+      {loading && <p className="kicker" role="status">Loading archived game details…</p>}
+      {!!standouts.length && <section aria-label="Player standouts" className="gameBoxScoreStandouts">
+        <StandoutsHeading>Player standouts</StandoutsHeading>
+        <div className="gameBoxScoreStandoutGrid">{[game.awayTgid, game.homeTgid].map(String).map((id) => {
+          const lines = standouts.filter((line) => line.teamId === id);
+          return lines.length ? <div key={id}>
+            <TeamHeading>{logos.get(id) && <img className="teamLogo" src={logos.get(id)} alt="" loading="lazy" referrerPolicy="no-referrer"
+              onError={(event) => { event.currentTarget.hidden = true; }} />}{teams.get(id) || `Team ${id}`}</TeamHeading>
+            <ul>{lines.map((line) => <li key={`${line.sourcePlayerId}:${line.kind}`} className="playerIdentityText">
+              <strong className="playerIdentityPrimary">{line.name}</strong>
+              <small className="playerIdentitySecondary">{detailText(line)}</small>
+            </li>)}</ul>
+          </div> : null;
+        })}</div>
+      </section>}
+      {missingDetails && <p className="kicker">{missingDetails}</p>}
   </div>;
 }
 
@@ -123,31 +168,7 @@ export default function GameBoxScore({ dynastyId, inModal = false }) {
   const resolveEventLogo = createPostseasonLogoResolver(details?.postseasonLogos ?? new Map());
   const eventLogo = resolveEventLogo(isNationalChampionshipBowl(postseasonName) ? "National Championship" : postseasonName) ||
     card?.bowlLogoUrl || (playoffRound ? resolveEventLogo("CFB Playoff") : "");
-  return <div className="gameBoxScore">
-      <h2 className={inModal ? "profileScreenReaderOnly" : undefined}>{teams.get(away)} at {teams.get(home)}</h2>
-      <div className="gameBoxScoreMeta">
-        <p className="kicker">{year} · Week {game.week}</p>
-        {eventLogo && <img key={eventLogo} className="gameBoxScoreEventLogo" src={eventLogo}
-          alt="" title={event || undefined} referrerPolicy="no-referrer"
-          onError={(error) => { error.currentTarget.hidden = true; }} />}
-      </div>
-      <LineScore game={game} teams={teams} records={records} logos={logos} />
-      {(event || game.kickoffMinutes != null) && <GameTiming kickoffMinutes={game.kickoffMinutes} eventLabel={event} showKickoffLabel />}
-      {!details && <p className="kicker" role="status">Loading archived game details…</p>}
-      {!!standouts.length && <section aria-label="Player standouts" className="gameBoxScoreStandouts">
-        <h3>Player standouts</h3>
-        <div className="gameBoxScoreStandoutGrid">{[away, home].map((id) => {
-          const lines = standouts.filter((line) => line.teamId === id);
-          return lines.length ? <div key={id}>
-            <h4>{logos.get(id) && <img className="teamLogo" src={logos.get(id)} alt="" loading="lazy" referrerPolicy="no-referrer"
-              onError={(event) => { event.currentTarget.hidden = true; }} />}{teams.get(id)}</h4>
-            <ul>{lines.map((line) => <li key={`${line.sourcePlayerId}:${line.kind}`} className="playerIdentityText">
-              <strong className="playerIdentityPrimary">{line.name}</strong>
-              <small className="playerIdentitySecondary">{detailText(line)}</small>
-            </li>)}</ul>
-          </div> : null;
-        })}</div>
-      </section>}
-      {missingDetails && <p className="kicker">{missingDetails}</p>}
-  </div>;
+  return <GameBoxScoreBody game={game} teams={teams} records={records} logos={logos} event={event}
+    eventLogo={eventLogo} year={year} loading={!details} missingDetails={missingDetails}
+    heading={<h2 className={inModal ? "profileScreenReaderOnly" : undefined}>{teams.get(away)} at {teams.get(home)}</h2>} />;
 }

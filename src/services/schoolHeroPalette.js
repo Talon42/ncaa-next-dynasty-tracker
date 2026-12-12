@@ -4,10 +4,17 @@ function nameKey(value) {
   return String(value ?? "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 }
 
-export function schoolHeroPalette(school, mascot) {
+export function schoolHeroSecondaryColor(school, mascot) {
   // Match the whole identity: a short name such as Miami or Oregon can be ambiguous.
   const key = nameKey([school, mascot].filter(Boolean).join(" "));
-  const color = Object.hasOwn(secondaryColors, key) ? secondaryColors[key] : null;
+  return Object.hasOwn(secondaryColors, key) ? secondaryColors[key] : null;
+}
+
+export function schoolHeroPalette(school, mascot, primary) {
+  const secondary = schoolHeroSecondaryColor(school, mascot);
+  const color = secondary === "#FFFFFF"
+    ? (/^#[0-9a-f]{6}$/i.test(primary ?? "") ? primary.toUpperCase() : null)
+    : secondary;
   if (!color) return null;
   const [r, g, b] = [1, 3, 5].map((offset) => {
     const c = Number.parseInt(color.slice(offset, offset + 2), 16) / 255;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { GameBoxScoreBody } from "../gameBoxScore/GameBoxScore";
 import MatchupCard from "../../components/football/MatchupCard";
 import { TrophyGlyph } from "../../components/football/HonorGlyphs.jsx";
 import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
@@ -49,6 +50,8 @@ export default function SchoolGameResult({ game, year, data, celebrate = false, 
       <p className="dynastyHomeKicker">{championship ? "National champion" : round ? "Playoff win" : "Bowl win"}</p>
       <h4>{event}</h4>
     </div>}
-    <MatchupCard matchup={matchup} compact seasonYear={year} />
+    {previous ? <GameBoxScoreBody game={game} teams={data.names} records={records} logos={data.logos}
+      ranks={data.pollRanks} event={matchup.eventLabel} embeddedSeason={year} /> :
+      <MatchupCard matchup={matchup} compact seasonYear={year} />}
   </section>;
 }

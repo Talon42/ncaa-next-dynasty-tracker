@@ -84,7 +84,7 @@
 .gameBoxScoreStandoutGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .gameBoxScoreStandoutGrid:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 .gameBoxScoreStandoutGrid > div + div { border-inline-start: 1px solid var(--border); padding-inline-start: 14px; }
-.gameBoxScoreStandoutGrid h4 {
+.gameBoxScoreStandoutGrid :is(h4, h6) {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -93,7 +93,7 @@
   font-size: .77rem;
   font-weight: 600;
 }
-.gameBoxScoreStandoutGrid h4 .teamLogo { width: 18px; height: 18px; object-fit: contain; flex: none; }
+.gameBoxScoreStandoutGrid :is(h4, h6) .teamLogo { width: 18px; height: 18px; object-fit: contain; flex: none; }
 .gameBoxScoreStandoutGrid ul { list-style: none; padding: 0; margin: 0; }
 .gameBoxScoreStandoutGrid li { padding-block: 7px 2px; gap: 3px; }
 .gameBoxScoreStandoutGrid li + li { margin-top: 5px; border-top: 1px solid var(--border); }
@@ -102,4 +102,43 @@
   .gameBoxScoreStandoutGrid { grid-template-columns: 1fr; }
   .gameBoxScoreStandoutGrid > div + div { border-inline-start: 0; padding-inline-start: 0; border-top: 1px solid var(--border); padding-block-start: 10px; }
   .gameBoxScoreTable :is(th, td) { padding-inline: 4px; }
+}
+
+/* School pages place the same details in a narrower three-card row. */
+.schoolGameResult:has(> .gameBoxScore--embedded) {
+  grid-template-rows: auto auto;
+  min-width: 0;
+}
+.schoolGameResult.schoolPostseasonWin:has(> .gameBoxScore--embedded) {
+  grid-template-rows: auto auto auto;
+}
+.gameBoxScore--embedded {
+  min-width: 0;
+  padding: 0;
+  container: school-game-box / inline-size;
+}
+.gameBoxScore--embedded .gameBoxScoreTable :is(th, td) { padding-inline: 4px; }
+.gameBoxScore--embedded .gameBoxScoreTable th:first-child { padding-inline-start: 0; }
+.gameBoxScore--embedded .gameBoxScoreTable .teamCell { gap: 5px; }
+.gameBoxScore--embedded .gameBoxScoreTable .teamLogo { width: 22px; height: 22px; }
+.gameBoxScoreSchoolName { display: flex; gap: 4px; align-items: baseline; }
+.gameBoxScore--embedded .gameBoxScoreTable .playerIdentityPrimary { overflow-wrap: anywhere; }
+.gameBoxScore--embedded .gameBoxScoreStandouts { margin-block-start: 12px; padding: 10px; }
+.gameBoxScore--embedded .gameBoxScoreStandouts h5 { margin: 0 0 8px; font-size: .88rem; font-weight: 650; }
+@container school-game-box (max-width: 345px) {
+  .gameBoxScoreStandoutGrid { grid-template-columns: 1fr; }
+  .gameBoxScoreStandoutGrid > div + div {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+    border-top: 1px solid var(--border);
+    padding-block-start: 10px;
+  }
+}
+.gameBoxScore--embedded .gameBoxScoreStandoutGrid li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 0;
+  border-bottom: 0;
+  overflow-wrap: anywhere;
 }
