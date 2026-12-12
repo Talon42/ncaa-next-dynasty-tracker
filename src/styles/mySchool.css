@@ -123,6 +123,8 @@
   overflow-wrap: anywhere;
 }
 .schoolSpotlightText { min-width: 0; }
+.schoolSpotlightHeading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); min-width: 0; }
+.schoolSpotlightHeading h3 { min-width: 0; }
 .schoolSpotlightIdentity h3 a:not(:is(:hover, :focus-visible)) { color: inherit; }
 .schoolSpotlightMascot { margin: 4px 0 0 4px; color: var(--school-mascot-color, var(--school-spotlight-accent)); font-size: 1.15rem; font-weight: 650; }
 .schoolSpotlightCoach { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; margin: 7px 0 var(--space-8); font-size: .84rem; }

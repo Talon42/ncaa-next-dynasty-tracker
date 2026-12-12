@@ -1,7 +1,7 @@
 import ProfileLink from "../../components/football/ProfileLink";
 import { coachContract } from "../../domain/coaches/coachContract";
 
-export default function SchoolSpotlight({ teamId, school, mascot, logo, year, record, conferenceRecord, conference, note, coach, children }) {
+export default function SchoolSpotlight({ teamId, school, mascot, logo, year, record, conferenceRecord, conference, note, coach, children, linkSchool = true, rank }) {
   const coachName = [coach?.firstName, coach?.lastName].filter(Boolean).join(" ");
   const contract = coachContract(coach);
   return (
@@ -11,7 +11,10 @@ export default function SchoolSpotlight({ teamId, school, mascot, logo, year, re
       <div className="schoolSpotlightIdentity">
         {logo && <img className="schoolSpotlightLogo" src={logo} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
         <div className="schoolSpotlightText">
-          <h3><ProfileLink to={`/team/${teamId}?season=${year}`}>{school}</ProfileLink></h3>
+          <div className="schoolSpotlightHeading">
+            <h3>{linkSchool ? <ProfileLink to={`/team/${teamId}?season=${year}`}>{school}</ProfileLink> : school}</h3>
+            {rank != null && <span className="teamProfileRank" title="Coaches Poll rank">#{rank}</span>}
+          </div>
           {mascot && <p className="schoolSpotlightMascot">{mascot}</p>}
           {coachName && <div className="schoolSpotlightCoach" aria-label="Head coach">
             {coach.ccid ? <ProfileLink to={`/coach/${encodeURIComponent(coach.ccid)}`}>{coachName}</ProfileLink> : <strong>{coachName}</strong>}

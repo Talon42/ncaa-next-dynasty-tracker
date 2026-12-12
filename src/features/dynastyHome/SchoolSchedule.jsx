@@ -12,14 +12,14 @@ function ScheduleWeek({ week, postseason }) {
   </span>;
 }
 
-export default function SchoolSchedule({ schedule, teamId, data, year, record }) {
+export default function SchoolSchedule({ schedule, teamId, data, year, record, showTeamPage = true }) {
   const name = (id) => data.names.get(String(id)) || `Team ${id}`;
   const rows = schoolScheduleWithByes(schedule, data.games);
   return (
     <section className="dynastyHomeTeamPane schoolSchedule" aria-label="Team schedule">
       <div className="schoolPhaseHeading">
         <h4>Team schedule</h4>
-        <CardActionLink to={`/team/${teamId}?season=${year}`}>Team Page</CardActionLink>
+        {showTeamPage && <CardActionLink to={`/team/${teamId}?season=${year}`}>Team Page</CardActionLink>}
       </div>
       <div className="schoolScheduleSeason">
         <span className="dynastyHomeKicker">{year} season</span><strong>{record.replaceAll("-", "–")}</strong>

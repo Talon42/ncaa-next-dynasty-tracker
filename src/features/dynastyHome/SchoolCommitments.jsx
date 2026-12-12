@@ -37,10 +37,10 @@ export function useSchoolCommitments(data, year, source, archive) {
       const later = laterRows.length ? build([], laterRows) : null;
       const merged = mergeSchoolCommitmentBoards(original.inSeasonRows, later?.offseasonRows ?? []);
       const byTeam = new Map();
-      const controlled = new Set(data.userTeamIds);
+      const schoolIds = new Set(data.dashboardTeamIds);
       for (const row of merged) {
         const id = String(row.committedTeamId);
-        if (!controlled.has(id)) continue;
+        if (!schoolIds.has(id)) continue;
         if (!byTeam.has(id)) byTeam.set(id, []);
         byTeam.get(id).push(row);
       }

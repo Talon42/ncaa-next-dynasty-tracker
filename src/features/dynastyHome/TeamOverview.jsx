@@ -101,12 +101,12 @@ function TeamInjuries({ snapshot: current, teamId, year, injuryProfiles }) {
 }
 
 export default function TeamOverview({ teams, data, year, editionWeek, isPreseason, snapshot, injuryProfiles, compact = false,
-  savePhase, saveLabel, recruitingWeek, recruitingArchive, currentRecruitingWeek, isCurrent, inSeasonCommitmentArchive }) {
+  savePhase, saveLabel, recruitingWeek, recruitingArchive, currentRecruitingWeek, isCurrent, inSeasonCommitmentArchive, profileTeam = false }) {
   const phase = schoolDashboardPhase({ savePhase, saveLabel, recruitingWeek, week: editionWeek, games: data.games });
   const recruitingFocus = phase === "recruiting" || phase === "offseason";
   const recruiting = useSchoolRecruiting(data.dynastyId, year, recruitingFocus,
     phase === "offseason" || (recruitingWeek === currentRecruitingWeek && Number(recruitingArchive?.week) === recruitingWeek), compact);
-  const commitmentSource = compact ? null : schoolCommitmentSource({ recruitingWeek, isCurrent,
+  const commitmentSource = compact ? null : schoolCommitmentSource({ recruitingWeek, isCurrent: isCurrent || profileTeam,
     savePhase, offseason: recruitingArchive });
   const showTransfers = !isPreseason && (recruitingWeek != null || commitmentSource === "offseason");
   const commitmentBoard = useSchoolCommitments(data, year, commitmentSource, recruitingArchive);
@@ -127,7 +127,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
     "--school-mascot-color": readableTeamPrimaryColor(palette?.color) || undefined,
   };
 
-  return <section className={`dynastyHomeTeam${compact ? " dynastyHomeTeamCompact" : " mySchoolDashboard"}`} aria-labelledby={compact ? "dynasty-home-team" : undefined} aria-label={compact ? undefined : "My School dashboard"}
+  return <section className={`dynastyHomeTeam${compact ? " dynastyHomeTeamCompact" : " mySchoolDashboard"}`} aria-labelledby={compact ? "dynasty-home-team" : undefined} aria-label={compact ? undefined : profileTeam ? "Team dashboard" : "My School dashboard"}
     style={style}>
     {compact && <div className="mySchoolSectionHeading">
       <h2 className="dynastyHomeKicker" id="dynasty-home-team">{teams.length > 1 ? "Your dynasty teams" : "Your dynasty team"}</h2>
@@ -139,7 +139,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
       const note = !recruitingFocus && !postseason && (isPreseason || !current.length)
         ? isPreseason ? "Preseason" : "No game this week" : null;
       const team = data.teams.find((row) => String(row.tgid) === teamId);
-      const coach = data.controlledCoaches.get(teamId);
+      const coach = profileTeam ? data.schoolCoaches.get(teamId) : data.controlledCoaches.get(teamId);
       const lastGame = postseason ? postseason.last : last;
       const nextGame = postseason ? postseason.next : upcoming[0];
       const lastLabel = postseason ? "Postseason result" : "Last game";
@@ -186,12 +186,13 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
             <SchoolSpotlight key={`${year}:${editionWeek}:${recruitingWeek ?? ""}`}
               teamId={teamId} school={team?.tdna || displayName(data.names, teamId)} mascot={team?.tdna && team.tmna?.trim()}
               logo={data.logos.get(teamId)} year={year} record={record} conference={conference}
-              conferenceRecord={conferenceRecord} note={note} coach={coach}>
+              conferenceRecord={conferenceRecord} note={note} coach={coach}
+              linkSchool={!profileTeam} rank={profileTeam ? data.pollRanks.get(teamId) : null}>
               <SchoolSummary team={team} coach={coach}
                 schoolName={team?.tdna || displayName(data.names, teamId)} spotlight />
             </SchoolSpotlight>
             <div className="schoolGameRow">
-              <SchoolSchedule schedule={schedule} teamId={teamId} data={data} year={year} record={record} />
+              <SchoolSchedule schedule={schedule} teamId={teamId} data={data} year={year} record={record} showTeamPage={!profileTeam} />
               <SchoolGameResult game={last} year={year} data={data} celebrate={previousWasPostseasonWin} />
               {recruitingInGameRow ? commitments :
                 <SchoolOpponentScout game={upcomingMatchup} teamId={teamId} data={data} year={year} editionWeek={editionWeek} />}

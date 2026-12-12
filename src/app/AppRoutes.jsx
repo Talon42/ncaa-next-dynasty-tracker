@@ -3,7 +3,7 @@ import BackBreadcrumb from "./BackBreadcrumb";
 import ProfilePageModal from "../components/modals/ProfilePageModal";
 import { RouteDetailActive } from "../components/football/ProfileLink";
 import Schedule from "../features/schedule/Home";
-import DynastyHome from "../features/dynastyHome/DynastyHome";
+import DynastyHome, { TeamDashboardPage } from "../features/dynastyHome/DynastyHome";
 import Team from "../features/teams/Team";
 import ConferenceStandings from "../features/standings/ConferenceStandings";
 import TeamsIndex from "../features/teams/TeamsIndex";
@@ -32,10 +32,13 @@ const detailRoutes = [
     size: "box-score", closeLabel: "Close box score", View: GameBoxScore },
 ];
 
-function renderDetails(dynastyId, inModal, currentSeasonYear) {
-  return detailRoutes.map(({ path, View }) => (
-    <Route key={path} path={path} element={<View {...(View === GameBoxScore ? { dynastyId, inModal } : View === Team ? { inModal, currentSeasonYear } : (View === Award || View === Coach) ? { inModal } : {})} />} />
-  ));
+function renderDetails(dynastyId, inModal, currentSeasonYear, dynasty) {
+  return detailRoutes.map(({ path, View }) => {
+    if (View === Team && !inModal) return <Route key={path} path={path} element={<TeamDashboardPage dynasty={dynasty} />} />;
+    const props = View === GameBoxScore ? { dynastyId, inModal } : View === Team ? { inModal, currentSeasonYear } :
+      View === Award || View === Coach ? { inModal } : {};
+    return <Route key={path} path={path} element={<View {...props} />} />;
+  });
 }
 
 function DynastyArchiveCoverage({ coverage }) {
@@ -84,7 +87,7 @@ export default function AppRoutes({
   const isWidePage = [
     "/", "/my-school", "/schedule", "/teams", "/team-stats", "/player-stats", "/player-records", "/team-rosters", "/recruiting",
     "/coaches", "/postseason", "/player-awards",
-  ].includes(pathname) || pathname.startsWith("/coach/") || pathname.startsWith("/player/") || pathname.startsWith("/award/");
+  ].includes(pathname) || pathname.startsWith("/team/") || pathname.startsWith("/coach/") || pathname.startsWith("/player/") || pathname.startsWith("/award/");
 
   return (
     <RouteDetailActive.Provider value={Boolean(detail)}>
@@ -123,7 +126,7 @@ export default function AppRoutes({
               <Route path="/postseason" element={<Postseason />} />
               <Route path="/standings" element={<ConferenceStandings />} />
               <Route path="/player-awards" element={<PlayerAwards />} />
-              {renderDetails(activeId, false, currentSeasonYear)}
+              {renderDetails(activeId, false, currentSeasonYear, activeDynasty)}
               <Route path="/import" element={<Navigate to="/" replace />} />
               <Route path="*" element={<div>Not found</div>} />
             </Routes>
