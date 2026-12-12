@@ -231,7 +231,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("team and magazine use the same watermark treatment",
         [profileWatermark, magazineWatermark.slice(0, 2)],
         [["0.12", "350 / 290", -10], profileWatermark.slice(0, 2)]);
-      const profileSchool = teamProfile.getByRole("region", { name: "School summary" });
+      const profileSchool = teamHeader.getByRole("region", { name: "School summary", exact: true });
       for (const detail of ["Michigan Stadium", "Ann Arbor, MI", "112,402", "#10"]) {
         await profileSchool.getByText(detail, { exact: true }).waitFor();
       }

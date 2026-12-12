@@ -11,6 +11,7 @@ export default function BrandedProfileHeader({
   status,
   variant = "standard",
   fallbackLogo = true,
+  children,
 }) {
   const [primaryColor, setPrimaryColor] = useState(null);
 
@@ -59,6 +60,7 @@ export default function BrandedProfileHeader({
       ) : null}
       <div className="brandedProfileIdentity">{identity}</div>
       <div className="brandedProfileStatus">{status}</div>
+      {children}
     </header>
   );
 }

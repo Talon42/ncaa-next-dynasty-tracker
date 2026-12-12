@@ -429,9 +429,9 @@ useEffect(() => {
           <strong>{record.overall}</strong>
           {record.conferenceRecord && <small>{record.conferenceRecord} {record.conference}</small>}
         </div>}
-      />
-
-      {details && <SchoolSummary team={details.team} coach={details.coach} schoolName={details.schoolName} />}
+      >
+        {details && <SchoolSummary team={details.team} coach={details.coach} schoolName={details.schoolName} />}
+      </BrandedProfileHeader>
 
       <div className="teamProfileScheduleControls">
         <h3>Schedule / Results</h3>

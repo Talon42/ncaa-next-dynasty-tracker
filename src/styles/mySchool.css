@@ -98,14 +98,6 @@
   border: 1px solid color-mix(in srgb, var(--school-spotlight-base), #a1b9ca 32%);
   background: var(--school-spotlight-gradient);
 }
-.schoolSpotlight > .schoolSummarySpotlight {
-  margin: 0;
-  padding: var(--space-16) 0 0;
-  min-height: 0;
-  border: 0;
-  border-block-start: 1px solid #a5c3e839;
-  background: transparent;
-}
 .schoolSpotlight .schoolSpotlightWatermark {
   position: absolute;
   z-index: -1;

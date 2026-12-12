@@ -9,7 +9,6 @@
   background: var(--panel);
 }
 
-.teamProfilePage .schoolSummary { margin-block: 14px; }
 .schoolSummaryVenue { display: flex; align-items: center; flex: 1 1 210px; gap: 10px; min-width: 0; }
 .schoolSummaryVenue h4 { margin: 0 0 3px; font-size: .98rem; }
 .schoolSummaryVenueMark {
@@ -99,3 +98,16 @@
 @container dynasty-home (width < 555px) {
   .schoolSummarySpotlight { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-12); }
 }
+
+.brandedProfileHeaderTeam > .schoolSummary,
+.schoolSpotlight > .schoolSummarySpotlight {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--space-16) 0 0;
+  min-height: 0;
+  border: 0;
+  border-block-start: 1px solid #a5c3e839;
+  background: transparent;
+}
+
+.brandedProfileHeaderTeam > .schoolSummary { gap: var(--space-12) var(--space-24); }
