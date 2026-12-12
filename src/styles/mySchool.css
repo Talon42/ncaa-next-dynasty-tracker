@@ -277,12 +277,20 @@
 }
 .schoolPostseasonWin { grid-template-rows: 1fr auto; }
 .schoolPostseasonWin:has(> h4) { grid-template-rows: auto 1fr auto; }
-.schoolPostseasonWinIdentity { align-self: center; display: grid; justify-items: center; text-align: center; gap: 4px; min-inline-size: 0; }
-.schoolPostseasonWinArt { display: flex; align-items: center; justify-content: center; gap: var(--space-12); }
-.schoolPostseasonWinIdentity .dynastyHomeKicker { color: var(--school-spotlight-accent); }
-.schoolPostseasonWinIdentity h4 { overflow-wrap: anywhere; }
-.schoolPostseasonWinTrophy { width: 76px; height: 76px; color: var(--school-spotlight-accent); }
-.schoolPostseasonWinLogo { width: 118px; height: 100px; object-fit: contain; }
+.schoolPostseasonEvent {
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  text-align: center;
+  min-inline-size: 0;
+}
+.schoolPostseasonEvent h4 { overflow-wrap: anywhere; }
+.schoolPostseasonEventLogo {
+  width: min(100%, 190px);
+  height: clamp(110px, 14cqi, 152px);
+  object-fit: contain;
+}
 
 .schoolScoutOpponent { display: flex; align-items: center; gap: var(--space-12); margin-block: var(--space-12) var(--space-8); }
 .schoolScoutOpponent img { width: 66px; height: 62px; flex: none; object-fit: contain; }
