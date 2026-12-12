@@ -28,5 +28,6 @@ test("school awards group real distinctions by same-season player identity witho
     ["b", ["Freshman All-American"]],
   ]);
   assert.equal(result.get("76")[0].honors[0].awardName, "Thorpe Award");
+  assert.equal(result.get("51")[0].honors[2].conferenceId, "1");
   assert.equal(result.has("65"), false);
 });

@@ -11,6 +11,8 @@ const AWARD_CSV_PATH = `${import.meta.env.BASE_URL}logos/award_logos.csv`;
 const LOGO_INDEX_PATH = `${import.meta.env.BASE_URL}logos/index.json`;
 const CSV_HASH_KEY = "logosCsvHashV2";
 const NCAA_BYU_LOGO_URL = "https://www.ncaa.com/sites/default/files/images/logos/schools/bgl/byu.svg";
+export const ALL_AMERICAN_LOGO_URL =
+  "https://raw.githubusercontent.com/ncaanext/ncaa-next-26/main/textures/SLUS-21214/replacements/general/dynasty-mode/d6ce085a9cf265a1-7d77d8b3187e07c4-00005553.png";
 
 function resolveTeamLogo(row) {
   return row?.url === NCAA_BYU_LOGO_URL ? { ...row, url: byuLogoUrl } : row;
@@ -53,6 +55,10 @@ export function normalizeGithubUrl(url) {
 /** Normalize conference id/name keys for lookup */
 export function normalizeConfKey(s) {
   return String(s ?? "").trim().toLowerCase();
+}
+
+export function conferenceLogoFor(logoMap, conferenceId, conferenceName) {
+  return logoMap?.get(normalizeConfKey(conferenceId)) || logoMap?.get(normalizeConfKey(conferenceName));
 }
 
 function withBaseUrl(path) {

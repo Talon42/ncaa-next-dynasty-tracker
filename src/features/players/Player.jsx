@@ -7,7 +7,7 @@ import { archetypeLabelFromPposAndPten } from "../../domain/players/archetype";
 import { formatHeight, formatWeight } from "../../domain/players/playerMeasurements";
 import { formatHometownLabel } from "../../services/hometownService";
 import { getConferenceName } from "../../domain/games/conferences";
-import { normalizeConfKey, loadTeamLogo } from "../../services/logoService";
+import { ALL_AMERICAN_LOGO_URL, conferenceLogoFor, loadTeamLogo } from "../../services/logoService";
 import { pickTeamAccentColor } from "../../services/teamColorService";
 import { PLAYER_IDS_PER_TEAM } from "../../domain/players/playerRosterIds";
 import HeaderLogo from "../../components/football/HeaderLogo";
@@ -35,8 +35,6 @@ const SPECIAL_TEAMS_TABS = [
 ];
 const CAPTAIN_LOGO = `${import.meta.env.BASE_URL}logos/captain.png`;
 const PRIDE_STICKER_LOGO = `${import.meta.env.BASE_URL}logos/pride_sticker.png`;
-const ALL_AMERICAN_LOGO =
-  "https://github.com/Talon42/ncaa-next-26/blob/main/textures/SLUS-21214/replacements/general/dynasty-mode/d6ce085a9cf265a1-7d77d8b3187e07c4-00005553.png?raw=true";
 const AWARD_LABEL_RE = /\s+(Award|Trophy)\s*$/i;
 
 const POSITION_CODE_BY_LABEL = new Map(
@@ -543,13 +541,7 @@ export default function Player({ playerUid: playerUidOverride, dynastyId: dynast
         const isNationalAllAmerican = confId === "15";
         const confName = !isNationalAllAmerican && confId ? getConferenceName(confId) : "";
         const fullLabel = confName ? `${confName} ${typeLabel}` : typeLabel;
-        const logoUrl = (() => {
-          if (!confName) return ALL_AMERICAN_LOGO;
-          const byId = confLogoMap.get(normalizeConfKey(confId));
-          if (byId) return byId;
-          const byName = confLogoMap.get(normalizeConfKey(confName));
-          return byName || ALL_AMERICAN_LOGO;
-        })();
+        const logoUrl = (confName && conferenceLogoFor(confLogoMap, confId, confName)) || ALL_AMERICAN_LOGO_URL;
         const key = `${seasonYear}|aapl|${confId || "na"}|${row.ttyp ?? "na"}|${row.pgid ?? "na"}`;
         if (seen.has(key)) return null;
         seen.add(key);

@@ -253,3 +253,22 @@
 .schoolAwards .playerIdentityText { gap: 3px; }
 .schoolAwardLabels { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--text-secondary); font-size: .72rem; }
 .schoolAwardLabels > * { padding: 2px 5px; border: 1px solid var(--border); }
+
+.schoolImpactIdentity { display: flex; align-items: center; gap: 7px; }
+.impactPlayerGlyph { width: 17px; height: 17px; flex: none; color: var(--school-spotlight-accent); }
+.schoolAwardMarks { display: flex; justify-content: end; flex-wrap: wrap; gap: 4px; max-inline-size: 66px; }
+.schoolAwardMarks :is(img, svg) { width: 28px; height: 28px; object-fit: contain; color: var(--school-spotlight-accent); }
+
+.schoolPostseasonWin {
+  display: grid;
+  gap: var(--space-12);
+  border-inline-start: 3px solid var(--school-spotlight-accent);
+  background: linear-gradient(90deg, var(--panel), color-mix(in srgb, var(--school-spotlight-base) 28%, var(--panel)));
+}
+.schoolPostseasonWinIdentity { display: flex; align-items: center; gap: var(--space-12); min-inline-size: 0; }
+.schoolPostseasonWinIdentity > div { flex: 1; min-inline-size: 0; }
+.schoolPostseasonWinIdentity .dynastyHomeKicker { margin-block-end: 4px; color: var(--school-spotlight-accent); }
+.schoolPostseasonWinIdentity h4 { overflow-wrap: anywhere; }
+.schoolPostseasonWinTrophy { flex: none; width: 40px; height: 40px; color: var(--school-spotlight-accent); }
+.schoolPostseasonWinLogo { flex: none; width: 62px; height: 42px; object-fit: contain; }
+.schoolPostseasonWin .matchupCard { width: 100%; }

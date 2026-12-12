@@ -4,12 +4,14 @@ import ProfileLink from "../../components/football/ProfileLink";
 import DashboardPlayerLink from "./DashboardPlayerLink";
 import TeamGamePreview from "./TeamGamePreview";
 import SchoolSchedule from "./SchoolSchedule";
+import SchoolPostseasonWin from "./SchoolPostseasonWin.jsx";
+import { ImpactPlayerGlyph } from "../../components/football/HonorGlyphs.jsx";
 import SchoolAwards from "./SchoolAwards.jsx";
 import SchoolCommitments, { useSchoolCommitments } from "./SchoolCommitments.jsx";
 import { schoolCommitmentSource } from "./schoolCommitmentData.js";
 import SchoolSpotlight from "./SchoolSpotlight";
 import SchoolRecruitingFocus, { useSchoolRecruiting } from "./SchoolRecruitingFocus";
-import { schoolDashboardPhase, schoolPostseasonGames, schoolScheduleGames } from "./schoolDashboardPhase";
+import { latestSchoolPostseasonWin, schoolDashboardPhase, schoolPostseasonGames, schoolScheduleGames } from "./schoolDashboardPhase";
 import SchoolSummary from "../../components/football/SchoolSummary";
 import { injuryDurationLabel } from "../../domain/players/injuryDuration";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
@@ -48,7 +50,10 @@ function ImpactPlayers({ players, names, year }) {
     <h4>Impact players</h4>
     {players?.length ? <ul>{players.map((player) => <li key={player.playerUid}>
       <div className="playerIdentityText">
-        <DashboardPlayerLink playerUid={player.playerUid} year={year} name={names.get(player.playerUid) || "Unnamed player"} />
+        <div className="schoolImpactIdentity">
+          <ImpactPlayerGlyph />
+          <DashboardPlayerLink playerUid={player.playerUid} year={year} name={names.get(player.playerUid) || "Unnamed player"} />
+        </div>
         <span className="playerIdentitySecondary">{playerRosterLine(player).join(" · ")}</span>
       </div>
       {Number.isInteger(player.povr) && <div className="dynastyHomePlayerLeaderValue"><strong aria-label={`${player.povr} overall`}>{player.povr}</strong><small>OVR</small></div>}
@@ -63,7 +68,7 @@ function TeamStatSummary({ metrics = [], year }) {
       <li key={key}>
         <span>{label}</span>
         <div className="dynastyHomeTeamStatValue"><strong title={`${label} per game`}>{value.toFixed(1)}</strong>
-          {rank != null && <span aria-label={`FBS rank ${rank}`} title={`FBS rank ${rank}`}>#{rank}</span>}
+          {rank != null && <span aria-label={`FBS rank ${rank}`} title={`FBS rank ${rank}`}>{playerRankOrdinal(rank)}</span>}
         </div>
       </li>
     )}</ul> : <p className="kicker">No completed games yet.</p>}
@@ -154,6 +159,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
         </div>
         {preview || <p className="kicker">No postseason matchup was assigned for this school.</p>}
       </section>;
+      const postseasonWin = compact ? null : latestSchoolPostseasonWin(data.games, teamId, editionWeek, isPreseason);
       const schedule = compact ? [] : schoolScheduleGames(data.games, teamId, editionWeek, isPreseason);
       const { conference, conferenceRecord } = compact ? {} : summarizeTeamRecord(
         schedule.filter(({ finished }) => finished).map(({ game }) => game), teamId, data.conferences);
@@ -188,6 +194,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
                 <SchoolAwards recipients={data.stats?.schoolAwards.get(teamId)} names={data.stats?.names} year={year} />
               </div>
               <div className="schoolCardStack">
+                {postseasonWin && <SchoolPostseasonWin game={postseasonWin} teamId={teamId} year={year} data={data} />}
                 {recruitingFocus && commitments}
                 {recruitingFocus ? recruitingPanel : upcomingMatchup && gamePreview(null, upcomingMatchup, {
                   showEmpty: false, nextLabel: "Next game preview",

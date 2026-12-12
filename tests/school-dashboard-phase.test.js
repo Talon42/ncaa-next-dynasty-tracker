@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  latestSchoolPostseasonWin,
   schoolDashboardPhase,
   schoolPostseasonGames,
   schoolScheduleGames,
@@ -43,4 +44,19 @@ test("school schedule keeps played and upcoming games together without leaking f
   assert.deepEqual(schoolScheduleGames([away, bowl, exhibition, regular], "1", 6, false),
     [{ game: regular, finished: true }, { game: bowl, finished: false }]);
   assert.deepEqual(schoolScheduleGames([weekZero], "1", 0, true), [{ game: weekZero, finished: false }]);
+});
+
+
+test("school postseason win keeps the most recent bowl or playoff win through offseason and excludes next preseason", () => {
+  const firstRound = { ...bowl, week: 17, bowlName: "CFP - Round 1", homeScore: 22, awayScore: 31, homeTgid: "3", awayTgid: "1" };
+  const lostFinal = { ...bowl, week: 22, bowlName: "National Championship", homeScore: 10, awayScore: 24 };
+  const exhibition = { ...bowl, week: 23, bowlName: "Senior Bowl", isExhibition: true };
+  const conferenceTitle = { ...bowl, week: 16, bowlName: "B1G Championship" };
+  const unplayed = { ...bowl, week: 24, homeScore: null, awayScore: null };
+  const games = [exhibition, lostFinal, conferenceTitle, firstRound, bowl, unplayed, regular];
+  assert.equal(latestSchoolPostseasonWin(games, "1", 16, false), null);
+  assert.equal(latestSchoolPostseasonWin(games, "1", 17, false), firstRound);
+  assert.equal(latestSchoolPostseasonWin(games, "1", 24, false), bowl);
+  assert.equal(latestSchoolPostseasonWin(games, "1", 24, true), null);
+  assert.equal(latestSchoolPostseasonWin([], "1", 0, true), null);
 });

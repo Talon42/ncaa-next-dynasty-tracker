@@ -1,4 +1,5 @@
 import { hasSeasonGameResult, isAssignedMatchup } from "../../domain/games/gameResults.js";
+import { getCfpRound, isSeniorBowl } from "../../domain/games/postseasonMeta.js";
 import { positionLabel } from "../../domain/players/playerStatsUtils.js";
 
 const postseasonMatchup = (game) => !game.isExhibition && Boolean(game.bowlName?.trim()) && isAssignedMatchup(game);
@@ -21,6 +22,22 @@ export function schoolPostseasonGames(games, teamId, editionWeek) {
   const [next, ...remaining] = path.filter((game) => game.week > editionWeek ||
     (game.week === editionWeek && !hasSeasonGameResult(game)));
   return { last, next, remaining };
+}
+
+// The card is derived from the active season's results. A later loss doesn't
+// erase a school win, and a different season can't inherit the previous trophy.
+export function latestSchoolPostseasonWin(games, teamId, editionWeek, isPreseason) {
+  if (isPreseason) return null;
+  let latest = null;
+  for (const game of games) {
+    if (!postseasonMatchup(game) || isSeniorBowl(game.bowlName) || game.week > editionWeek || !hasSeasonGameResult(game)) continue;
+    if (!getCfpRound(game) && !/\bbowl\b/i.test(game.bowlName)) continue;
+    const home = String(game.homeTgid) === teamId;
+    const away = String(game.awayTgid) === teamId;
+    if ((!home && !away) || !(Number(game[home ? "homeScore" : "awayScore"]) > Number(game[home ? "awayScore" : "homeScore"]))) continue;
+    if (!latest || game.week > latest.week || (game.week === latest.week && Number(game.sgnm) > Number(latest.sgnm))) latest = game;
+  }
+  return latest;
 }
 
 export function schoolScheduleGames(games, teamId, editionWeek, isPreseason) {
