@@ -12,7 +12,7 @@ import SchoolCommitments, { useSchoolCommitments } from "./SchoolCommitments.jsx
 import { schoolCommitmentSource } from "./schoolCommitmentData.js";
 import SchoolSpotlight from "./SchoolSpotlight";
 import SchoolRecruitingFocus, { useSchoolRecruiting } from "./SchoolRecruitingFocus";
-import { latestSchoolPostseasonWin, schoolDashboardPhase, schoolPostseasonGames, schoolScheduleGames } from "./schoolDashboardPhase";
+import { latestSchoolPostseasonWin, schoolDashboardPhase, schoolPostseasonGames, schoolRecruitingReplacesUpcoming, schoolScheduleGames } from "./schoolDashboardPhase";
 import SchoolSummary from "../../components/football/SchoolSummary";
 import { injuryDurationLabel } from "../../domain/players/injuryDuration";
 import { playerRosterLine } from "../../domain/players/playerStatsUtils";
@@ -166,6 +166,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
       const { conference, conferenceRecord } = compact ? {} : summarizeTeamRecord(
         schedule.filter(({ finished }) => finished).map(({ game }) => game), teamId, data.conferences);
       const upcomingMatchup = !recruitingFocus && (postseason ? postseason.next : upcoming[0]);
+      const recruitingInGameRow = schoolRecruitingReplacesUpcoming({ phase, nextGame: upcomingMatchup, isPreseason });
       const previousWasPostseasonWin = Boolean(postseasonWin && postseasonWin === last);
       return (
         <article className="dynastyHomeTeamRow" key={teamId}>
@@ -185,30 +186,24 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
             <SchoolSpotlight key={`${year}:${editionWeek}:${recruitingWeek ?? ""}`}
               teamId={teamId} school={team?.tdna || displayName(data.names, teamId)} mascot={team?.tdna && team.tmna?.trim()}
               logo={data.logos.get(teamId)} year={year} record={record} conference={conference}
-              conferenceRecord={conferenceRecord} note={note} coach={coach} />
-            <SchoolSummary team={team} coach={coach}
-              schoolName={team?.tdna || displayName(data.names, teamId)} spotlight />
+              conferenceRecord={conferenceRecord} note={note} coach={coach}>
+              <SchoolSummary team={team} coach={coach}
+                schoolName={team?.tdna || displayName(data.names, teamId)} spotlight />
+            </SchoolSpotlight>
             <div className="schoolGameRow">
-              <SchoolSchedule schedule={schedule} teamId={teamId} data={data} year={year} />
+              <SchoolSchedule schedule={schedule} teamId={teamId} data={data} year={year} record={record} />
               <SchoolGameResult game={last} year={year} data={data} celebrate={previousWasPostseasonWin} />
-              <SchoolOpponentScout game={upcomingMatchup} teamId={teamId} data={data} year={year} editionWeek={editionWeek} />
+              {recruitingInGameRow ? commitments :
+                <SchoolOpponentScout game={upcomingMatchup} teamId={teamId} data={data} year={year} editionWeek={editionWeek} />}
             </div>
             <div className="schoolSpotlightDetails">
-              <div className="schoolCardStack">
-                <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
-                <SchoolAwards recipients={data.stats?.schoolAwards.get(teamId)} names={data.stats?.names} year={year} />
-              </div>
-              <div className="schoolCardStack">
-                {postseasonWin && !previousWasPostseasonWin && <SchoolGameResult game={postseasonWin} year={year} data={data} celebrate previous={false} />}
-                <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} roster={data.stats?.players} year={year} />
-              </div>
-              <div className="schoolCardStack">
-                {recruitingFocus && commitments}
-                {recruitingFocus && recruitingPanel}
-                <ImpactPlayers players={data.stats?.impactPlayers.get(teamId)} names={data.stats?.names} year={year} />
-                <TeamInjuries snapshot={snapshot} teamId={teamId} year={year} injuryProfiles={injuryProfiles} />
-                {!recruitingFocus && commitments}
-              </div>
+              <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
+              <TeamLeaders leaders={data.stats?.teamLeaders.get(teamId)} names={data.stats?.names} roster={data.stats?.players} year={year} />
+              <ImpactPlayers players={data.stats?.impactPlayers.get(teamId)} names={data.stats?.names} year={year} />
+              <SchoolAwards recipients={data.stats?.schoolAwards.get(teamId)} names={data.stats?.names} year={year} />
+              <TeamInjuries snapshot={snapshot} teamId={teamId} year={year} injuryProfiles={injuryProfiles} />
+              {recruitingInGameRow ? recruitingPanel : commitments}
+              {postseasonWin && !previousWasPostseasonWin && <SchoolGameResult game={postseasonWin} year={year} data={data} celebrate previous={false} />}
             </div>
           </>}
         </article>

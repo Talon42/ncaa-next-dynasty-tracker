@@ -5,6 +5,8 @@ import {
   schoolDashboardPhase,
   schoolPostseasonGames,
   schoolScheduleGames,
+  schoolScheduleWithByes,
+  schoolRecruitingReplacesUpcoming,
   schoolCommitmentHighlights,
   seniorHeavyPositions,
 } from "../src/features/dynastyHome/schoolDashboardPhase.js";
@@ -59,4 +61,26 @@ test("school postseason win keeps the most recent bowl or playoff win through of
   assert.equal(latestSchoolPostseasonWin(games, "1", 24, false), bowl);
   assert.equal(latestSchoolPostseasonWin(games, "1", 24, true), null);
   assert.equal(latestSchoolPostseasonWin([], "1", 0, true), null);
+});
+
+
+test("school schedule shows league-evidenced byes but not idle weeks before a bowl", () => {
+  const weekFive = { ...regular, week: 5, homeTgid: "4", awayTgid: "5" };
+  const weekSeven = { ...weekFive, week: 7 };
+  const weekZero = { ...weekFive, week: 0 };
+  const unassigned = { ...weekFive, week: 4, homeTgid: "511" };
+  const seasonGames = [regular, bowl, weekFive, weekSeven, weekZero, unassigned];
+  const schedule = schoolScheduleGames(seasonGames, "1", 6, false);
+  assert.deepEqual(schoolScheduleWithByes(schedule, seasonGames),
+    [{ byeWeek: 5 }, { game: regular, finished: true }, { game: bowl, finished: false }]);
+  assert.deepEqual(schoolScheduleWithByes([], seasonGames), []);
+});
+
+test("committed recruits replace scouting only once no postseason or offseason game is upcoming", () => {
+  for (const phase of ["postseason", "offseason", "recruiting"]) {
+    assert.equal(schoolRecruitingReplacesUpcoming({ phase, nextGame: null, isPreseason: false }), true);
+    assert.equal(schoolRecruitingReplacesUpcoming({ phase, nextGame: bowl, isPreseason: false }), false);
+  }
+  assert.equal(schoolRecruitingReplacesUpcoming({ phase: "season", nextGame: null, isPreseason: false }), false);
+  assert.equal(schoolRecruitingReplacesUpcoming({ phase: "offseason", nextGame: null, isPreseason: true }), false);
 });

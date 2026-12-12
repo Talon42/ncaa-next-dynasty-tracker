@@ -376,7 +376,7 @@
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   grid-template-areas: "leaders poll" "injuries poll" "recruits poll";
   grid-template-rows: auto auto 1fr;
-  align-items: start;
+  align-items: stretch;
   gap: 12px;
 }
 .dynastyHomeLeaders { grid-area: leaders; }

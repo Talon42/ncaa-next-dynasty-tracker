@@ -1,7 +1,7 @@
 import ProfileLink from "../../components/football/ProfileLink";
 import { coachContract } from "../../domain/coaches/coachContract";
 
-export default function SchoolSpotlight({ teamId, school, mascot, logo, year, record, conferenceRecord, conference, note, coach }) {
+export default function SchoolSpotlight({ teamId, school, mascot, logo, year, record, conferenceRecord, conference, note, coach, children }) {
   const coachName = [coach?.firstName, coach?.lastName].filter(Boolean).join(" ");
   const contract = coachContract(coach);
   return (
@@ -24,6 +24,7 @@ export default function SchoolSpotlight({ teamId, school, mascot, logo, year, re
           </div>
         </div>
       </div>
+      {children}
     </header>
   );
 }

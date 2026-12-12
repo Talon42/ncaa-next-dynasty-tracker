@@ -47,6 +47,25 @@ export function schoolScheduleGames(games, teamId, editionWeek, isPreseason) {
     .map((game) => ({ game, finished: !isPreseason && game.week <= editionWeek && hasSeasonGameResult(game) }));
 }
 
+export function schoolRecruitingReplacesUpcoming({ phase, nextGame, isPreseason }) {
+  return !nextGame && !isPreseason && ["postseason", "offseason", "recruiting"].includes(phase);
+}
+
+export function schoolScheduleWithByes(schedule, games) {
+  const lastRegularWeek = schedule.filter(({ game }) => !game.bowlName).at(-1)?.game.week;
+  if (lastRegularWeek == null) return schedule;
+  const schoolWeeks = new Set(schedule.map(({ game }) => game.week));
+  // Only mark a bye on a confirmed regular-season league week, never create
+  // idle weeks between the end of the regular schedule and a bowl or playoff.
+  const byes = new Set();
+  for (const game of games) {
+    if (Number.isInteger(game.week) && game.week > 0 && game.week < lastRegularWeek && !schoolWeeks.has(game.week) &&
+        !game.bowlName && !game.isExhibition && isAssignedMatchup(game)) byes.add(game.week);
+  }
+  const weekOf = (entry) => entry.game?.week ?? entry.byeWeek;
+  return [...schedule, ...[...byes].map((byeWeek) => ({ byeWeek }))].sort((a, b) => weekOf(a) - weekOf(b));
+}
+
 export function schoolCommitmentHighlights(archive, week, teamId) {
   return Object.entries(archive?.commitmentWeeks ?? {})
     .filter(([item]) => week == null || Number(item) <= week)
