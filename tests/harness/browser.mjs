@@ -395,7 +395,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("opponent scouting lists roster metadata and earned season stats",
         (await scoutPlayers.locator(".playerIdentitySecondary").allTextContents()).some((line) => /#\d+ · \w+ · \w+/.test(line)) &&
         (await scoutPlayers.locator(".playerIdentitySecondary").allTextContents()).some((line) => /yds|tackles|sacks|int|catches/i.test(line)), true);
-      const pane = (label) => team.locator(".dynastyHomeTeamPane").filter({ has: page.getByRole("heading", { name: label, exact: true }) });
+      const schoolDashboard = home.getByRole("region", { name: "My School dashboard", exact: true });
+      const pane = (label) => schoolDashboard.locator(".dynastyHomeTeamPane").filter({ has: page.getByRole("heading", { name: label, exact: true, level: 4 }) });
       const passing = pane("Player leaders").getByRole("listitem").filter({ hasText: "Passing yards" });
       await passing.getByRole("link", { name: "Bryce Underwood" }).waitFor();
       await passing.getByText("1,403", { exact: true }).waitFor();
@@ -416,7 +417,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await totalYards.getByLabel("FBS rank 53").waitFor();
       await totalYards.getByTitle("Total yards per game", { exact: true }).waitFor();
       check("team stats and upcoming schedule have no subtitles",
-        await team.getByText(/Per game · FBS rank|After the next matchup/).count(), 0);
+        await schoolDashboard.getByText(/Per game · FBS rank|After the next matchup/).count(), 0);
       check("players to watch has no subtitle",
         await scoutPlayers.getByText("OVR · Season stats", { exact: true }).count(), 0);
       await pane("Team stats").getByText("28.6", { exact: true }).waitFor();
