@@ -4,6 +4,7 @@ import ProfileLink from "../../components/football/ProfileLink";
 import DashboardPlayerLink from "./DashboardPlayerLink";
 import TeamGamePreview from "./TeamGamePreview";
 import SchoolSchedule from "./SchoolSchedule";
+import SchoolAwards from "./SchoolAwards";
 import SchoolCommitments, { useSchoolCommitments } from "./SchoolCommitments.jsx";
 import { schoolCommitmentSource } from "./schoolCommitmentData.js";
 import SchoolSpotlight from "./SchoolSpotlight";
@@ -93,7 +94,7 @@ function TeamInjuries({ snapshot: current, teamId, year, injuryProfiles }) {
   </div>;
 }
 
-export default function TeamOverview({ teams, data, year, editionWeek, isPreseason, snapshot, injuryProfiles, compact = false, mySchoolHref,
+export default function TeamOverview({ teams, data, year, editionWeek, isPreseason, snapshot, injuryProfiles, compact = false,
   savePhase, saveLabel, recruitingWeek, recruitingArchive, currentRecruitingWeek, isCurrent, inSeasonCommitmentArchive }) {
   const phase = schoolDashboardPhase({ savePhase, saveLabel, recruitingWeek, week: editionWeek, games: data.games });
   const recruitingFocus = phase === "recruiting" || phase === "offseason";
@@ -101,6 +102,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
     phase === "offseason" || (recruitingWeek === currentRecruitingWeek && Number(recruitingArchive?.week) === recruitingWeek), compact);
   const commitmentSource = compact ? null : schoolCommitmentSource({ recruitingWeek, isCurrent,
     savePhase, offseason: recruitingArchive });
+  const showTransfers = !isPreseason && (recruitingWeek != null || commitmentSource === "offseason");
   const commitmentBoard = useSchoolCommitments(data, year, commitmentSource, recruitingArchive);
   const teamName = teams.length === 1 ? data.names.get(teams[0].teamId) : null;
   const [theme, setTheme] = useState(null);
@@ -122,7 +124,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
     style={style}>
     {compact && <div className="mySchoolSectionHeading">
       <h2 className="dynastyHomeKicker" id="dynasty-home-team">{teams.length > 1 ? "Your dynasty teams" : "Your dynasty team"}</h2>
-      {!!teams.length && <CardActionLink to={mySchoolHref}>My School</CardActionLink>}
+      {!!teams.length && <CardActionLink to="/my-school">My School</CardActionLink>}
     </div>}
     {!teams.length && <p className="kicker">No user-controlled team found this season.</p>}
     {teams.map(({ teamId, current, last, upcoming, record }) => {
@@ -130,6 +132,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
       const note = !recruitingFocus && !postseason && (isPreseason || !current.length)
         ? isPreseason ? "Preseason" : "No game this week" : null;
       const team = data.teams.find((row) => String(row.tgid) === teamId);
+      const coach = data.controlledCoaches.get(teamId);
       const lastGame = postseason ? postseason.last : last;
       const nextGame = postseason ? postseason.next : upcoming[0];
       const lastLabel = postseason ? "Postseason result" : "Last game";
@@ -141,7 +144,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
       const recruitingPanel = recruitingFocus && <SchoolRecruitingFocus teamId={teamId} year={year} week={recruitingWeek}
         archive={recruitingArchive} data={data} recruiting={recruiting} compact={compact} />;
       const commitments = !compact && <SchoolCommitments key={`${year}:${editionWeek}:${recruitingWeek ?? ""}`}
-        board={commitmentBoard} source={commitmentSource} year={year} teamId={teamId} data={data}
+        board={commitmentBoard} source={commitmentSource} year={year} teamId={teamId} data={data} showTransfers={showTransfers}
         weeks={recruitingWeek == null ? inSeasonCommitmentArchive?.weeks : recruitingArchive?.commitmentWeeks}
         through={recruitingWeek == null ? editionWeek : recruitingWeek - 1} />;
       const postseasonPanel = (preview) => <section className="schoolPostseasonFocus" aria-label="Postseason path">
@@ -172,16 +175,17 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
           </> : <>
             <SchoolSpotlight key={`${year}:${editionWeek}:${recruitingWeek ?? ""}`}
               teamId={teamId} school={team?.tdna || displayName(data.names, teamId)} logo={data.logos.get(teamId)}
-              year={year} record={record} conference={conference} conferenceRecord={conferenceRecord} note={note}>
+              year={year} record={record} conference={conference} conferenceRecord={conferenceRecord} note={note} coach={coach}>
               {last ? gamePreview(last, null, { showEmpty: false, spotlight: true, lastLabel: "Last game" }) :
                 <p className="kicker schoolSpotlightEmpty">No completed game yet.</p>}
             </SchoolSpotlight>
-            <SchoolSummary team={team} coach={data.controlledCoaches.get(teamId)}
+            <SchoolSummary team={team} coach={coach}
               schoolName={team?.tdna || displayName(data.names, teamId)} spotlight />
             <div className="schoolSpotlightDetails">
               <div className="schoolCardStack">
                 <SchoolSchedule schedule={schedule} teamId={teamId} data={data} year={year} />
                 <TeamStatSummary metrics={data.teamMetrics.get(teamId)} year={year} />
+                <SchoolAwards recipients={data.stats?.schoolAwards.get(teamId)} names={data.stats?.names} year={year} />
               </div>
               <div className="schoolCardStack">
                 {recruitingFocus && commitments}

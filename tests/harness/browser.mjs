@@ -313,14 +313,21 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       const schoolStyle = await cardActionStyle(mySchoolAction);
       check("Home card actions share typography and spacing",
         [schoolStyle.shared, schoolStyle], [true, await cardActionStyle(scheduleAction)]);
+      await editionSelect.selectOption("2");
+      await home.getByRole("heading", { name: "Big First Win", exact: true }).waitFor();
       await mySchoolAction.click();
-      await page.waitForURL("**/my-school?**");
+      await page.waitForURL("**/my-school");
       await home.getByRole("heading", { name: "My School", exact: true }).waitFor();
-      check("My School preserves the edition selector", await editionSelect.inputValue(), "6");
+      const schoolWeek = home.locator(".dynastyHomeHeading .pageHeaderContext");
+      await schoolWeek.filter({ hasText: /2026 Season · Week 6/i }).waitFor();
+      check("My School shows the current save without archive filters", await home.locator(".dynastyHomeControls").count(), 0);
       await upcomingGame.getByText("Week 7 ·", { exact: true }).waitFor();
       check("My School omits national coverage", await home.getByRole("heading", { name: "Top 25 around the league" }).count(), 0);
       const school = home.getByRole("region", { name: "School summary" });
       await school.getByText("Michigan Stadium", { exact: true }).waitFor();
+      const schoolCoach = home.locator(".schoolSpotlightCoach");
+      await schoolCoach.getByRole("link").waitFor();
+      await schoolCoach.getByText("Contract: Year 1 of 3", { exact: true }).waitFor();
       await school.getByText("Ann Arbor, MI", { exact: true }).waitFor();
       await school.getByText("112,402", { exact: true }).waitFor();
       await school.getByText("#10", { exact: true }).waitFor();
@@ -343,7 +350,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       check("Prog remains a toggle", await progression.getAttribute("aria-pressed"), "true");
       await watchProfile.getByRole("button", { name: "Close profile", exact: true }).click();
       await watchProfile.waitFor({ state: "hidden" });
-      check("closing the scout profile preserves the My School edition", await editionSelect.inputValue(), "6");
+      await schoolWeek.filter({ hasText: /2026 Season · Week 6/i }).waitFor();
       const schoolUrl = page.url();
       await watchPlayer.click();
       await watchProfile.locator(".brandedProfileHeader").waitFor();
@@ -366,7 +373,7 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         [page.url(), await watchProfile.count()], [playerUrl, 0]);
       await page.goBack();
       await page.waitForURL(schoolUrl);
-      check("Back returns to the original edition without a duplicate history entry", await editionSelect.inputValue(), "6");
+      await schoolWeek.filter({ hasText: /2026 Season · Week 6/i }).waitFor();
       await page.setViewportSize({ width: 1024, height: 540 });
       await watchPlayer.click();
       await page.locator(".main .brandedProfileHeader").getByText("Andrew Marsh", { exact: true }).waitFor();
@@ -417,6 +424,8 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await nextOpponents.filter({ hasText: "Rutgers" }).locator('time[datetime="18:00"]').waitFor();
       check("the team schedule has no disclosure", await upcomingSchedule.locator("details").count(), 0);
       await page.goBack();
+      check("Back returns to the previously selected Dynasty Home edition", await editionSelect.inputValue(), "2");
+      await editionSelect.selectOption("6");
       const coverRegion = home.getByRole("region", { name: "Athalon Sports · USC" });
       await coverRegion.waitFor();
       check("team preview precedes the magazine in the reading order",

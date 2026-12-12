@@ -27,6 +27,7 @@ import RecordMilestones from "../playerRecords/RecordMilestones";
 import { recordsForEdition, schoolRecordBaselineYear } from "../../domain/records/playerRecords";
 import { loadHometownLookup } from "../../services/hometownService";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
+import { groupSchoolAwards } from "./schoolAwards";
 import { teamDashboardStats } from "./teamDashboardStats";
 import { activePollForEdition, featuredSeasonStats, pollForEdition, rankedTeamLeaders, schoolImpactPlayers, topRatedMatchupPlayers, topSeasonPlayers } from "./homeStats";
 import { gameFinalRecords } from "../../domain/games/gameFinalRecords";
@@ -47,7 +48,7 @@ function useSeasonYears(dynastyId, revision) {
   return result?.dynastyId === dynastyId ? result : null;
 }
 
-async function loadHomeStats(dynastyId, year, teams, teamIds, games, schoolOnly) {
+async function loadHomeStats(dynastyId, year, teams, teamIds, games, schoolOnly, awards, honors) {
   const rows = await db.playerSeasonStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray();
   const allTeams = new Set(teams.map((team) => String(team.tgid)));
   const leaders = schoolOnly ? [] : topSeasonPlayers(rows, allTeams);
@@ -65,15 +66,17 @@ async function loadHomeStats(dynastyId, year, teams, teamIds, games, schoolOnly)
   const matchupPlayers = schoolOnly ? topRatedMatchupPlayers(rows, matchupTeams) : new Map();
   const players = new Map(rows.map((row) => [Number(row.pgid), row]));
   const impactPlayers = schoolOnly ? schoolImpactPlayers(teams, teamIds, players) : new Map();
+  const schoolAwards = schoolOnly ? groupSchoolAwards({ roster: rows, teamIds, awards, honors }) : new Map();
   const categories = [...leaders, ...[...teamLeaders.values()].flat()];
   const uids = [...new Set([
     ...categories.flatMap((category) => category.players.map((player) => player.playerUid)),
     ...[...matchupPlayers.values(), ...impactPlayers.values()].flat().map((player) => player.playerUid),
+    ...[...schoolAwards.values()].flat().map(({ player }) => player.playerUid),
   ])];
   const profiles = await db.playerIdentities.bulkGet(uids.map((uid) => [dynastyId, uid]));
   const names = new Map(uids.map((uid, index) => [uid,
     [profiles[index]?.firstName, profiles[index]?.lastName].filter(Boolean).join(" ")]));
-  return { leaders, teamLeaders, matchupPlayers, impactPlayers, names, players };
+  return { leaders, teamLeaders, matchupPlayers, impactPlayers, schoolAwards, names, players };
 }
 
 function useEditionData(dynastyId, year, revision, currentTeamIds, schoolOnly) {
@@ -83,19 +86,20 @@ function useEditionData(dynastyId, year, revision, currentTeamIds, schoolOnly) {
     let active = true;
     const scope = { dynastyId, seasonYear: year };
     async function load() {
-      const [games, teams, coaches, logos, rawTeamStats, awards, abbreviations, hometowns] = await Promise.all([
+      const [games, teams, coaches, logos, rawTeamStats, awards, honors, abbreviations, hometowns] = await Promise.all([
         loadDynastyGames(dynastyId, year),
         db.teamSeasons.where(scope).toArray(),
         db.coaches.where(scope).toArray(),
         loadTeamLogos(dynastyId).catch(() => []),
         db.teamStats.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray(),
-        schoolOnly ? [] : db.playerAwards.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray().catch(() => []),
+        db.playerAwards.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray().catch(() => []),
+        schoolOnly ? db.playerAllAmericans2.where("[dynastyId+seasonYear]").equals([dynastyId, year]).toArray().catch(() => []) : [],
         schoolOnly ? null : loadTeamAbbreviationIndex().catch(() => null),
         loadHometownLookup().catch(() => null),
       ]);
       const controlled = coaches.filter((coach) => coach.isUser).map((coach) => coach.tgid);
       const teamIds = new Set((controlled.length ? controlled : currentTeamIds ?? []).map(String));
-      const stats = await loadHomeStats(dynastyId, year, teams, teamIds, games, schoolOnly).catch(() => null);
+      const stats = await loadHomeStats(dynastyId, year, teams, teamIds, games, schoolOnly, awards, honors).catch(() => null);
       const teamMetrics = schoolOnly ? teamDashboardStats({ teams, stats: rawTeamStats, games, teamIds }) : new Map();
       if (active) setResult({ dynastyId, year, games, teams, stats, teamMetrics, rawTeamStats, hometowns,
         teamAliases: buildMagazineTeamAliases(teams), awardNames: magazineAwardNames(awards),
@@ -449,7 +453,7 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
   const loaded = dynasty?.loadedSaveStatus ?? dynasty?.lastDynastyImport;
   const currentYear = years.includes(loaded?.seasonYear) ? loaded.seasonYear : Math.max(...years);
   const requestedYear = Number(params.get("editionSeason"));
-  const year = years.includes(requestedYear) ? requestedYear : (Number.isFinite(currentYear) ? currentYear : null);
+  const year = !schoolOnly && years.includes(requestedYear) ? requestedYear : (Number.isFinite(currentYear) ? currentYear : null);
   const isLoadedYear = loaded?.seasonYear === year;
   const dataRevision = schoolOnly ? dynasty?.dynastyPhase?.importedAt ?? revision : revision;
   const data = useEditionData(dynasty?.id, year, dataRevision, isLoadedYear ? loaded?.userTeamIds : undefined, schoolOnly);
@@ -462,7 +466,7 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
   const recruiting = dynasty?.offseasonRecruiting?.[year];
   const currentRecruitingWeek = isLoadedYear ? loaded?.recruitingWeek : null;
   const { week, recruitingWeek, recruitingWeeks, value: editionValue } =
-    selectHomeEdition(weeks, recruiting, currentRecruitingWeek, params.get("editionWeek"));
+    selectHomeEdition(weeks, recruiting, currentRecruitingWeek, schoolOnly ? null : params.get("editionWeek"));
   const schoolBaseline = schoolRecordBaselineYear(dynasty);
   const milestones = useMemo(() => recordsForEdition(dynasty?.playerRecordWatch, year, week, {
     schoolAfterYear: schoolBaseline, benchmarkOnly: true,
@@ -474,9 +478,8 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
     (recruitingWeek == null ? !currentRecruitingWeek && week === loaded?.week : recruitingWeek === currentRecruitingWeek);
   const pollWeek = dynasty?.dynastyPolls?.[year]?.week;
   const laterPoll = Number.isInteger(pollWeek) && pollWeek > week;
-  const editionNote = editionValue && !isCurrent && data?.stats && recruitingWeek == null
-    ? schoolOnly ? "Team and player stats reflect the latest data saved for this season."
-      : `Stats reflect the latest data saved for this season.${laterPoll ? ` Polls use the Week ${pollWeek} snapshot.` : ""}`
+  const editionNote = !schoolOnly && editionValue && !isCurrent && data?.stats && recruitingWeek == null
+    ? `Stats reflect the latest data saved for this season.${laterPoll ? ` Polls use the Week ${pollWeek} snapshot.` : ""}`
     : null;
   const title = recruitingWeek != null ? `Recruiting · Week ${recruitingWeek}` :
     isCurrent && loaded?.label ? loaded.label : week == null ? "Dynasty Home" : weekLabel(week);
@@ -496,7 +499,7 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
       <PageHeader category={schoolOnly ? "Dynasty" : "Dynasty Home"}
         context={year != null ? (schoolOnly ? `${year} Season · ${title}` : `${year} Season`) : undefined}
         title={schoolOnly ? "My School" : title} />
-      {edition && <div className="dynastyHomeControls">
+      {!schoolOnly && edition && <div className="dynastyHomeControls">
         {years.length > 1 && <label>Season<select value={year} onChange={selectSeason}>
           {[...years].sort((a, b) => b - a).map((item) => <option key={item} value={item}>{item}</option>)}
         </select></label>}
@@ -520,7 +523,7 @@ export default function DynastyHome({ dynasty, schoolOnly = false }) {
           savePhase={isCurrent ? dynasty?.dynastyPhase?.name : null} recruitingWeek={recruitingWeek}
           recruitingArchive={recruiting} currentRecruitingWeek={currentRecruitingWeek} saveLabel={isCurrent ? loaded?.label : null}
           isCurrent={isCurrent} inSeasonCommitmentArchive={dynasty.inSeasonRecruitCommitments?.[year]}
-          compact={!schoolOnly} mySchoolHref={`/my-school?editionSeason=${year}&editionWeek=${editionValue}`} />
+          compact={!schoolOnly} />
         {!schoolOnly && <>
           <MagazineCover cover={edition.cover} data={data} year={year} pollSnapshot={dynasty.dynastyPolls?.[year]} />
           {milestones.length > 0 && <RecordMilestones key={`records:${year}:${week}`} events={milestones}

@@ -121,6 +121,9 @@
   line-height: .98;
   overflow-wrap: anywhere;
 }
+.schoolSpotlightCoach { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; margin: -4px 0 var(--space-12); font-size: .84rem; }
+.schoolSpotlightCoach > :is(a, strong) { font-weight: 650; }
+.schoolSpotlightCoach > span { color: var(--text-secondary); }
 .schoolSpotlightRecord { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .schoolSpotlightRecord span {
   border: 1px solid #ffffff38;
@@ -243,4 +246,10 @@
 .schoolCommitmentRating { display: grid; justify-items: end; gap: 2px; }
 .schoolCommitmentRating strong span { font-size: .68rem; color: var(--text-secondary); }
 
-.schoolTransferHeading { margin-block: var(--space-12) 4px; }
+.schoolCommitmentTabs { margin-block: var(--space-8) var(--space-4); }
+.schoolCommitments .schoolCommitmentTabs button { min-width: 0; }
+
+.schoolAwards li { padding-block: 7px; }
+.schoolAwards .playerIdentityText { gap: 3px; }
+.schoolAwardLabels { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--text-secondary); font-size: .72rem; }
+.schoolAwardLabels > * { padding: 2px 5px; border: 1px solid var(--border); }
