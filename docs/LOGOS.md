@@ -22,3 +22,8 @@ Notes:
 The app displays a bundled PNG with a white interior and transparent exterior for the NCAA BYU catalog URL. All other team logos display from their configured URLs.
 
 For future transparency fixes, edit and review each logo individually, then register its bundled asset against the exact catalog URL in `src/logoService.js`.
+
+
+## School hero secondary colors
+
+The shared My School / full Team Page hero uses the football `alternateColor` from the [ESPN college football team directory snapshot](https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=1000), checked into `src/services/athleticSecondaryColors.json` so the app does not call ESPN at runtime. The lookup uses full school and mascot names, with explicit catalog aliases. Oregon uses the requested `#FEE123`; App State and ULM use [App State Gold](https://gocollege.appstate.edu/sites/default/files/brand_kit_gear_up_updated_2022.pdf#page=7) and [ULM Heritage Gold](https://www.ulm.edu/pharmacy/currents.html). Unknown/custom identities get a neutral accent. Dark accents use a light backing rather than replacing the team's color. The main team gradient, logo artwork, and team popup styles are unchanged.

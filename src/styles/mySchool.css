@@ -86,6 +86,8 @@
   border-left-color: var(--border);
 }
 .schoolSpotlight {
+  --school-hero-accent: var(--text-secondary);
+  --school-hero-accent-backing: transparent;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -126,7 +128,15 @@
 .schoolSpotlightHeading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); min-width: 0; }
 .schoolSpotlightHeading h3 { min-width: 0; }
 .schoolSpotlightIdentity h3 a:not(:is(:hover, :focus-visible)) { color: inherit; }
-.schoolSpotlightMascot { margin: 4px 0 0 4px; color: var(--school-mascot-color, var(--school-spotlight-accent)); font-size: 1.15rem; font-weight: 650; }
+.schoolSpotlightMascot {
+  margin: 4px 0 0 4px;
+  color: var(--school-mascot-color, var(--school-hero-accent));
+  font-size: clamp(1.85rem, 4.65cqi, 4.1rem);
+  font-weight: 620;
+  letter-spacing: -.035em;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
 .schoolSpotlightCoach { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; margin: 7px 0 var(--space-8); font-size: .84rem; }
 .schoolSpotlightCoach > :is(a, strong) { font-weight: 650; }
 .schoolSpotlightCoach > span { color: var(--text-secondary); }
@@ -141,8 +151,17 @@
   font-variant-numeric: tabular-nums;
 }
 .schoolSpotlightRecord span:first-child {
-  color: var(--school-spotlight-accent);
-  border-color: color-mix(in srgb, var(--school-spotlight-accent), transparent 50%);
+  color: var(--school-hero-accent);
+  border-color: color-mix(in srgb, var(--school-hero-accent), transparent 50%);
+}
+.schoolSpotlight .teamProfileRank {
+  color: var(--school-hero-accent);
+  border-color: color-mix(in srgb, var(--school-hero-accent), transparent 50%);
+  background: color-mix(in srgb, var(--school-hero-accent), transparent 90%);
+}
+.schoolSpotlight[data-light-accent-backing] { --school-hero-accent-backing: #f5f6f8; }
+.schoolSpotlight[data-light-accent-backing] :is(.teamProfileRank, .schoolSpotlightRecord span:first-child) {
+  background: var(--school-hero-accent-backing);
 }
 .schoolGameRow,
 .schoolSpotlightDetails {
