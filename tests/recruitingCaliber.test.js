@@ -123,8 +123,11 @@ test("profile reconciliation estimates from the earliest persisted legacy rating
       { ...earliest, seasonYear: 2030, pgid: "680", classYear: 3, overall: 44, povr: 84 },
     ]);
 
-    await app.reconcilePlayerRecruitingCaliber({ dynastyId, playerUids: [playerUid] });
-    const identity = await app.db.playerIdentities.get([dynastyId, playerUid]);
+    const key = [dynastyId, playerUid];
+    const existing = await app.db.playerIdentities.get(key);
+    const identity = await app.resolveProfileRecruitingCaliber(dynastyId, existing,
+      await app.db.playerSeasonStats.where("[dynastyId+playerUid]").equals(key).toArray());
+    assert.deepEqual({ ...existing, ...identity }, await app.db.playerIdentities.get(key));
     assert.deepEqual([
       identity.recruitingCaliberStars,
       identity.recruitingCaliberSource,
@@ -177,8 +180,11 @@ test("reconciliation backfills missing ranks on RCPT identities using the full c
       position: 5, overall: 59, committed: true, interestedTeams: [{ tgid: "8", score: 2100 }],
     });
 
-    await app.reconcilePlayerRecruitingCaliber({ dynastyId, playerUids: [playerUid] });
-    const identity = await app.db.playerIdentities.get([dynastyId, playerUid]);
+    const key = [dynastyId, playerUid];
+    const existing = await app.db.playerIdentities.get(key);
+    const identity = await app.resolveProfileRecruitingCaliber(dynastyId, existing,
+      await app.db.playerSeasonStats.where("[dynastyId+playerUid]").equals(key).toArray());
+    assert.deepEqual({ ...existing, ...identity }, await app.db.playerIdentities.get(key));
     assert.deepEqual([
       identity.recruitingCaliberStars, identity.recruitingCaliberSource,
       identity.recruitingNationalRank, identity.recruitingPositionRank,

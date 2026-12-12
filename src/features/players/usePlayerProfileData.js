@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { db, getActiveDynastyId } from "../../database/db";
 import { isSeniorBowlPlayerId, isSeniorBowlTeam } from "../../domain/games/gameResults";
+import { mergeRecruitingCaliber } from "../../domain/players/recruitingCaliber";
 import { getCompletedChampionshipSeasons } from "../../services/dynastyGames";
 import { loadHometownLookup } from "../../services/hometownService";
 import { loadAwardLogoMap, loadConferenceLogoMap, loadTeamLogos } from "../../services/logoService";
 import { playerProfileSeasonQuery } from "./playerProfileSeasonQuery";
-import { reconcilePlayerRecruitingCaliber } from "../../services/playerRecruitingCaliber";
+import { resolveProfileRecruitingCaliber } from "../../services/playerRecruitingCaliber";
 
 export default function usePlayerProfileData(playerUid, dynastyIdOverride) {
   const [dynastyId, setDynastyId] = useState(dynastyIdOverride ?? null);
@@ -80,6 +81,8 @@ export default function usePlayerProfileData(playerUid, dynastyIdOverride) {
   useEffect(() => {
     let alive = true;
     let latestUpdate = 0;
+    let initialCaliber;
+    let hasPresented = false;
 
     if (!dynastyId || !playerUid) {
       setPlayerRows([]);
@@ -97,17 +100,26 @@ export default function usePlayerProfileData(playerUid, dynastyIdOverride) {
         const update = ++latestUpdate;
         const seasonStats = seasonRows.filter((row) => !isSeniorBowlTeam(row.tgid));
         try {
-          const completed = await getCompletedChampionshipSeasons(
-            dynastyId,
-            seasonStats.map((row) => Number(row.seasonYear)),
-          );
+          // Resolve older profiles before the first header paints. A repair can
+          // notify liveQuery again, so share the same work until first paint.
+          if (!hasPresented && identityRow && seasonRows.length) {
+            initialCaliber ??= resolveProfileRecruitingCaliber(dynastyId, identityRow, seasonRows)
+              .catch(() => null);
+          }
+          const [completed, resolvedIdentity] = await Promise.all([
+            getCompletedChampionshipSeasons(dynastyId, seasonStats.map((row) => Number(row.seasonYear))),
+            hasPresented ? null : initialCaliber,
+          ]);
           if (!alive || update !== latestUpdate) return;
 
           seasonStats.sort((a, b) => Number(a.seasonYear) - Number(b.seasonYear));
           setPlayerRows(seasonStats);
           setCurrentSeasonYear(dynastySeasonYear);
           setCompletedSeasons(completed);
-          setIdentity(identityRow);
+          // Preserve any newer identity details from the live query.
+          setIdentity(identityRow ? mergeRecruitingCaliber(identityRow, resolvedIdentity) : null);
+          hasPresented = true;
+          initialCaliber = null;
           setHasLoaded(true);
           setLoading(false);
         } catch {
@@ -129,13 +141,6 @@ export default function usePlayerProfileData(playerUid, dynastyIdOverride) {
       subscription.unsubscribe();
     };
   }, [dynastyId, playerUid]);
-
-  useEffect(() => {
-    if (!dynastyId || !playerUid || !identity || !playerRows.length) return;
-    reconcilePlayerRecruitingCaliber({ dynastyId, playerUids: [playerUid] }).catch(() => {
-      // Recruiting caliber is supplemental profile metadata; keep player history available on repair errors.
-    });
-  }, [dynastyId, playerUid, identity?.recruitingCaliberSource, playerRows.length]);
 
   useEffect(() => {
     let alive = true;

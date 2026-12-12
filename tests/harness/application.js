@@ -1,7 +1,7 @@
 // Bundled only by the Node harness. All validation uses the production entry points.
 export { db, createDynasty, dynastySourceKey, deleteDynasty } from "../../src/database/db.js";
 export { importSeasonBatch } from "../../src/import/csvImport.js";
-export { reconcilePlayerRecruitingCaliber } from "../../src/services/playerRecruitingCaliber.js";
+export { reconcilePlayerRecruitingCaliber, resolveProfileRecruitingCaliber } from "../../src/services/playerRecruitingCaliber.js";
 export { dynastySaveBytesToCsvFiles } from "../../src/import/decoder/dynastySaveToCsvFiles.js";
 export { default as layout } from "../../src/import/decoder/layouts/ncaa_next_required_layout.json";
 export { buildTeamSeasonWinLossMap, computeCoachCareerRecord } from "../../src/domain/coaches/coachRecords.js";

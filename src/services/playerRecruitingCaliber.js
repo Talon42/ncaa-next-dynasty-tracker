@@ -38,9 +38,27 @@ async function loadPlayerSeasonHistory(dynastyId, playerUids) {
   return rows;
 }
 
-export async function reconcilePlayerRecruitingCaliber({
+export async function resolveProfileRecruitingCaliber(dynastyId, identity, seasonRows) {
+  if (!identity || !seasonRows.length
+    || (identity.recruitingCaliberSource === "rcpt" && !needsRecruitingRankMetadata(identity))) return null;
+
+  const result = await reconcileCaliber({
+    dynastyId,
+    playerUids: [identity.playerUid],
+  }, { identity, seasonRows });
+  return result.profileIdentity
+    ? Object.fromEntries(CALIBER_FIELDS.filter((field) => Object.hasOwn(result.profileIdentity, field))
+      .map((field) => [field, result.profileIdentity[field]]))
+    : null;
+}
+
+export function reconcilePlayerRecruitingCaliber(options) {
+  return reconcileCaliber(options);
+}
+
+async function reconcileCaliber({
   dynastyId, playerUids, classYear, newPlayerUids = [], currentPlayerRows = [],
-} = {}) {
+} = {}, profileSnapshot) {
   if (!dynastyId) return { scanned: 0, matched: 0, unmatched: 0, ambiguous: 0, updated: 0 };
 
   const requestedUids = new Set(playerUids
@@ -58,8 +76,8 @@ export async function reconcilePlayerRecruitingCaliber({
   const scopedUids = [...new Set([...requestedUids, ...cohortUids])];
   if (!scopedUids.length) return { scanned: 0, matched: 0, unmatched: 0, ambiguous: 0, updated: 0 };
 
-  const identities = [];
-  for (let start = 0; start < scopedUids.length; start += UID_BATCH_SIZE) {
+  const identities = profileSnapshot ? [profileSnapshot.identity] : [];
+  for (let start = 0; !profileSnapshot && start < scopedUids.length; start += UID_BATCH_SIZE) {
     const keys = scopedUids.slice(start, start + UID_BATCH_SIZE).map((uid) => [dynastyId, uid]);
     identities.push(...await db.playerIdentities.where("[dynastyId+playerUid]").anyOf(keys).toArray());
   }
@@ -74,7 +92,7 @@ export async function reconcilePlayerRecruitingCaliber({
   const identityByUid = new Map(workIdentities.map((identity) => [String(identity.playerUid), identity]));
   const newUidSet = new Set(newPlayerUids.map((uid) => String(uid ?? "").trim()).filter(Boolean));
   const historyUids = [...identityByUid.keys()].filter((uid) => !newUidSet.has(uid));
-  const existingStats = await loadPlayerSeasonHistory(dynastyId, historyUids);
+  const existingStats = profileSnapshot?.seasonRows ?? await loadPlayerSeasonHistory(dynastyId, historyUids);
   const statsByUid = new Map();
   for (const row of [...existingStats, ...currentPlayerRows.filter((row) =>
     newUidSet.has(String(row.playerUid ?? "").trim()))]) {
@@ -138,6 +156,7 @@ export async function reconcilePlayerRecruitingCaliber({
     if (next !== identity) updates.push(next);
   }
 
+  let profileIdentity;
   if (updates.length) {
     const expectedRevision = (await db.dynasties.get(dynastyId))?.archiveRevision;
     await db.transaction("rw", db.playerIdentities, db.dynasties, async () => {
@@ -153,11 +172,13 @@ export async function reconcilePlayerRecruitingCaliber({
         const merged = mergeRecruitingCaliber(current, incoming);
         return merged !== current ? [merged] : [];
       });
-      if (!safeUpdates.length) return;
-      await db.playerIdentities.bulkPut(safeUpdates);
-      await db.dynasties.update(dynastyId, { archiveRevision: crypto.randomUUID() });
+      if (safeUpdates.length) {
+        await db.playerIdentities.bulkPut(safeUpdates);
+        await db.dynasties.update(dynastyId, { archiveRevision: crypto.randomUUID() });
+      }
+      if (profileSnapshot) profileIdentity = safeUpdates[0] ?? currentIdentities[0];
     });
   }
 
-  return { scanned: earliestByUid.size, matched, unmatched, ambiguous, updated: updates.length };
+  return { scanned: earliestByUid.size, matched, unmatched, ambiguous, updated: updates.length, ...(profileIdentity ? { profileIdentity } : {}) };
 }

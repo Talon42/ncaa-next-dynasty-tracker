@@ -979,9 +979,32 @@ export async function testBrowser(report, fixtures, scenario = "full") {
         await playerStatsTableWrapper.evaluate((wrapper) => wrapper.scrollLeft > 0), true);
       const firstPlayerProfileLink = page.locator('a[href*="/player/"]').filter({ visible: true }).first();
       await firstPlayerProfileLink.waitFor({ state: "visible" });
+      const playerPath = await firstPlayerProfileLink.getAttribute("href");
+      await page.evaluate(async ({ base, playerPath }) => {
+        const { db, getActiveDynastyId } = await import(base + "src/database/db.js");
+        const playerUid = decodeURIComponent(new URL(playerPath, base).pathname.split("/").at(-1));
+        const playerKey = [await getActiveDynastyId(), playerUid];
+        const identity = await db.playerIdentities.get(playerKey);
+        if (!identity) throw new Error("Fixture player identity missing");
+        // Reproduce a legacy archive that has player season ratings but no saved stars.
+        for (const field of Object.keys(identity)) {
+          if (field.startsWith("recruiting")) delete identity[field];
+        }
+        await db.playerIdentities.put(identity);
+
+        const observer = new MutationObserver(() => {
+          const header = document.querySelector('dialog.profilePageModal .brandedProfileHeader');
+          if (!header) return;
+          document.documentElement.dataset.firstPlayerProfileStars = String(Boolean(header.querySelector(".starGlyphsProfile")));
+          observer.disconnect();
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      }, { base, playerPath });
       await firstPlayerProfileLink.click();
       const playerProfileDialog = page.getByRole("dialog", { name: "Player profile" });
       await playerProfileDialog.locator(".brandedProfileHeader").waitFor({ state: "visible" });
+      check("legacy player stars are present when the profile header first renders",
+        await page.locator("html").getAttribute("data-first-player-profile-stars"), "true");
       const closeButton = playerProfileDialog.locator(
         ".profilePageModalToolbar > button.profilePageModalClose",
       );
