@@ -27,7 +27,7 @@ import RecordMilestones from "../playerRecords/RecordMilestones";
 import { recordsForEdition, schoolRecordBaselineYear } from "../../domain/records/playerRecords";
 import { loadHometownLookup } from "../../services/hometownService";
 import { loadTeamAbbreviationIndex, matchTeamAbbreviation } from "../../services/abbreviationService";
-import { groupSchoolAwards } from "./schoolAwards";
+import { groupSchoolAwards } from "./schoolAwardData.js";
 import { teamDashboardStats } from "./teamDashboardStats";
 import { activePollForEdition, featuredSeasonStats, pollForEdition, rankedTeamLeaders, schoolImpactPlayers, topRatedMatchupPlayers, topSeasonPlayers } from "./homeStats";
 import { gameFinalRecords } from "../../domain/games/gameFinalRecords";

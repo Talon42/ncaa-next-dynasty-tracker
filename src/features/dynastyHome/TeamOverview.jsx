@@ -4,7 +4,7 @@ import ProfileLink from "../../components/football/ProfileLink";
 import DashboardPlayerLink from "./DashboardPlayerLink";
 import TeamGamePreview from "./TeamGamePreview";
 import SchoolSchedule from "./SchoolSchedule";
-import SchoolAwards from "./SchoolAwards";
+import SchoolAwards from "./SchoolAwards.jsx";
 import SchoolCommitments, { useSchoolCommitments } from "./SchoolCommitments.jsx";
 import { schoolCommitmentSource } from "./schoolCommitmentData.js";
 import SchoolSpotlight from "./SchoolSpotlight";

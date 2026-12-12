@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { groupSchoolAwards } from "../src/features/dynastyHome/schoolAwards.js";
+import { groupSchoolAwards } from "../src/features/dynastyHome/schoolAwardData.js";
 
 test("school awards group real distinctions by same-season player identity without pride stickers", () => {
   const roster = [
