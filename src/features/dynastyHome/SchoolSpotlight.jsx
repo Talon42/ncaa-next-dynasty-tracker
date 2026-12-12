@@ -1,15 +1,14 @@
 import ProfileLink from "../../components/football/ProfileLink";
-import { schoolHeroPalette } from "../../services/schoolHeroPalette.js";
+import { schoolHeroAccentColor } from "../../services/schoolHeroPalette.js";
 import { coachContract } from "../../domain/coaches/coachContract";
 
 export default function SchoolSpotlight({ teamId, school, mascot, logo, year, record, conferenceRecord, conference, note, coach, children, linkSchool = true, rank }) {
   const coachName = [coach?.firstName, coach?.lastName].filter(Boolean).join(" ");
   const contract = coachContract(coach);
-  const palette = schoolHeroPalette(school, mascot);
+  const accent = schoolHeroAccentColor(school, mascot);
   const teamTitle = <>{school}{mascot && <>{" "}<span className="schoolSpotlightMascot">{mascot}</span></>}</>;
   return (
-    <header className="schoolSpotlight" data-light-accent-backing={palette?.lightBacking || undefined}
-      style={palette ? { "--school-hero-accent": palette.color } : undefined}>
+    <header className="schoolSpotlight" style={accent ? { "--school-hero-accent": accent } : undefined}>
       {logo && <img className="schoolSpotlightWatermark teamLogoWatermark" src={logo} alt="" aria-hidden="true"
         onError={(event) => { event.currentTarget.hidden = true; }} />}
       <div className="schoolSpotlightIdentity">

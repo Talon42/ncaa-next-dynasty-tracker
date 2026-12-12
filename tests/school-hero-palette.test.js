@@ -7,18 +7,19 @@ import { parseDb08TableDirectory, sliceDb08TableBytes } from "../src/import/deco
 import { extractDb08ChunksFromDynastySave } from "../src/import/decoder/extractDynastyDb.js";
 import { isSeniorBowlTeam } from "../src/domain/games/gameResults.js";
 import catalog from "../src/services/teamBrandColors.json" with { type: "json" };
-import { schoolHeroPalette, schoolHeroSecondaryColor } from "../src/services/schoolHeroPalette.js";
+import { schoolHeroAccentColor, schoolHeroSecondaryColor } from "../src/services/schoolHeroPalette.js";
 import { getTeamPalette, pickTeamPrimaryColor, pickTeamRatingAccentColor } from "../src/services/teamColorService.js";
 
 test("the hero uses shared brand colors and falls back from white to primary", () => {
-  assert.deepEqual(schoolHeroPalette("West Virginia", "Mountaineers"), { color: "#EAAA00", lightBacking: false });
-  assert.deepEqual(schoolHeroPalette("Oregon", "Ducks"), { color: "#FEE123", lightBacking: false });
-  assert.equal(schoolHeroPalette("Michigan", "Wolverines").color, "#FFCB05");
+  assert.equal(schoolHeroAccentColor("West Virginia", "Mountaineers"), "#EAAA00");
+  assert.equal(schoolHeroAccentColor("Oregon", "Ducks"), "#FEE123");
+  assert.equal(schoolHeroAccentColor("Ole Miss", "Rebels"), "#14213D");
+  assert.equal(schoolHeroAccentColor("Michigan", "Wolverines"), "#FFCB05");
   assert.equal(schoolHeroSecondaryColor("Michigan State", "Spartans"), "#FFFFFF");
-  assert.deepEqual(schoolHeroPalette("Michigan State", "Spartans"), { color: "#18453B", lightBacking: true });
-  assert.deepEqual(schoolHeroPalette("Penn State", "Nittany Lions"), { color: "#041E42", lightBacking: true });
-  assert.deepEqual(schoolHeroPalette("Purdue", "Boilermakers"), { color: "#000000", lightBacking: true });
-  assert.equal(schoolHeroPalette("Custom University", "Owls"), null);
+  assert.equal(schoolHeroAccentColor("Michigan State", "Spartans"), "#18453B");
+  assert.equal(schoolHeroAccentColor("Penn State", "Nittany Lions"), "#041E42");
+  assert.equal(schoolHeroAccentColor("Purdue", "Boilermakers"), "#000000");
+  assert.equal(schoolHeroAccentColor("Custom University", "Owls"), null);
   assert.notDeepEqual(getTeamPalette("Miami", "Hurricanes"), getTeamPalette("Miami (OH)", "RedHawks"));
   assert.notDeepEqual(getTeamPalette("Oregon"), getTeamPalette("Oregon State"));
   assert.notDeepEqual(getTeamPalette("Houston"), getTeamPalette("Houston Christian"));

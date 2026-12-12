@@ -1,5 +1,5 @@
 import olderSecondaryColors from "./athleticSecondaryColors.json" with { type: "json" };
-import { getTeamPalette, relativeLuminance } from "./teamColorService.js";
+import { getTeamPalette } from "./teamColorService.js";
 
 export function schoolHeroSecondaryColor(school, mascot) {
   const palette = getTeamPalette(school, mascot);
@@ -9,9 +9,7 @@ export function schoolHeroSecondaryColor(school, mascot) {
   return Object.hasOwn(olderSecondaryColors, key) ? olderSecondaryColors[key] : null;
 }
 
-export function schoolHeroPalette(school, mascot) {
+export function schoolHeroAccentColor(school, mascot) {
   const secondary = schoolHeroSecondaryColor(school, mascot);
-  const color = secondary === "#FFFFFF" ? getTeamPalette(school, mascot)?.primary : secondary;
-  // Use a light backing for low-luminance secondary colors, not a different ink color.
-  return color ? { color, lightBacking: relativeLuminance(color) < .19 } : null;
+  return secondary === "#FFFFFF" ? (getTeamPalette(school, mascot)?.primary ?? null) : secondary;
 }
