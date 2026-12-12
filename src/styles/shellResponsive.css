@@ -41,6 +41,24 @@
     min-width: 0;
   }
 
+  .compactNavShortcuts {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+  }
+  .compactNavShortcut {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    min-width: 27px;
+    min-height: 32px;
+    color: var(--muted);
+  }
+  .compactNavShortcut:hover,
+  .compactNavShortcut[aria-current="page"] { color: var(--text); }
+  .compactNavShortcut[aria-current="page"] { box-shadow: inset 0 -2px var(--red); }
+
   .compactCategory { position: relative; }
 
   .compactCategoryButton {
@@ -67,6 +85,7 @@
     color: var(--text);
   }
 
+  .compactNavShortcut:focus-visible,
   .compactCategoryButton:focus-visible,
   .compactIconButton:focus-visible {
     outline: 2px solid var(--red);
@@ -229,6 +248,10 @@
   }
 
   .sidebar { display: none; }
+}
+
+@media (max-width: 1150px) {
+  .compactCategoryNav { gap: 12px; }
 }
 
 @media (max-width: 1024px) {

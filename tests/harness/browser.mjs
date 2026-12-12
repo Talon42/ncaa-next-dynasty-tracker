@@ -669,6 +669,24 @@ export async function testBrowser(report, fixtures, scenario = "full") {
           { label: "Refresh Dynasty", title: "Refresh Dynasty", viewBox: "0 0 24 24", iconWidth: "19px" },
           { label: "Manage Dynasties", title: "Manage Dynasties", viewBox: "0 0 24 24", iconWidth: "19px" },
         ]);
+      const compactNav = page.locator(".compactCategoryNav");
+      const schoolShortcut = compactNav.getByRole("link", { name: "My School", exact: true });
+      const homeShortcut = compactNav.getByRole("link", { name: "Dynasty Home", exact: true });
+      check("My School is the icon immediately after Dynasty Home",
+        await schoolShortcut.evaluate((link) => [link.previousElementSibling?.getAttribute("aria-label"), Boolean(link.querySelector("svg"))]),
+        ["Dynasty Home", true]);
+      await compactNav.getByRole("button", { name: "Personnel", exact: true }).click();
+      const personnelMenu = compactNav.getByRole("menu");
+      await personnelMenu.getByRole("menuitem", { name: "Teams", exact: true }).waitFor();
+      check("Personnel does not duplicate My School", await personnelMenu.getByRole("menuitem", { name: "My School", exact: true }).count(), 0);
+      await schoolShortcut.click();
+      await page.waitForURL("**/my-school");
+      check("My School highlights its shortcut and closes the menu",
+        [await schoolShortcut.getAttribute("aria-current"), await personnelMenu.count()], ["page", 0]);
+      await homeShortcut.click();
+      await page.waitForURL(base);
+      await compactNav.locator('.compactNavShortcut[aria-label="Dynasty Home"][aria-current="page"]').waitFor();
+      check("Dynasty Home highlights its shortcut", await homeShortcut.getAttribute("aria-current"), "page");
       await page.goto(base + "postseason");
       await page.getByRole("heading", { name: "Postseason", exact: true }).waitFor();
       const scheduleCategory = button("Schedule");

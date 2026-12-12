@@ -210,7 +210,7 @@
   .schoolSpotlightLogo { max-width: 24%; }
 }
 
-.schoolScheduleOpponent .playerIdentityPrimary { display: inline; }
+.schoolScheduleOpponent .playerIdentityPrimary { white-space: normal; }
 
 .schoolCommitments .schoolPhaseHeading { margin-block-end: 6px; }
 .schoolCommitments li { padding-block: 7px; }

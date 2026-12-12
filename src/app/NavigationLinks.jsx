@@ -140,11 +140,17 @@ export function CompactNavigation({ pathname, search, openGroup, setOpenGroup })
   const menuRefs = [];
   return (
     <nav className="compactCategoryNav" aria-label="Primary navigation">
-      <Link className="compactDynastyHome" to={dynastyNavigationHref("/", pathname, search)} aria-current={pathname === "/" ? "page" : undefined}
-        aria-label="Dynasty Home" title="Dynasty Home" onClick={() => setOpenGroup(null)}><NavIcon name="home" className="compactActionIcon" /></Link>
+      <div className="compactNavShortcuts">
+        {[dynastyHomeItem, mySchoolItem].map((item) => (
+          <Link key={item.key} className="compactNavShortcut" to={dynastyNavigationHref(item.path, pathname, search)}
+            aria-current={pathname === item.path ? "page" : undefined} aria-label={item.label} title={item.label}
+            onClick={() => setOpenGroup(null)}>
+            <NavIcon name={item.icon} className="compactActionIcon" />
+          </Link>
+        ))}
+      </div>
       {navigationGroups.map((group, index) => {
         const expanded = openGroup === group.label;
-        const items = group.label === "Personnel" ? [mySchoolItem, ...group.items] : group.items;
         return (
           <div className="compactCategory" key={group.label}>
             <button
@@ -169,7 +175,7 @@ export function CompactNavigation({ pathname, search, openGroup, setOpenGroup })
             </button>
             {expanded && (
               <div className="compactCategoryMenu sideNav" id={`compact-menu-${index}`} role="menu" ref={(element) => { menuRefs[index] = element; }}>
-                {items.map((item) => <NavigationItem key={item.key} item={item} pathname={pathname} search={search} menuItem onNavigate={() => setOpenGroup(null)} />)}
+                {group.items.map((item) => <NavigationItem key={item.key} item={item} pathname={pathname} search={search} menuItem onNavigate={() => setOpenGroup(null)} />)}
               </div>
             )}
           </div>
