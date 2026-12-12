@@ -76,13 +76,16 @@
 .mySchoolDashboard {
   --school-spotlight-accent: #ffcb05;
   --school-spotlight-base: var(--dynasty-home-team-color, #263e56);
+  --school-spotlight-inline-padding: clamp(20px, 3cqi, 44px);
+  --school-spotlight-logo-width: clamp(88px, 12cqi, 168px);
+  --school-spotlight-logo-edge: calc(var(--school-spotlight-inline-padding) + var(--school-spotlight-logo-width));
+  --school-spotlight-gradient: linear-gradient(90deg,
+    #111820 0 var(--school-spotlight-logo-edge),
+    color-mix(in srgb, var(--school-spotlight-base) 52%, #142538) 100%);
   background: var(--panel-elevated);
   border-left-color: var(--border);
 }
 .schoolSpotlight {
-  --school-spotlight-inline-padding: clamp(20px, 3cqi, 44px);
-  --school-spotlight-logo-width: clamp(88px, 12cqi, 168px);
-  --school-spotlight-logo-edge: calc(var(--school-spotlight-inline-padding) + var(--school-spotlight-logo-width));
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -93,12 +96,7 @@
   min-height: 262px;
   padding: var(--space-24) var(--school-spotlight-inline-padding);
   border: 1px solid color-mix(in srgb, var(--school-spotlight-base), #a1b9ca 32%);
-  background:
-    linear-gradient(90deg, #111820 0 var(--school-spotlight-logo-edge),
-      transparent calc(var(--school-spotlight-logo-edge) + 18%)),
-    radial-gradient(ellipse at 68% 25%,
-      color-mix(in srgb, var(--school-spotlight-base) 52%, #223748) 0,
-      color-mix(in srgb, var(--school-spotlight-base), #101821 65%) 56%, #111820 100%);
+  background: var(--school-spotlight-gradient);
 }
 .schoolSpotlight .schoolSpotlightWatermark {
   position: absolute;
