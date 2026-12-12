@@ -18,6 +18,23 @@ const heroOverrides = new Map([
   ["ohiostatebuckeyes", { accent: "#FFFFFF" }],
   ["pennstatenittanylions", { accent: "#FFFFFF" }],
   ["wisconsinbadgers", { accent: "#FFFFFF" }],
+  ["arkansasrazorbacks", { accent: "#FFFFFF" }],
+  ["boisestatebroncos", { accent: "#FFFFFF" }],
+  ["buffalobulls", { accent: "#FFFFFF" }],
+  ["fresnostatebulldogs", { accent: "#FFFFFF" }],
+  ["kentuckywildcats", { gradient: "#0033A0", accent: "#FFFFFF" }],
+  ["louisianaragincajuns", { gradient: "#CE181E", accent: "#FFFFFF" }],
+  ["marshallthunderingherd", { accent: "#FFFFFF" }],
+  ["oklahomasooners", { accent: "#FFFFFF" }],
+  ["olemissrebels", { accent: "#006BA6" }],
+  ["samhoustonbearkats", { accent: "#FFFFFF" }],
+  ["southcarolinagamecocks", { gradient: "#73000A", accent: "#FFFFFF" }],
+  ["texaslonghorns", { accent: "#FFFFFF" }],
+  ["texasamaggies", { accent: "#FFFFFF" }],
+  ["toledorockets", { accent: "#FFDA00" }],
+  ["uconnhuskies", { accent: "#FFFFFF" }],
+  ["umassminutemen", { accent: "#B1B3B3" }],
+  ["westernkentuckyhilltoppers", { gradient: "#1E1E1E", accent: "#C60C30" }],
 ]);
 
 export function schoolHeroSecondaryColor(school, mascot) {
