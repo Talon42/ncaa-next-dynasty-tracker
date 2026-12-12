@@ -24,6 +24,23 @@ The app displays a bundled PNG with a white interior and transparent exterior fo
 For future transparency fixes, edit and review each logo individually, then register its bundled asset against the exact catalog URL in `src/logoService.js`.
 
 
-## School hero secondary colors
+## School colors
 
-The shared My School / full Team Page hero uses the football `alternateColor` from the [ESPN college football team directory snapshot](https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=1000), checked into `src/services/athleticSecondaryColors.json` so the app does not call ESPN at runtime. The lookup uses full school and mascot names, with explicit catalog aliases. Oregon uses the requested `#FEE123`; App State and ULM use [App State Gold](https://gocollege.appstate.edu/sites/default/files/brand_kit_gear_up_updated_2022.pdf#page=7) and [ULM Heritage Gold](https://www.ulm.edu/pharmacy/currents.html). A white secondary uses the app’s configured primary instead. Unknown/custom identities get a neutral accent. Dark accents use a light backing rather than replacing the team's color. The main team gradient, logo artwork, and team popup styles are unchanged.
+`src/services/teamBrandColors.json` is the shared palette for school banners,
+profile headers, and other team accents. It covers all 136 FBS schools and the
+other schools in the NCAA logo catalog. Each record stores an ordered primary,
+secondary, and optional third hex color, plus the page used to verify it.
+
+- The baseline is the [Team Color Codes NCAA directory](https://teamcolorcodes.com/ncaa-color-codes/).
+  Use the published team palette, not image sampling. Where that site has no
+  entry, use a school or athletics brand guide. If the order of co-primary colors
+  is unclear, use the core school colors before alternate shades; field
+  `authority` records a separate brand reference when used.
+- Only record a third color if the source actually lists it. Never fabricate
+  white or fill a slot with a duplicate.
+- Match exact approved school/mascot names or explicit catalog aliases rather
+  than guessing between similar schools. The old ESPN secondary snapshot is
+  only a hero fallback for identities not covered by the verified catalog.
+- A white secondary still uses the primary for the school hero; dark accents
+  still get a light backing. The source colors themselves stay unchanged.
+  No color data is fetched at runtime.

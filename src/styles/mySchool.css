@@ -75,13 +75,13 @@
 /* My School only: the shared Dynasty Home strip stays compact. */
 .mySchoolDashboard {
   --school-spotlight-accent: #ffcb05;
-  --school-spotlight-base: var(--dynasty-home-team-color, #263e56);
+  --school-spotlight-base: var(--dynasty-home-team-color, var(--panel-elevated));
   --school-spotlight-inline-padding: clamp(20px, 3cqi, 44px);
   --school-spotlight-logo-width: clamp(88px, 12cqi, 168px);
   --school-spotlight-logo-edge: calc(var(--school-spotlight-inline-padding) + var(--school-spotlight-logo-width));
   --school-spotlight-gradient: linear-gradient(90deg,
-    #111820 0 var(--school-spotlight-logo-edge),
-    color-mix(in srgb, var(--school-spotlight-base) 52%, #142538) 100%);
+    var(--panel-elevated) 0 var(--school-spotlight-logo-edge),
+    color-mix(in srgb, var(--school-spotlight-base) 52%, var(--panel-elevated)) 100%);
   background: var(--panel-elevated);
   border-left-color: var(--border);
 }
@@ -97,7 +97,7 @@
   gap: var(--space-16);
   min-height: 168px;
   padding: var(--space-24) var(--school-spotlight-inline-padding);
-  border: 1px solid color-mix(in srgb, var(--school-spotlight-base), #a1b9ca 32%);
+  border: 1px solid color-mix(in srgb, var(--school-spotlight-base), var(--border) 32%);
   background: var(--school-spotlight-gradient);
 }
 .schoolSpotlight .schoolSpotlightWatermark {

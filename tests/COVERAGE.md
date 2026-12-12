@@ -42,3 +42,5 @@ Class rank coverage checks the shared recruiting-board tie-breaks, transfer excl
 Player records: native tests cover stable identity, cross-school careers, ties, first-seen editions, reimports, and the preseason cutoff. The browser scenario opens all three scopes from Statistics using a real save. See [the data-source note](../docs/player-records.md) for the separate SETTINGS record book limitation.
 
 The FBS benchmark tests verify strict replacement and ties, per-season FBS membership, saved-game field boundaries, and first-refresh milestones. The browser suite visits national season, career, and game marks and checks that school records are blank in Year 1 and available after rollover.
+
+Team-color tests cover every configured NCAA logo identity, FBS catalog size, no duplicate or malformed palette entries, optional third colors, source links, school aliases, and the shared white-secondary fallback.

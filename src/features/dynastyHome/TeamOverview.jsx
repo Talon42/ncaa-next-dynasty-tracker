@@ -186,7 +186,7 @@ export default function TeamOverview({ teams, data, year, editionWeek, isPreseas
               teamId={teamId} school={team?.tdna || displayName(data.names, teamId)} mascot={team?.tdna && team.tmna?.trim()}
               logo={data.logos.get(teamId)} year={year} record={record} conference={conference}
               conferenceRecord={conferenceRecord} note={note} coach={coach}
-              linkSchool={!profileTeam} rank={data.pollRanks.get(teamId)} primaryColor={palette?.color}>
+              linkSchool={!profileTeam} rank={data.pollRanks.get(teamId)}>
               <SchoolSummary team={team} coach={coach}
                 schoolName={team?.tdna || displayName(data.names, teamId)} spotlight />
             </SchoolSpotlight>

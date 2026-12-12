@@ -1,25 +1,11 @@
-import { useEffect, useState } from "react";
 import ProfileLink from "../../components/football/ProfileLink";
-import { schoolHeroPalette, schoolHeroSecondaryColor } from "../../services/schoolHeroPalette.js";
-import { pickTeamPrimaryColor } from "../../services/teamColorService";
+import { schoolHeroPalette } from "../../services/schoolHeroPalette.js";
 import { coachContract } from "../../domain/coaches/coachContract";
 
-export default function SchoolSpotlight({ teamId, school, mascot, logo, year, record, conferenceRecord, conference, note, coach, children, linkSchool = true, rank, primaryColor }) {
+export default function SchoolSpotlight({ teamId, school, mascot, logo, year, record, conferenceRecord, conference, note, coach, children, linkSchool = true, rank }) {
   const coachName = [coach?.firstName, coach?.lastName].filter(Boolean).join(" ");
   const contract = coachContract(coach);
-  const [fallbackPrimary, setFallbackPrimary] = useState(null);
-  const needsPrimary = schoolHeroSecondaryColor(school, mascot) === "#FFFFFF" && !primaryColor;
-  useEffect(() => {
-    // A multi-school dynasty can render multiple heroes with no shared primary.
-    if (!needsPrimary) return;
-    let active = true;
-    pickTeamPrimaryColor(school).then((color) => {
-      if (active) setFallbackPrimary({ school, color });
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [needsPrimary, school]);
-  const palette = schoolHeroPalette(school, mascot, primaryColor ??
-    (fallbackPrimary?.school === school ? fallbackPrimary.color : null));
+  const palette = schoolHeroPalette(school, mascot);
   const teamTitle = <>{school}{mascot && <>{" "}<span className="schoolSpotlightMascot">{mascot}</span></>}</>;
   return (
     <header className="schoolSpotlight" data-light-accent-backing={palette?.lightBacking || undefined}
