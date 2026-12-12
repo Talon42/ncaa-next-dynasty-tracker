@@ -15,6 +15,42 @@ function AwardMark({ url }) {
     : <TrophyGlyph />;
 }
 
+function AwardBadges({ honors, logos }) {
+  const groups = new Map();
+  for (const { label, awardName, conferenceId } of honors) {
+    const key = awardName ? `award:${awardName}` : conferenceId == null ? "all-american" : `conference:${conferenceId}`;
+    let badge = groups.get(key);
+    if (!badge) {
+      const url = awardName ? logos?.awards.get(awardName.toLowerCase())
+        : conferenceId == null ? ALL_AMERICAN_LOGO_URL
+        : conferenceLogoFor(logos?.conferences, conferenceId, getConferenceName(conferenceId));
+      groups.set(key, badge = { url, awardName, labels: [] });
+    }
+    badge.labels.push(label);
+  }
+
+  return <div className="schoolAwardMarks">
+    {[...groups].map(([key, { url, awardName, labels }]) =>
+      <AwardBadge key={key} url={url} awardName={awardName} labels={labels} />)}
+  </div>;
+}
+
+function AwardBadge({ url, awardName, labels }) {
+  const [dismissed, setDismissed] = useState(false);
+  const label = labels.join(", ");
+  const mark = <AwardMark key={url} url={url} />;
+  return <span className="schoolAwardBadge" data-tooltip-dismissed={dismissed || undefined}
+    onMouseLeave={() => setDismissed(false)} onBlur={() => setDismissed(false)}
+    onKeyDown={(event) => { if (event.key === "Escape") setDismissed(true); }}>
+    {awardName
+      ? <ProfileLink className="schoolAwardTrigger" to={`/award/${encodeURIComponent(awardName)}`} aria-label={label}>{mark}</ProfileLink>
+      : <span className="schoolAwardTrigger" role="img" tabIndex={0} aria-label={label}>{mark}</span>}
+    <span className="schoolAwardTooltip" aria-hidden="true">
+      {labels.map((text) => <span key={text}>{text}</span>)}
+    </span>
+  </span>;
+}
+
 export default function SchoolAwards({ recipients = [], names, year }) {
   const [logos, setLogos] = useState(null);
   const hasRecipients = recipients.length > 0;
@@ -29,26 +65,13 @@ export default function SchoolAwards({ recipients = [], names, year }) {
   const entries = recipients.map(({ player, honors }) => ({
     player, honors, name: names.get(player.playerUid) || "Unnamed player",
   })).sort((a, b) => a.honors[0].order - b.honors[0].order || a.name.localeCompare(b.name));
-  const render = ({ player, honors, name }) => {
-    const marks = [...new Set(honors.map(({ order, awardName, conferenceId }) =>
-      awardName ? logos?.awards.get(awardName.toLowerCase()) :
-        conferenceId != null ? conferenceLogoFor(logos?.conferences, conferenceId, getConferenceName(conferenceId)) :
-          order === 1 ? ALL_AMERICAN_LOGO_URL : undefined))];
-    return <li key={player.playerUid}>
-      <div className="playerIdentityText">
-        <DashboardPlayerLink playerUid={player.playerUid} year={year} name={name} />
-        <span className="playerIdentitySecondary">{playerRosterLine(player).join(" · ")}</span>
-        <div className="schoolAwardLabels">
-          {honors.map(({ label, awardName }) => awardName
-            ? <ProfileLink key={label} to={`/award/${encodeURIComponent(awardName)}`}>{label}</ProfileLink>
-            : <span key={label}>{label}</span>)}
-        </div>
-      </div>
-      <div className="schoolAwardMarks" aria-hidden="true">
-        {marks.map((url) => <AwardMark url={url} key={url ?? "trophy"} />)}
-      </div>
-    </li>;
-  };
+  const render = ({ player, honors, name }) => <li key={player.playerUid}>
+    <div className="playerIdentityText">
+      <DashboardPlayerLink playerUid={player.playerUid} year={year} name={name} />
+      <span className="playerIdentitySecondary">{playerRosterLine(player).join(" · ")}</span>
+    </div>
+    <AwardBadges honors={honors} logos={logos} />
+  </li>;
 
   return <section className="dynastyHomeTeamPane schoolAwards" aria-label="Player awards">
     <h4>Player awards</h4>
