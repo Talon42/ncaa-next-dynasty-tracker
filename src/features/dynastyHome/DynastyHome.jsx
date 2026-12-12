@@ -20,6 +20,7 @@ import { getMagazineContext, magazineAwardNames, magazineGameRecords } from "./m
 import { magazineTeamSnapshot } from "./magazineTeamSnapshot";
 import { loadDynastyGames } from "../../services/dynastyGames";
 import { loadTeamLogos } from "../../services/logoService";
+import { pickTeamPrimaryColor } from "../../services/teamColorService";
 import TeamOverview from "./TeamOverview";
 import RecruitCommitments from "./RecruitCommitments";
 import RecordMilestones from "../playerRecords/RecordMilestones";
@@ -208,6 +209,16 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
   const playerStats = featuredSeasonStats(cover, featured);
   const playerDetails = featured ? playerRosterLine(featured).join(" · ") : "";
   const team = cover && names.get(cover.teamId);
+  const [palette, setPalette] = useState(null);
+  useEffect(() => {
+    if (!team) return undefined;
+    let active = true;
+    pickTeamPrimaryColor(team).then((color) => {
+      if (active) setPalette({ team, color });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [team]);
+  const primary = palette?.team === team ? palette?.color : undefined;
   const { game, award, record } = getMagazineContext(cover, data);
   const championship = game?.final && isNationalChampionshipBowl(game.label);
   const snapshot = !game && record && team ? magazineTeamSnapshot(cover, data, pollSnapshot) : null;
@@ -218,7 +229,8 @@ function MagazineCover({ cover, data, year, pollSnapshot }) {
     { id: game.awayTeamId, side: "away", final: game.awayScore },
     { id: game.homeTeamId, side: "home", final: game.homeScore },
   ] : [];
-  return <section className="dynastyHomeCover" aria-labelledby="dynasty-home-cover">
+  return <section className="dynastyHomeCover" aria-labelledby="dynasty-home-cover"
+    style={primary ? { "--dynasty-cover-primary": primary } : undefined}>
     <div className="dynastyHomeCoverBody">
       <div className="dynastyHomeCoverStory">
         <h2 className="dynastyHomeKicker" id="dynasty-home-cover"><CoverGlyph /> <span>Athalon Sports{team && <> · <ProfileLink to={`/team/${cover.teamId}?season=${year}`}>{team}</ProfileLink></>}</span></h2>

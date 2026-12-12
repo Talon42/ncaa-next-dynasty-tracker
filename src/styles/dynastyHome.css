@@ -36,8 +36,9 @@
 }
 .dynastyHomeCover {
   overflow: hidden;
-  border-left-color: var(--red);
-  background: linear-gradient(110deg, color-mix(in srgb, var(--red) 11%, var(--panel-elevated)), var(--panel-elevated));
+  border-left-color: var(--dynasty-cover-primary, var(--border));
+  background: linear-gradient(90deg, var(--panel-elevated),
+    color-mix(in srgb, var(--dynasty-cover-primary, var(--panel-elevated)) 32%, var(--panel-elevated)));
 }
 .dynastyHomeTeamPane > .cardActionLink { margin-block-start: var(--space-12, 12px); }
 
