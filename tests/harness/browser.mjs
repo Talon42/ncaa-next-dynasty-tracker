@@ -1024,15 +1024,22 @@ export async function testBrowser(report, fixtures, scenario = "full") {
       await playerProfileDialog.waitFor({ state: "hidden" });
 
       await page.goto(base + "teams");
+      const directoryViewport = page.viewportSize();
+      await page.setViewportSize({ ...directoryViewport, height: 480 });
       const teamDirectory = page.locator(".teamsPage");
       const michiganDirectoryLink = teamDirectory.getByRole("link", { name: "Michigan Wolverines", exact: true });
       await michiganDirectoryLink.waitFor();
+      await michiganDirectoryLink.scrollIntoViewIfNeeded();
+      check("scroll starts lower in the Teams directory", await page.evaluate(() => window.scrollY > 0), true);
       await michiganDirectoryLink.click();
       await page.waitForURL("**/team/51?season=2026");
       const directTeamPage = page.getByRole("region", { name: "Team dashboard", exact: true });
       await directTeamPage.getByRole("heading", { name: /Michigan Wolverines/ }).waitFor();
       check("the Teams directory opens the full selected-season Team Page, not a popup",
         await page.getByRole("dialog", { name: "Team profile" }).count(), 0);
+      check("navigation from the scrolled directory starts at the top of the full Team Page",
+        await page.evaluate(() => window.scrollY), 0);
+      await page.setViewportSize(directoryViewport);
 
       await page.goto(base + "coaches");
       const firstCoachProfileLink = page.locator('a[href*="/coach/"]').filter({ visible: true }).first();

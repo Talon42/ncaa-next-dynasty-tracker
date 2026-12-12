@@ -48,4 +48,6 @@ secondary, and optional third hex color, plus the page used to verify it.
   The hero swaps their display roles when the accent is black or when the
   primary is light and the accent is dark. A black primary stays on the
   gradient. The stored colors, other team headers, and cards stay unchanged.
-  No color data is fetched at runtime.
+  Named banner-only overrides in `schoolHeroPalette.js` take precedence,
+  including explicitly requested white accents. An accent-only override
+  keeps the team’s primary gradient. No color data is fetched at runtime.

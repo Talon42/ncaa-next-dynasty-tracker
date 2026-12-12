@@ -16,8 +16,7 @@ test("the hero uses shared brand colors and falls back from white to primary", (
   assert.equal(schoolHeroColors("Ole Miss", "Rebels").accent, "#14213D");
   assert.equal(schoolHeroColors("Michigan", "Wolverines").accent, "#FFCB05");
   assert.equal(schoolHeroSecondaryColor("Michigan State", "Spartans"), "#FFFFFF");
-  assert.equal(schoolHeroColors("Michigan State", "Spartans").accent, "#18453B");
-  assert.equal(schoolHeroColors("Penn State", "Nittany Lions").accent, "#041E42");
+  assert.equal(schoolHeroColors("Arkansas", "Razorbacks").accent, "#9D2235");
   assert.equal(schoolHeroColors("Purdue", "Boilermakers").accent, "#CEB888");
   assert.equal(schoolHeroColors("Custom University", "Owls").accent, null);
   assert.notDeepEqual(getTeamPalette("Miami", "Hurricanes"), getTeamPalette("Miami (OH)", "RedHawks"));
@@ -30,7 +29,6 @@ test("only the shared hero swaps a light primary and dark accent", async () => {
   assert.deepEqual(schoolHeroColors("Georgia Tech", "Yellow Jackets"), { gradient: "#003057", accent: "#B3A369" });
   assert.deepEqual(schoolHeroColors("Oregon", "Ducks"), { gradient: "#154733", accent: "#FEE123" });
   assert.deepEqual(schoolHeroColors("Ole Miss", "Rebels"), { gradient: "#CE1126", accent: "#14213D" });
-  assert.deepEqual(schoolHeroColors("Penn State", "Nittany Lions"), { gradient: "#041E42", accent: "#041E42" });
   assert.equal(await pickTeamPrimaryColor("Georgia Tech"), "#B3A369");
   assert.equal(getTeamPalette("Georgia Tech").secondary, "#003057");
 });
@@ -44,8 +42,28 @@ test("the hero moves black accents to the gradient and preserves existing black 
 test("the hero tries a distinct tertiary before falling back to the primary", () => {
   assert.deepEqual(schoolHeroColors("Syracuse", "Orange"), { gradient: "#000E54", accent: "#F76900" });
   assert.deepEqual(schoolHeroColors("North Carolina", "Tar Heels"), { gradient: "#13294B", accent: "#7BAFD4" });
-  assert.deepEqual(schoolHeroColors("Penn State", "Nittany Lions"), { gradient: "#041E42", accent: "#041E42" });
   assert.equal(getTeamPalette("Syracuse").secondary, "#FFFFFF");
+});
+
+test("manual hero overrides win without changing the palette used elsewhere", () => {
+  for (const [school, mascot, storedPrimary, gradient, accent] of [
+    ["Duke", "Blue Devils", "#003087", "#003087", "#00539B"],
+    ["Stanford", "Cardinal", "#8C1515", "#2E2D29", "#8C1515"],
+    ["Temple", "Owls", "#9D2235", "#9D2235", "#FFFFFF"],
+    ["Tulsa", "Golden Hurricane", "#002D72", "#002D72", "#C5B783"],
+    ["Houston", "Cougars", "#C8102E", "#C8102E", "#FFFFFF"],
+    ["Utah", "Utes", "#CC0000", "#000000", "#CC0000"],
+    ["Michigan State", "Spartans", "#18453B", "#18453B", "#FFFFFF"],
+    ["Northwestern", "Wildcats", "#4E2A84", "#4E2A84", "#FFFFFF"],
+    ["Ohio State", "Buckeyes", "#BB0000", "#BB0000", "#FFFFFF"],
+    ["Penn State", "Nittany Lions", "#041E42", "#041E42", "#FFFFFF"],
+    ["Wisconsin", "Badgers", "#C5050C", "#C5050C", "#FFFFFF"],
+  ]) {
+    assert.deepEqual(schoolHeroColors(school, mascot), { gradient, accent }, school);
+    assert.equal(getTeamPalette(school, mascot).primary, storedPrimary, school);
+  }
+  assert.equal(getTeamPalette("Ohio State", "Buckeyes").secondary, "#666666");
+  assert.equal(schoolHeroColors("Houston Christian", "Huskies").accent, "#FA4D09");
 });
 
 test("stored third colors are optional and usable by the shared rating palette", async () => {

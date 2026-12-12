@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { matchRoutes, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import BackBreadcrumb from "./BackBreadcrumb";
 import ProfilePageModal from "../components/modals/ProfilePageModal";
@@ -71,6 +72,17 @@ export default function AppRoutes({
   const { dynasties, activeId, activeDynasty, importRevision, showNewDynasty, setShowNewDynasty } = dynasty;
   const navigate = useNavigate();
   const pathname = pageLocation.pathname;
+
+  useLayoutEffect(() => {
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    return () => { window.history.scrollRestoration = previousRestoration; };
+  }, []);
+
+  // Profile overlays and query-only filters keep the underlying page position.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]);
   const currentSeasonYear = activeDynasty?.loadedSaveStatus?.seasonYear ?? activeDynasty?.currentYear;
   const detail = backgroundLocation ? matchRoutes(detailRoutes, location)?.[0]?.route : null;
   const trail = detail ? location.state?.detailTrail ?? [] : [];

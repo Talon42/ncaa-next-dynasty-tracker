@@ -45,4 +45,4 @@ The FBS benchmark tests verify strict replacement and ties, per-season FBS membe
 
 Team-color tests cover every configured NCAA logo identity, FBS catalog size, no duplicate or malformed palette entries, optional third colors, source links, school aliases, and the shared white-secondary fallback.
 
-The focused browser scenario also verifies that the Teams directory opens the full selected-season Team Page directly, without a profile popup.
+The focused browser scenario also verifies that the Teams directory opens the full selected-season Team Page directly, without a profile popup, and resets the page scroll position.
