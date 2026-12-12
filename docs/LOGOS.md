@@ -41,7 +41,8 @@ secondary, and optional third hex color, plus the page used to verify it.
 - Match exact approved school/mascot names or explicit catalog aliases rather
   than guessing between similar schools. The old ESPN secondary snapshot is
   only a hero fallback for identities not covered by the verified catalog.
-- A white secondary still uses the primary for the school hero. Otherwise the
+- If the secondary is white or repeats the primary, use a distinct non-white
+  tertiary color before falling back to the primary. Otherwise the
   mascot and hero accents share the exact stored secondary color, without a
   white outline or a gray tint.
   The hero swaps their display roles when the accent is black or when the

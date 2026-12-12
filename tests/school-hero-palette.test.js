@@ -41,6 +41,13 @@ test("the hero moves black accents to the gradient and preserves existing black 
   assert.deepEqual(getTeamPalette("Cincinnati"), { primary: "#E00122", secondary: "#000000", tertiary: "#FFFFFF" });
 });
 
+test("the hero tries a distinct tertiary before falling back to the primary", () => {
+  assert.deepEqual(schoolHeroColors("Syracuse", "Orange"), { gradient: "#000E54", accent: "#F76900" });
+  assert.deepEqual(schoolHeroColors("North Carolina", "Tar Heels"), { gradient: "#13294B", accent: "#7BAFD4" });
+  assert.deepEqual(schoolHeroColors("Penn State", "Nittany Lions"), { gradient: "#041E42", accent: "#041E42" });
+  assert.equal(getTeamPalette("Syracuse").secondary, "#FFFFFF");
+});
+
 test("stored third colors are optional and usable by the shared rating palette", async () => {
   assert.deepEqual(getTeamPalette("West Virginia"), { primary: "#002855", secondary: "#EAAA00", tertiary: null });
   assert.deepEqual(getTeamPalette("Tennessee Volunteers"), { primary: "#FF8200", secondary: "#58595B", tertiary: "#FFFFFF" });
