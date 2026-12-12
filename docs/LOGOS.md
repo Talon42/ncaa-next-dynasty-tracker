@@ -42,5 +42,5 @@ secondary, and optional third hex color, plus the page used to verify it.
   than guessing between similar schools. The old ESPN secondary snapshot is
   only a hero fallback for identities not covered by the verified catalog.
 - A white secondary still uses the primary for the school hero; dark accents
-  still get a light backing. The source colors themselves stay unchanged.
+  use a lighter shade for small text and icons so they remain readable without white backgrounds. The source colors themselves stay unchanged.
   No color data is fetched at runtime.

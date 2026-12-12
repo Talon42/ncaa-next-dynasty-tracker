@@ -87,7 +87,7 @@
 }
 .schoolSpotlight {
   --school-hero-accent: var(--text-secondary);
-  --school-hero-accent-backing: transparent;
+  --school-hero-detail-ink: var(--school-hero-accent);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -142,7 +142,7 @@
 .schoolSpotlightRecord { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .schoolSpotlightRecord span {
   border: 1px solid #ffffff38;
-  background: #10162269;
+  background: var(--panel-elevated);
   padding: 5px 8px;
   color: #edf1f6;
   font-size: .76rem;
@@ -150,19 +150,19 @@
   font-variant-numeric: tabular-nums;
 }
 .schoolSpotlightRecord span:first-child {
-  color: var(--school-hero-accent);
+  color: var(--school-hero-detail-ink);
   border-color: color-mix(in srgb, var(--school-hero-accent), transparent 50%);
 }
 .schoolSpotlight .teamProfileRank {
   flex: none;
   margin-block-start: clamp(10px, 1.65cqi, 24px);
-  color: var(--school-hero-accent);
+  color: var(--school-hero-detail-ink);
   border-color: color-mix(in srgb, var(--school-hero-accent), transparent 50%);
-  background: color-mix(in srgb, var(--school-hero-accent), transparent 90%);
+  background: var(--panel-elevated);
 }
-.schoolSpotlight[data-light-accent-backing] { --school-hero-accent-backing: #f5f6f8; }
-.schoolSpotlight[data-light-accent-backing] :is(.teamProfileRank, .schoolSpotlightRecord span:first-child) {
-  background: var(--school-hero-accent-backing);
+.schoolSpotlight[data-light-accent-backing] {
+  /* Keep the small text and glyphs legible on charcoal with dark team colors. */
+  --school-hero-detail-ink: color-mix(in srgb, var(--school-hero-accent) 33%, var(--text));
 }
 .schoolGameRow,
 .schoolSpotlightDetails {

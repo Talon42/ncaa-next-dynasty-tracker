@@ -45,7 +45,7 @@
 .schoolSummaryEyebrow {
   display: block;
   margin-bottom: 3px;
-  color: var(--school-hero-accent);
+  color: var(--school-hero-detail-ink);
   text-transform: uppercase;
   font-size: .66rem;
   letter-spacing: .13em;
@@ -69,12 +69,12 @@
   width: 33px;
   height: 33px;
   border: 1px solid #a5c3e857;
-  background: #0b1521;
+  background: var(--panel-elevated);
 }
 .schoolSummarySpotlight :is(.schoolSummaryFactMark, .schoolSummaryVenueMark) .schoolSummaryGlyph {
-  color: var(--school-hero-accent);
+  color: var(--school-hero-detail-ink);
 }
-.schoolSummarySpotlight .schoolSummaryVenueMark { border-color: #a5c3e857; background: #0b1521; }
+.schoolSummarySpotlight .schoolSummaryVenueMark { border-color: #a5c3e857; }
 .schoolSummarySpotlight .schoolSummaryPrestige {
   display: flex;
   justify-content: space-evenly;
@@ -84,16 +84,8 @@
   padding-inline-start: var(--space-8);
 }
 .schoolSummarySpotlight .schoolSummaryPrestige :is(dt, dd) { justify-content: center; text-align: center; }
-.schoolSummarySpotlight dd .starGlyphs { color: var(--school-hero-accent); font-size: 1.19rem; letter-spacing: .045em; }
-.schoolSummarySpotlight .schoolSummaryLocation .schoolSummaryGlyph { color: var(--school-hero-accent); }
-.schoolSpotlight[data-light-accent-backing] .schoolSummarySpotlight :is(
-  .schoolSummaryFactMark, .schoolSummaryVenueMark, .schoolSummaryLocation .schoolSummaryGlyph, .starGlyphs, .schoolSummaryEyebrow
-) { background: var(--school-hero-accent-backing); }
-.schoolSpotlight[data-light-accent-backing] .schoolSummarySpotlight :is(.starGlyphs, .schoolSummaryEyebrow) {
-  display: inline-block;
-  border-radius: 3px;
-  padding-inline: 4px;
-}
+.schoolSummarySpotlight dd .starGlyphs { color: var(--school-hero-detail-ink); font-size: 1.19rem; letter-spacing: .045em; }
+.schoolSummarySpotlight .schoolSummaryLocation .schoolSummaryGlyph { color: var(--school-hero-detail-ink); }
 .schoolSummarySpotlight > p { grid-column: 1 / -1; }
 @container dynasty-home (width < 1050px) {
   .schoolSummarySpotlight { grid-template-columns: minmax(160px, 1fr) auto; }
