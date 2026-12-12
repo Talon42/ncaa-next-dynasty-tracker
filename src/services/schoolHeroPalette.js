@@ -1,5 +1,5 @@
 import olderSecondaryColors from "./athleticSecondaryColors.json" with { type: "json" };
-import { getTeamPalette } from "./teamColorService.js";
+import { getTeamPalette, relativeLuminance } from "./teamColorService.js";
 
 export function schoolHeroSecondaryColor(school, mascot) {
   const palette = getTeamPalette(school, mascot);
@@ -9,7 +9,17 @@ export function schoolHeroSecondaryColor(school, mascot) {
   return Object.hasOwn(olderSecondaryColors, key) ? olderSecondaryColors[key] : null;
 }
 
-export function schoolHeroAccentColor(school, mascot) {
+const LIGHT_GRADIENT_MIN = 0.25;
+const DARK_ACCENT_MAX = 0.15;
+
+export function schoolHeroColors(school, mascot) {
+  const primary = getTeamPalette(school, mascot)?.primary ?? null;
   const secondary = schoolHeroSecondaryColor(school, mascot);
-  return secondary === "#FFFFFF" ? (getTeamPalette(school, mascot)?.primary ?? null) : secondary;
+  const accent = secondary === "#FFFFFF" ? primary : secondary;
+  // Only swap presentation roles, not the stored colors or other team cards.
+  if (primary && accent && relativeLuminance(primary) >= LIGHT_GRADIENT_MIN
+    && relativeLuminance(accent) <= DARK_ACCENT_MAX) {
+    return { gradient: accent, accent: primary };
+  }
+  return { gradient: primary, accent };
 }

@@ -7,23 +7,32 @@ import { parseDb08TableDirectory, sliceDb08TableBytes } from "../src/import/deco
 import { extractDb08ChunksFromDynastySave } from "../src/import/decoder/extractDynastyDb.js";
 import { isSeniorBowlTeam } from "../src/domain/games/gameResults.js";
 import catalog from "../src/services/teamBrandColors.json" with { type: "json" };
-import { schoolHeroAccentColor, schoolHeroSecondaryColor } from "../src/services/schoolHeroPalette.js";
+import { schoolHeroColors, schoolHeroSecondaryColor } from "../src/services/schoolHeroPalette.js";
 import { getTeamPalette, pickTeamPrimaryColor, pickTeamRatingAccentColor } from "../src/services/teamColorService.js";
 
 test("the hero uses shared brand colors and falls back from white to primary", () => {
-  assert.equal(schoolHeroAccentColor("West Virginia", "Mountaineers"), "#EAAA00");
-  assert.equal(schoolHeroAccentColor("Oregon", "Ducks"), "#FEE123");
-  assert.equal(schoolHeroAccentColor("Ole Miss", "Rebels"), "#14213D");
-  assert.equal(schoolHeroAccentColor("Michigan", "Wolverines"), "#FFCB05");
+  assert.equal(schoolHeroColors("West Virginia", "Mountaineers").accent, "#EAAA00");
+  assert.equal(schoolHeroColors("Oregon", "Ducks").accent, "#FEE123");
+  assert.equal(schoolHeroColors("Ole Miss", "Rebels").accent, "#14213D");
+  assert.equal(schoolHeroColors("Michigan", "Wolverines").accent, "#FFCB05");
   assert.equal(schoolHeroSecondaryColor("Michigan State", "Spartans"), "#FFFFFF");
-  assert.equal(schoolHeroAccentColor("Michigan State", "Spartans"), "#18453B");
-  assert.equal(schoolHeroAccentColor("Penn State", "Nittany Lions"), "#041E42");
-  assert.equal(schoolHeroAccentColor("Purdue", "Boilermakers"), "#000000");
-  assert.equal(schoolHeroAccentColor("Custom University", "Owls"), null);
+  assert.equal(schoolHeroColors("Michigan State", "Spartans").accent, "#18453B");
+  assert.equal(schoolHeroColors("Penn State", "Nittany Lions").accent, "#041E42");
+  assert.equal(schoolHeroColors("Purdue", "Boilermakers").accent, "#CEB888");
+  assert.equal(schoolHeroColors("Custom University", "Owls").accent, null);
   assert.notDeepEqual(getTeamPalette("Miami", "Hurricanes"), getTeamPalette("Miami (OH)", "RedHawks"));
   assert.notDeepEqual(getTeamPalette("Oregon"), getTeamPalette("Oregon State"));
   assert.notDeepEqual(getTeamPalette("Houston"), getTeamPalette("Houston Christian"));
   assert.equal(getTeamPalette("Oregon", "Fictional Mascot"), null);
+});
+
+test("only the shared hero swaps a light primary and dark accent", async () => {
+  assert.deepEqual(schoolHeroColors("Georgia Tech", "Yellow Jackets"), { gradient: "#003057", accent: "#B3A369" });
+  assert.deepEqual(schoolHeroColors("Oregon", "Ducks"), { gradient: "#154733", accent: "#FEE123" });
+  assert.deepEqual(schoolHeroColors("Ole Miss", "Rebels"), { gradient: "#CE1126", accent: "#14213D" });
+  assert.deepEqual(schoolHeroColors("Penn State", "Nittany Lions"), { gradient: "#041E42", accent: "#041E42" });
+  assert.equal(await pickTeamPrimaryColor("Georgia Tech"), "#B3A369");
+  assert.equal(getTeamPalette("Georgia Tech").secondary, "#003057");
 });
 
 test("stored third colors are optional and usable by the shared rating palette", async () => {
