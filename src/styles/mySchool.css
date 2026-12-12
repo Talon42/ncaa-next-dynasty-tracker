@@ -263,10 +263,10 @@
 .schoolGameResult .matchupLogo { width: 36px; height: 36px; }
 .schoolGameResult .matchupScore { font-size: 1.5rem; }
 .schoolPostseasonWin {
-  border-inline-start: 3px solid var(--school-spotlight-accent);
   background: linear-gradient(90deg, var(--panel), color-mix(in srgb, var(--school-spotlight-base) 28%, var(--panel)));
+  grid-template-rows: 1fr auto;
 }
-.schoolPostseasonWin { grid-template-rows: 1fr auto; }
+.schoolPostseasonWin:not(:has(> h4)) { border-inline-start: 3px solid var(--school-spotlight-accent); }
 .schoolPostseasonWin:has(> h4) { grid-template-rows: auto 1fr auto; }
 .schoolPostseasonEvent {
   align-self: center;

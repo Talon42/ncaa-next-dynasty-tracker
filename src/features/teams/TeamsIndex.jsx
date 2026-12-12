@@ -1,9 +1,8 @@
-import ProfileLink from "../../components/football/ProfileLink";
 import { TEAM_LOGO_FALLBACK as FALLBACK_LOGO } from "../../components/football/teamLogoFallback";
 import PageHeader from "../../components/PageHeader";
 import TeamCell from "../../components/football/TeamCell";
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db, getActiveDynastyId } from "../../database/db";
 import { getConferenceName, isFbsConferenceName } from "../../domain/games/conferences";
 import { isSeniorBowlTeam } from "../../domain/games/gameResults";
@@ -176,16 +175,16 @@ export default function TeamsIndex() {
             </div>
               <div className="confTeams">
                 {c.teams.map((t) => (
-                  <ProfileLink
+                  <Link
                     key={t.tgid}
-                    to={`/team/${t.tgid}`}
+                    to={`/team/${t.tgid}${seasonYear ? `?season=${seasonYear}` : ""}`}
                     style={{ color: "inherit", textDecoration: "none" }}
                     title="View team page"
                   >
                     <div className="confTeamRow">
                       <TeamCell name={t.name} logoUrl={t.logoUrl} />
                     </div>
-                  </ProfileLink>
+                  </Link>
                 ))}
               </div>
             </div>
